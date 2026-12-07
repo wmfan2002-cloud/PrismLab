@@ -99,7 +99,7 @@ impl ProjectRegistry {
         }
         crate::files::check_database(&path)?;
         let connection = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-        connection.busy_timeout(Duration::from_millis(200))?;
+        connection.busy_timeout(Duration::from_secs(5))?;
         let version: u32 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
         let identity: u32 =
             connection.pragma_query_value(None, "application_id", |row| row.get(0))?;
@@ -137,7 +137,7 @@ impl ProjectRegistry {
         let path = private_root.join("projects.sqlite");
         crate::files::check_database(&path)?;
         let mut connection = Connection::open(&path)?;
-        connection.busy_timeout(Duration::from_millis(200))?;
+        connection.busy_timeout(Duration::from_secs(5))?;
         connection.pragma_update(None, "foreign_keys", true)?;
         connection.pragma_update(None, "synchronous", "FULL")?;
         let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -569,7 +569,7 @@ fn backup_registry(source: &Path, version: u32) -> Result<(), E> {
         };
         let result = (|| {
             let source = Connection::open_with_flags(source, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-            source.busy_timeout(Duration::from_millis(200))?;
+            source.busy_timeout(Duration::from_secs(5))?;
             let mut destination =
                 Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
             {

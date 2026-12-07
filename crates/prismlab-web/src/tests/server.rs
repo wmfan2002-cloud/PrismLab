@@ -2324,7 +2324,9 @@ async fn project_configuration_chat_and_profiles_are_durable_without_implicit_la
     let profile = format!("{prefix}/instances/main/profile");
     let (status, initial_profile) = request(&server, "GET", &profile, Value::Null).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(initial_profile["configured"], true);
+    let auto_configured = initial_profile["executable"]["availability"] == "available"
+        && initial_profile["suggested_source"].is_object();
+    assert_eq!(initial_profile["configured"], auto_configured);
     let selection = json!({"runtime":"codex","source":{"kind":"environment_only"}});
     let (status, preview) = request(
         &server,

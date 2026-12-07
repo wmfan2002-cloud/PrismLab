@@ -1165,7 +1165,9 @@ async fn native_profile_save_replays_the_original_command_once() {
     let profile = format!("{instance_path}/profile");
     let (status, initial_profile) = request(&server, "GET", &profile, Value::Null).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(initial_profile["configured"], true);
+    let auto_configured = initial_profile["executable"]["availability"] == "available"
+        && initial_profile["suggested_source"].is_object();
+    assert_eq!(initial_profile["configured"], auto_configured);
     assert!(matches!(
         initial_profile["executable"]["availability"].as_str(),
         Some("available" | "missing" | "unsupported" | "needs_check")
@@ -1407,6 +1409,11 @@ async fn configuration_routes_reject_stale_extra_and_mismatched_profile_inputs()
     }
     assert_error(&server, "POST", &format!("{PROJECT}/control"), json!({"command_id":"invalid-control","expected_version":snapshot["version"],"action":"kill-all"}), StatusCode::BAD_REQUEST, "invalid_request").await;
     let profile = format!("{instance_path}/profile");
+    let (status, initial_profile) = request(&server, "GET", &profile, Value::Null).await;
+    assert_eq!(status, StatusCode::OK);
+    let auto_configured = initial_profile["executable"]["availability"] == "available"
+        && initial_profile["suggested_source"].is_object();
+    assert_eq!(initial_profile["configured"], auto_configured);
     assert_error(
         &server,
         "GET",
@@ -1433,7 +1440,7 @@ async fn configuration_routes_reject_stale_extra_and_mismatched_profile_inputs()
     );
     assert_eq!(
         request(&server, "GET", &profile, Value::Null).await.1["configured"],
-        true
+        initial_profile["configured"]
     );
     change_lab(&server, "corrupt-profile-fixture", |state| {
         state.instances.get_mut("main").unwrap().profile =

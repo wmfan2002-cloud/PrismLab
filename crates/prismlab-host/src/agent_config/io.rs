@@ -176,6 +176,36 @@ pub(super) fn initialize(
     Ok(result)
 }
 
+fn try_lock_file(file: &File) -> Result<(), AgentConfigError> {
+    #[cfg(unix)]
+    {
+        // On Unix, a sibling thread spawning a child process briefly inherits
+        // open O_CLOEXEC file descriptions during the fork()->execve() window,
+        // which can keep an already-dropped flock alive for a few milliseconds.
+        for delay_ms in [0_u64, 2, 5, 10, 15, 25] {
+            if delay_ms > 0 {
+                std::thread::sleep(std::time::Duration::from_millis(delay_ms));
+            }
+            match file.try_lock() {
+                Ok(()) => return Ok(()),
+                Err(fs::TryLockError::WouldBlock) => continue,
+                Err(fs::TryLockError::Error(_)) => {
+                    return Err(AgentConfigError::StorageUnavailable);
+                }
+            }
+        }
+        Err(AgentConfigError::Busy)
+    }
+    #[cfg(not(unix))]
+    {
+        match file.try_lock() {
+            Ok(()) => Ok(()),
+            Err(fs::TryLockError::WouldBlock) => Err(AgentConfigError::Busy),
+            Err(fs::TryLockError::Error(_)) => Err(AgentConfigError::StorageUnavailable),
+        }
+    }
+}
+
 pub(super) fn lock(root: &Path) -> Result<File, AgentConfigError> {
     let root = resolve(root)?;
     if !root.is_dir() {
@@ -187,11 +217,8 @@ pub(super) fn lock(root: &Path) -> Result<File, AgentConfigError> {
     options.read(true).write(true).create(true).truncate(false);
     let file = options.open(&path)?;
     check_file(&file)?;
-    match file.try_lock() {
-        Ok(()) => Ok(file),
-        Err(fs::TryLockError::WouldBlock) => Err(AgentConfigError::Busy),
-        Err(fs::TryLockError::Error(_)) => Err(AgentConfigError::StorageUnavailable),
-    }
+    try_lock_file(&file)?;
+    Ok(file)
 }
 
 pub(super) fn validate_target_files(
@@ -263,11 +290,8 @@ pub(super) fn operation_lease(root: &Path, id: &str) -> Result<File, AgentConfig
         .truncate(false)
         .open(&path)?;
     check_file(&file)?;
-    match file.try_lock() {
-        Ok(()) => Ok(file),
-        Err(fs::TryLockError::WouldBlock) => Err(AgentConfigError::Busy),
-        Err(fs::TryLockError::Error(_)) => Err(AgentConfigError::StorageUnavailable),
-    }
+    try_lock_file(&file)?;
+    Ok(file)
 }
 
 pub(super) fn read(path: &Path) -> Result<Option<Vec<u8>>, AgentConfigError> {
