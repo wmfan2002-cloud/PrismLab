@@ -58,7 +58,13 @@ impl Fixture {
         pe[70..72].copy_from_slice(&1u16.to_le_bytes());
         pe[84..86].copy_from_slice(&2u16.to_le_bytes());
         pe[88..90].copy_from_slice(&0x20bu16.to_le_bytes());
-        self.write(path, pe)
+        let path = self.write(path, pe);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        path
     }
 
     fn env(&self) -> DiscoveryEnvironment {
@@ -614,7 +620,7 @@ fn package_without_native_node_does_not_make_a_runnable_entry() {
 #[test]
 fn relative_search_directories_are_ignored_and_platform_selects_suffixes() {
     let fixture = Fixture::new();
-    fixture.write("bin/synthetic", []);
+    fixture.write_exe("bin/synthetic");
     fixture.write_exe("bin/synthetic.exe");
     let mut environment = fixture.env();
     environment.platform = CatalogPlatform::Linux;

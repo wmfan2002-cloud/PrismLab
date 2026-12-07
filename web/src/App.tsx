@@ -1137,7 +1137,7 @@ function ProjectApp({ token, apiOrigin, setToken, api, appearance, onToggleAppea
   const attentionSequence = useRef(0);
   const [attentionRequest, setAttentionRequest] = useState<{ scope: string; id: number; kind: MonitorAttention | 'all' } | null>(null);
   const conversationApi = useMemo(() => current?.conversation_id ? api.forConversation(current.project_id, current.conversation_id) : api, [api, current?.project_id, current?.conversation_id]);
-  useDraftConnection(current ? conversationKey(current) : undefined, conversationApi, connection === 'connected', current?.conversation_name ?? current?.name ?? '当前对话');
+  useDraftConnection(current ? conversationKey(current) : undefined, conversationApi, active && connection === 'connected', current?.conversation_name ?? current?.name ?? '当前对话');
   const [creation, setCreation] = useState<ProjectCreateResult | null>(null); const creationOpen = useRef<{ projectId: string; command_id: string } | null>(null);
   useLabWork('新目录的创建结果待核对', 'draft', creation?.status === 'needs_confirmation');
   const isDesktop = useIsDesktopShell();

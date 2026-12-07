@@ -81,7 +81,7 @@ pub(crate) fn render_turn_with_guidance(
         })
         .collect::<Vec<_>>()
         .join("\n\n");
-    let mut prompt = format!("{instructions}\n");
+    let mut prompt = format!("{}\n", instructions.replace("\r\n", "\n"));
     if coordinating && include_full_guidance {
         prompt.push_str(DISPATCH_SCHEMA_GUIDANCE);
     }

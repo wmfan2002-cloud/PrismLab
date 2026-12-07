@@ -2208,8 +2208,9 @@ mod tests {
             discovery.executables[0]
                 .executable
                 .to_string_lossy()
+                .replace('\\', "/")
                 .to_ascii_lowercase()
-                .contains("agy\\bin\\agy.exe")
+                .contains("agy/bin/agy.exe")
         );
         assert!(
             !discovery
@@ -2245,8 +2246,9 @@ mod tests {
             discovery.executables[0]
                 .executable
                 .to_string_lossy()
+                .replace('\\', "/")
                 .to_ascii_lowercase()
-                .contains("prismlab\\tools\\antigravity-acp")
+                .contains("prismlab/tools/antigravity-acp")
         );
         assert_eq!(
             discovery.executables[0].package_version.as_deref(),
@@ -2265,8 +2267,9 @@ mod tests {
             discovery.executables[0]
                 .executable
                 .to_string_lossy()
+                .replace('\\', "/")
                 .to_ascii_lowercase()
-                .contains("custom-tools\\antigravity-acp")
+                .contains("custom-tools/antigravity-acp")
         );
         assert_eq!(
             discovery.executables[0].package_version.as_deref(),

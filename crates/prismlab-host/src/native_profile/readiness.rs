@@ -201,19 +201,15 @@ fn codex_project_trusted(global: Option<&toml::Value>, folder: &Path, root: &Pat
         .into_iter()
         .chain(codex_trust_keys(root))
     {
+        #[cfg(windows)]
         let project = projects.get(&key).or_else(|| {
-            #[cfg(windows)]
-            {
-                projects
-                    .iter()
-                    .find(|(path, _)| path.eq_ignore_ascii_case(&key))
-                    .map(|(_, project)| project)
-            }
-            #[cfg(not(windows))]
-            {
-                None
-            }
+            projects
+                .iter()
+                .find(|(path, _)| path.eq_ignore_ascii_case(&key))
+                .map(|(_, project)| project)
         });
+        #[cfg(not(windows))]
+        let project = projects.get(&key);
         if let Some(level) = project
             .and_then(|project| project.get("trust_level"))
             .and_then(toml::Value::as_str)

@@ -10,7 +10,7 @@
  * link the reader asked to open. Everything else, including a page that navigates itself, terminates
  * the render.
  */
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronRight, ExternalLink, ShieldCheck } from 'lucide-react';
 import { getRuntimeConnection, resolveSandboxUrl, useRuntimeConnection } from '../runtimeConnection';
 import { Button, ErrorDetail, errorDetail } from '../ui';
@@ -120,6 +120,7 @@ export default function HtmlRenderFrame({
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const loadedUrlRef = useRef<string | null>(null);
+  const prevResolvedUrlRef = useRef<string | null>(directUrl);
   const publishRef = useRef(onPublish);
   const titleRef = useRef(title);
   const publishedHtmlRef = useRef<string | null>(null);
@@ -191,7 +192,12 @@ export default function HtmlRenderFrame({
   }, [blocked, directUrl, hasDirectUrl, hasPublishHandler, html, report]);
 
   // A new source is a new document: forget the previous load and start at the height hint again.
-  useEffect(() => {
+  // Run synchronously on commit so a newly mounted iframe posting immediately never races a
+  // delayed passive effect that would clear its pending link or height update.
+  useLayoutEffect(() => {
+    const previous = prevResolvedUrlRef.current;
+    prevResolvedUrlRef.current = resolvedUrl;
+    if (previous === resolvedUrl) return;
     loadedUrlRef.current = null;
     pendingLinkRef.current = null;
     lastLinkRequestAtRef.current = null;

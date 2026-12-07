@@ -1914,6 +1914,11 @@ mod fork_launch_tests {
         } else {
             fs::write(&exe, b"synthetic").unwrap();
         }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&exe, fs::Permissions::from_mode(0o755)).unwrap();
+        }
         let selection = if direct {
             NativeProfileSelection {
                 runtime: NativeRuntime::Claude,

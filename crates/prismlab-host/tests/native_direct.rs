@@ -71,6 +71,11 @@ impl Fixture {
             } else {
                 fs::write(path, b"synthetic executable; never launched").unwrap();
             }
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+            }
         }
         Self {
             support: root.join("lab").join("support"),

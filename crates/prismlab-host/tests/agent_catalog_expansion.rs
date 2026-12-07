@@ -216,9 +216,14 @@ impl Space {
             pe[70..72].copy_from_slice(&1u16.to_le_bytes());
             pe[84..86].copy_from_slice(&2u16.to_le_bytes());
             pe[88..90].copy_from_slice(&0x20bu16.to_le_bytes());
-            fs::write(path, pe).unwrap();
+            fs::write(&path, pe).unwrap();
         } else {
-            fs::write(path, []).unwrap();
+            fs::write(&path, []).unwrap();
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
         }
     }
     fn environment(&self) -> DiscoveryEnvironment {
