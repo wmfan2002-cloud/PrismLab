@@ -1,0 +1,25 @@
+/*
+ * shadcn utilities and the legacy primitives share one semantic palette (styles/tokens.css). `inline` makes every
+ * utility read the token itself, so the dark theme needs no rebuild. Keys must never equal a token name: an inline
+ * key that refers to itself (e.g. --color-primary: var(--color-primary)) would be a cycle. Primary actions are ink
+ * (`bg-action`), not the violet accent.
+ */
+@theme inline {
+  --color-background: var(--color-surface);
+  --color-foreground: var(--color-ink);
+  --color-raised: var(--color-surface-raised);
+  --color-action: var(--color-primary);
+  --color-action-hover: var(--color-primary-hover);
+  --color-action-foreground: var(--color-on-primary);
+  --color-muted: var(--color-surface-hover);
+  --color-muted-foreground: var(--color-ink-muted);
+  --color-border: var(--color-line-strong);
+  --color-ring: var(--color-focus);
+  --color-disabled: var(--color-disabled-bg);
+  --color-disabled-foreground: var(--color-disabled-ink);
+  --color-destructive: var(--color-danger-strong);
+  --color-destructive-contrast: var(--color-on-danger);
+  --color-destructive-foreground: var(--color-danger-ink);
+  --color-destructive-hover: var(--color-danger-strong-hover);
+  --color-destructive-soft: var(--color-danger-soft);
+}

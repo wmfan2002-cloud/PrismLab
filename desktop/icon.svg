@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- PrismLab app icon: the Web prism mark (web/src/ui/Prism.tsx) as six lit facets on the accent plate.
+       Vertical edges sit on x=192/832 so they land on whole pixels at 16, 32, 48 and 64 px. -->
+  <rect width="1024" height="1024" rx="224" fill="#5b5bd6"/>
+  <g stroke-width="2" stroke-linejoin="round">
+    <path d="M512 152 832 332v360L512 872 192 692V332Z" fill="#adadeb" stroke="none"/>
+    <path d="M512 512 512 152 192 332Z" fill="#ffffff" stroke="#ffffff"/>
+    <path d="M512 512 192 332v360Z" fill="#efeffb" stroke="#efeffb"/>
+    <path d="M512 512 512 152 832 332Z" fill="#dedef7" stroke="#dedef7"/>
+    <path d="M512 512 192 692 512 872Z" fill="#cecef3" stroke="#cecef3"/>
+    <path d="M512 512 832 332v360Z" fill="#bdbdef" stroke="#bdbdef"/>
+  </g>
+</svg>

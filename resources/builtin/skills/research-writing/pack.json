@@ -1,0 +1,106 @@
+{
+ "pack": "research-writing",
+ "category": "论文写作",
+ "license": "MIT",
+ "copyright": "Copyright (c) 2026 旬常",
+ "source": "https://github.com/Norman-bury/research-writing-skill",
+ "commit": "6f7959554b46",
+ "note": "只收录文本文件；图片、PDF 等二进制文件、超过 200 KiB 的文件、第三方论文全文与仓库自测脚本未收录，需要时见来源仓库。",
+ "skills": [
+  {
+   "folder": "brainstorming-research",
+   "files": 3,
+   "left_out": 0
+  },
+  {
+   "folder": "environment-setup",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "evidence-driven-writing",
+   "files": 2,
+   "left_out": 0
+  },
+  {
+   "folder": "experiment-results-planning",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "figures-diagram",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "figures-python",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "latex-output",
+   "files": 2,
+   "left_out": 0
+  },
+  {
+   "folder": "literature-review",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "paper-orchestration",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "peer-review",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "prompts-collection",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "statistical-analysis",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "using-research-writing",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "verification",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "writing-chapters",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "writing-core",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "writing-humanities",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "writing-law",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "writing-medical",
+   "files": 1,
+   "left_out": 0
+  }
+ ]
+}

@@ -1,0 +1,726 @@
+{
+ "servers": [
+  {
+   "id": "builtin-mcp-context7",
+   "name": "Context7",
+   "category": "文档检索",
+   "description": "查询各类库、框架、SDK 和命令行工具的最新官方文档与代码示例，避免依赖过时的记忆。",
+   "transport": "http",
+   "url": "https://mcp.context7.com/mcp",
+   "homepage": "https://context7.com",
+   "license": "MIT",
+   "data_flow": "查询的库名和问题会发送到 Context7 的服务。"
+  },
+  {
+   "id": "builtin-mcp-deepwiki",
+   "name": "DeepWiki",
+   "category": "文档检索",
+   "description": "阅读公开 GitHub 仓库的结构化文档，并就某个仓库的代码提问。",
+   "transport": "http",
+   "url": "https://mcp.deepwiki.com/mcp",
+   "homepage": "https://deepwiki.com",
+   "data_flow": "查询的仓库名和问题会发送到 DeepWiki 的服务。"
+  },
+  {
+   "id": "builtin-mcp-fetch",
+   "name": "Fetch",
+   "category": "网页与搜索",
+   "description": "抓取一个网页并转换成便于阅读的 Markdown 文本，支持分段读取长页面。",
+   "transport": "stdio",
+   "command": "uvx",
+   "args": [
+    "mcp-server-fetch==2026.11.11"
+   ],
+   "requires": "uv",
+   "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/fetch",
+   "license": "MIT",
+   "data_flow": "由本机直接访问所给的网址。"
+  },
+  {
+   "id": "builtin-mcp-duckduckgo",
+   "name": "DuckDuckGo Search",
+   "category": "网页与搜索",
+   "description": "用 DuckDuckGo 搜索网页并抓取结果页内容，不需要密钥。",
+   "transport": "stdio",
+   "command": "uvx",
+   "args": [
+    "duckduckgo-mcp-server==0.7.0"
+   ],
+   "requires": "uv",
+   "homepage": "https://github.com/nickclyde/duckduckgo-mcp-server",
+   "data_flow": "搜索词会发送到 DuckDuckGo。"
+  },
+  {
+   "id": "builtin-mcp-tavily",
+   "name": "Tavily",
+   "category": "网页与搜索",
+   "description": "面向 Agent 的网页搜索、正文提取、站点抓取与地图。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "tavily-mcp@0.2.22"
+   ],
+   "env": [
+    {
+     "name": "TAVILY_API_KEY",
+     "required": true,
+     "description": "在 tavily.com 申请的密钥"
+    }
+   ],
+   "requires": "Node.js",
+   "homepage": "https://github.com/tavily-ai/tavily-mcp",
+   "license": "MIT",
+   "data_flow": "搜索词和要提取的网址会发送到 Tavily。"
+  },
+  {
+   "id": "builtin-mcp-exa",
+   "name": "Exa",
+   "category": "网页与搜索",
+   "description": "语义网页搜索与正文获取，适合查找官方文档、论文和公司信息。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "exa-mcp-server@3.4.3"
+   ],
+   "env": [
+    {
+     "name": "EXA_API_KEY",
+     "required": true,
+     "description": "在 exa.ai 申请的密钥"
+    }
+   ],
+   "requires": "Node.js",
+   "homepage": "https://github.com/exa-labs/exa-mcp-server",
+   "license": "MIT",
+   "data_flow": "搜索词和要获取的网址会发送到 Exa。"
+  },
+  {
+   "id": "builtin-mcp-brave-search",
+   "name": "Brave Search",
+   "category": "网页与搜索",
+   "description": "Brave 搜索：网页、图片、视频与新闻结果。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "@brave/brave-search-mcp-server@2.1.4"
+   ],
+   "env": [
+    {
+     "name": "BRAVE_API_KEY",
+     "required": true,
+     "description": "在 Brave Search API 控制台申请的密钥"
+    }
+   ],
+   "requires": "Node.js",
+   "homepage": "https://github.com/brave/brave-search-mcp-server",
+   "license": "MIT",
+   "data_flow": "搜索词会发送到 Brave。"
+  },
+  {
+   "id": "builtin-mcp-firecrawl",
+   "name": "Firecrawl",
+   "category": "网页与搜索",
+   "description": "搜索、抓取和批量爬取网页，输出干净的 Markdown 或结构化数据。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "firecrawl-mcp@3.39.0"
+   ],
+   "env": [
+    {
+     "name": "FIRECRAWL_API_KEY",
+     "required": true,
+     "description": "在 firecrawl.dev 申请的密钥"
+    }
+   ],
+   "requires": "Node.js",
+   "homepage": "https://github.com/firecrawl/firecrawl-mcp-server",
+   "license": "MIT",
+   "data_flow": "搜索词和要抓取的网址会发送到 Firecrawl。"
+  },
+  {
+   "id": "builtin-mcp-arxiv",
+   "name": "arXiv",
+   "category": "科研文献",
+   "description": "检索 arXiv 论文，下载并阅读全文，按主题列出已下载的论文。",
+   "transport": "stdio",
+   "command": "uvx",
+   "args": [
+    "arxiv-mcp-server==0.8.2"
+   ],
+   "requires": "uv",
+   "homepage": "https://github.com/blazickjp/arxiv-mcp-server",
+   "license": "Apache-2.0",
+   "data_flow": "检索词会发送到 arXiv；论文下载到本机。"
+  },
+  {
+   "id": "builtin-mcp-paper-search",
+   "name": "Paper Search",
+   "category": "科研文献",
+   "description": "在 arXiv、PubMed、bioRxiv、Semantic Scholar 等多个来源检索并下载学术论文。",
+   "transport": "stdio",
+   "command": "uvx",
+   "args": [
+    "paper-search-mcp==0.1.4"
+   ],
+   "requires": "uv",
+   "homepage": "https://github.com/openags/paper-search-mcp",
+   "license": "MIT",
+   "data_flow": "检索词会发送到所选的论文来源。"
+  },
+  {
+   "id": "builtin-mcp-semantic-scholar",
+   "name": "Semantic Scholar",
+   "category": "科研文献",
+   "description": "按题目、作者或主题检索论文，查看引用与被引关系和作者信息。",
+   "transport": "stdio",
+   "command": "uvx",
+   "args": [
+    "semantic-scholar-mcp==0.4.0"
+   ],
+   "env": [
+    {
+     "name": "SEMANTIC_SCHOLAR_API_KEY",
+     "required": false,
+     "description": "可选；没有密钥时使用公共限额"
+    }
+   ],
+   "requires": "uv",
+   "homepage": "https://pypi.org/project/semantic-scholar-mcp/",
+   "license": "MIT",
+   "data_flow": "检索词会发送到 Semantic Scholar。"
+  },
+  {
+   "id": "builtin-mcp-markitdown",
+   "name": "MarkItDown",
+   "category": "文档处理",
+   "description": "把 PDF、Word、PowerPoint、Excel、网页等转换成 Markdown 文本，便于阅读和引用。",
+   "transport": "stdio",
+   "command": "uvx",
+   "args": [
+    "markitdown-mcp==0.0.1a8"
+   ],
+   "requires": "uv",
+   "homepage": "https://github.com/microsoft/markitdown",
+   "license": "MIT",
+   "data_flow": "在本机转换；给出网址时由本机访问该网址。"
+  },
+  {
+   "id": "builtin-mcp-antv-chart",
+   "name": "AntV Chart",
+   "category": "图表",
+   "description": "按数据生成折线、柱状、饼图、流程图、思维导图等二十多种图表。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "@antv/mcp-server-chart@0.9.10"
+   ],
+   "requires": "Node.js",
+   "homepage": "https://github.com/antvis/mcp-server-chart",
+   "license": "MIT",
+   "data_flow": "图表数据会发送到 AntV 的渲染服务以生成图片。"
+  },
+  {
+   "id": "builtin-mcp-playwright",
+   "name": "Playwright",
+   "category": "浏览器",
+   "description": "操作真实浏览器：打开页面、点击、填写表单、截图和读取页面结构，用于网页测试和取数。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "@playwright/mcp@0.0.85"
+   ],
+   "requires": "Node.js",
+   "homepage": "https://github.com/microsoft/playwright-mcp",
+   "license": "Apache-2.0",
+   "data_flow": "由本机的浏览器访问所操作的网站。"
+  },
+  {
+   "id": "builtin-mcp-chrome-devtools",
+   "name": "Chrome DevTools",
+   "category": "浏览器",
+   "description": "通过 Chrome 开发者工具调试网页：性能分析、网络请求、控制台、截图和页面操作。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "chrome-devtools-mcp@1.13.0"
+   ],
+   "requires": "Node.js 与 Chrome",
+   "homepage": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+   "license": "Apache-2.0",
+   "data_flow": "由本机的 Chrome 访问所操作的网站。"
+  },
+  {
+   "id": "builtin-mcp-git",
+   "name": "Git",
+   "category": "开发工具",
+   "description": "读取和检索 Git 仓库：状态、差异、提交记录、分支，以及暂存与提交。",
+   "transport": "stdio",
+   "command": "uvx",
+   "args": [
+    "mcp-server-git==2026.11.11"
+   ],
+   "requires": "uv 与 Git",
+   "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/git",
+   "license": "MIT",
+   "data_flow": "只操作本机的仓库。"
+  },
+  {
+   "id": "builtin-mcp-github",
+   "name": "GitHub",
+   "category": "开发工具",
+   "description": "GitHub 官方服务：读取仓库与代码，管理 Issue 和 Pull Request，查看工作流运行。",
+   "transport": "http",
+   "url": "https://api.githubcopilot.com/mcp/",
+   "headers": [
+    {
+     "name": "Authorization",
+     "required": true,
+     "description": "填写 Bearer 加空格再加你的 GitHub 个人访问令牌"
+    }
+   ],
+   "homepage": "https://github.com/github/github-mcp-server",
+   "license": "MIT",
+   "data_flow": "请求会以你的令牌发送到 GitHub。"
+  },
+  {
+   "id": "builtin-mcp-memory",
+   "name": "Memory",
+   "category": "记忆与思考",
+   "description": "用本地知识图谱保存实体、关系和观察，供之后的任务检索。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "@modelcontextprotocol/server-memory@2.1.1"
+   ],
+   "requires": "Node.js",
+   "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/memory",
+   "license": "MIT",
+   "data_flow": "数据保存在本机。"
+  },
+  {
+   "id": "builtin-mcp-sequential-thinking",
+   "name": "Sequential Thinking",
+   "category": "记忆与思考",
+   "description": "把复杂问题拆成可回溯、可修订的思考步骤。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "@modelcontextprotocol/server-sequential-thinking@2.1.1"
+   ],
+   "requires": "Node.js",
+   "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking",
+   "license": "MIT",
+   "data_flow": "只在本机运行。"
+  },
+  {
+   "id": "builtin-mcp-time",
+   "name": "Time",
+   "category": "开发工具",
+   "description": "查询当前时间并在时区之间换算。",
+   "transport": "stdio",
+   "command": "uvx",
+   "args": [
+    "mcp-server-time==2026.11.11"
+   ],
+   "requires": "uv",
+   "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/time",
+   "license": "MIT",
+   "data_flow": "只在本机运行。"
+  },
+  {
+   "id": "builtin-mcp-microsoft-learn",
+   "name": "Microsoft Learn",
+   "category": "文档检索",
+   "description": "检索并读取微软官方文档：Azure、.NET、TypeScript、VS Code、Windows 等产品的说明与代码示例。",
+   "transport": "http",
+   "url": "https://learn.microsoft.com/api/mcp",
+   "homepage": "https://github.com/MicrosoftDocs/mcp",
+   "data_flow": "检索词会发送到 Microsoft Learn。"
+  },
+  {
+   "id": "builtin-mcp-huggingface",
+   "name": "Hugging Face",
+   "category": "机器学习",
+   "description": "Hugging Face 官方服务：检索模型、数据集、Spaces 与论文，读取模型卡和文档。",
+   "transport": "http",
+   "url": "https://huggingface.co/mcp",
+   "headers": [
+    {
+     "name": "Authorization",
+     "required": false,
+     "description": "可选。填写 Bearer 加空格再加你的 Hugging Face 访问令牌；不填只能访问公开内容"
+    }
+   ],
+   "homepage": "https://huggingface.co/settings/mcp",
+   "data_flow": "检索词会发送到 Hugging Face；填写令牌后请求带有你的账号身份。"
+  },
+  {
+   "id": "builtin-mcp-zotero",
+   "name": "Zotero",
+   "category": "科研文献",
+   "description": "读取你的 Zotero 文献库：检索条目、读取全文与批注、按语义查找相关文献。",
+   "transport": "stdio",
+   "command": "uvx",
+   "args": [
+    "--from",
+    "zotero-mcp-server==0.17.0",
+    "zotero-mcp"
+   ],
+   "env": [
+    {
+     "name": "ZOTERO_LOCAL",
+     "required": false,
+     "description": "填 true 读取本机 Zotero；需先在 Zotero 设置 → 高级 中允许其他应用访问"
+    },
+    {
+     "name": "ZOTERO_API_KEY",
+     "required": false,
+     "description": "不用本机模式时填写 Zotero 网页接口密钥"
+    },
+    {
+     "name": "ZOTERO_LIBRARY_ID",
+     "required": false,
+     "description": "与接口密钥对应的文献库编号"
+    }
+   ],
+   "requires": "uv；本机模式需要 Zotero 7 及以上",
+   "homepage": "https://github.com/54yyyu/zotero-mcp",
+   "license": "MIT AND AGPL-3.0-or-later",
+   "data_flow": "本机模式只读取本机的 Zotero 数据；使用接口密钥时请求发送到 Zotero 服务器。"
+  },
+  {
+   "id": "builtin-mcp-docling",
+   "name": "Docling",
+   "category": "文档处理",
+   "description": "把 PDF、Word、PPT、网页等文档转成结构化 Markdown，保留表格、公式和版面。",
+   "transport": "stdio",
+   "command": "uvx",
+   "args": [
+    "--from",
+    "docling-mcp==3.5.0",
+    "docling-mcp-server"
+   ],
+   "requires": "uv",
+   "homepage": "https://github.com/docling-project/docling-mcp",
+   "license": "MIT",
+   "data_flow": "默认在本机转换；首次使用会下载较大的模型文件，启动可能需要几分钟。"
+  },
+  {
+   "id": "builtin-mcp-pandoc",
+   "name": "Pandoc",
+   "category": "文档处理",
+   "description": "在 Markdown、Word、HTML、LaTeX、EPUB 等格式之间转换文档。",
+   "transport": "stdio",
+   "command": "uvx",
+   "args": [
+    "mcp-pandoc==0.11.1"
+   ],
+   "requires": "uv 与 Pandoc；转 PDF 还需要 TeX Live",
+   "homepage": "https://github.com/vivekVells/mcp-pandoc",
+   "data_flow": "只在本机转换文件。"
+  },
+  {
+   "id": "builtin-mcp-excel",
+   "name": "Excel",
+   "category": "数据",
+   "description": "创建、读取和修改 Excel 工作簿：单元格、公式、图表、数据透视表，不需要安装 Excel。只能访问当前项目目录。",
+   "transport": "stdio",
+   "command": "uvx",
+   "args": [
+    "excel-mcp-server==2.3.0",
+    "stdio",
+    "--allow-dir",
+    "."
+   ],
+   "requires": "uv",
+   "homepage": "https://github.com/haris-musa/excel-mcp-server",
+   "license": "MIT",
+   "data_flow": "只读写本机当前项目目录里的工作簿。"
+  },
+  {
+   "id": "builtin-mcp-jupyter",
+   "name": "Jupyter",
+   "category": "数据",
+   "description": "连接正在运行的 JupyterLab：读写 Notebook 单元格并执行代码，保留内核里的变量。",
+   "transport": "stdio",
+   "command": "uvx",
+   "args": [
+    "jupyter-mcp-server==2.2.5"
+   ],
+   "env": [
+    {
+     "name": "JUPYTER_URL",
+     "required": true,
+     "description": "JupyterLab 的地址，例如 http://localhost:8888"
+    },
+    {
+     "name": "JUPYTER_TOKEN",
+     "required": true,
+     "description": "JupyterLab 启动时显示的访问令牌"
+    }
+   ],
+   "requires": "uv 与正在运行的 JupyterLab",
+   "homepage": "https://github.com/datalayer/jupyter-mcp-server",
+   "license": "BSD-3-Clause",
+   "data_flow": "代码在你指定的 Jupyter 内核里执行。"
+  },
+  {
+   "id": "builtin-mcp-repomix",
+   "name": "Repomix",
+   "category": "开发工具",
+   "description": "把一个代码仓库打包成便于模型阅读的单个文件，可按目录和文件类型筛选并统计 token。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "repomix@1.19.0",
+    "--mcp"
+   ],
+   "requires": "Node.js",
+   "homepage": "https://github.com/yamadashy/repomix",
+   "license": "MIT",
+   "data_flow": "读取本机仓库文件；打包远程仓库时会从 GitHub 下载。"
+  },
+  {
+   "id": "builtin-mcp-figma",
+   "name": "Figma",
+   "category": "开发工具",
+   "description": "读取 Figma 设计稿的布局、样式与切图信息，供按设计实现界面时参考。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "figma-developer-mcp@0.13.2",
+    "--stdio"
+   ],
+   "env": [
+    {
+     "name": "FIGMA_API_KEY",
+     "required": true,
+     "description": "在 Figma 账号设置里生成的个人访问令牌"
+    }
+   ],
+   "requires": "Node.js",
+   "homepage": "https://github.com/GLips/Figma-Context-MCP",
+   "license": "MIT",
+   "data_flow": "请求会以你的令牌发送到 Figma。"
+  },
+  {
+   "id": "builtin-mcp-drawio",
+   "name": "draw.io",
+   "category": "图表",
+   "description": "draw.io 官方服务：把流程图、架构图等生成为可在 draw.io 编辑器里继续修改的图。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "@drawio/mcp@1.12.0"
+   ],
+   "requires": "Node.js",
+   "homepage": "https://github.com/jgraph/drawio-mcp",
+   "license": "Apache-2.0",
+   "data_flow": "图的内容会在浏览器的 draw.io 编辑器中打开。"
+  },
+  {
+   "id": "builtin-mcp-searxng",
+   "name": "SearXNG",
+   "category": "网页与搜索",
+   "description": "通过你自己的 SearXNG 实例做网页搜索并读取网页正文，不依赖商业搜索密钥。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "mcp-searxng@2.10.1"
+   ],
+   "env": [
+    {
+     "name": "SEARXNG_URL",
+     "required": true,
+     "description": "你的 SearXNG 实例地址"
+    }
+   ],
+   "requires": "Node.js 与可访问的 SearXNG 实例",
+   "homepage": "https://github.com/ihor-sokoliuk/mcp-searxng",
+   "license": "MIT",
+   "data_flow": "搜索词发送到你指定的 SearXNG 实例。"
+  },
+  {
+   "id": "builtin-mcp-notion",
+   "name": "Notion",
+   "category": "知识库",
+   "description": "Notion 官方服务：检索、读取和编辑你授权给集成的页面与数据库。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "@notionhq/notion-mcp-server@2.6.1"
+   ],
+   "env": [
+    {
+     "name": "NOTION_TOKEN",
+     "required": true,
+     "description": "在 Notion 集成页面创建的内部集成令牌（ntn_ 开头）"
+    }
+   ],
+   "requires": "Node.js",
+   "homepage": "https://github.com/makenotion/notion-mcp-server",
+   "license": "MIT",
+   "data_flow": "请求会以集成令牌发送到 Notion。"
+  },
+  {
+   "id": "builtin-mcp-filesystem",
+   "name": "Filesystem",
+   "category": "开发工具",
+   "description": "MCP 官方文件系统服务：读取、搜索、创建和编辑获准目录内的文件。默认以当前项目目录为访问范围，可在保存时调整目录参数。",
+   "transport": "stdio",
+   "command": "npx",
+   "args": [
+    "-y",
+    "@modelcontextprotocol/server-filesystem@2.4.1",
+    "."
+   ],
+   "requires": "Node.js；参数中的 . 为当前项目目录，保存前请确认允许访问的目录范围。",
+   "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem",
+   "license": "Apache-2.0 与 MIT（按上游 LICENSE 的许可过渡说明）",
+   "data_flow": "服务在本机访问获准目录；返回的文件内容、路径与搜索结果进入 Agent 上下文，可能随模型请求发送给所选模型提供方。首次运行 npx 时会访问 npm 下载程序。"
+  },
+  {
+   "id": "builtin-mcp-linear",
+   "name": "Linear",
+   "category": "项目协作",
+   "description": "Linear 官方服务：检索、创建和更新工作项、项目与评论，按授权范围协助跟踪开发进度。",
+   "transport": "http",
+   "url": "https://mcp.linear.app/mcp",
+   "headers": [
+    {
+     "name": "Authorization",
+     "required": false,
+     "description": "可选，填写 Bearer 后接 Linear API 密钥或访问令牌；使用资源库的浏览器 OAuth 授权时留空。"
+    }
+   ],
+   "requires": "Linear 账号及对应工作区权限；保存后完成 OAuth 授权，或填写 Authorization。",
+   "homepage": "https://linear.app/docs/mcp",
+   "license": "Linear 服务条款：https://linear.app/terms",
+   "data_flow": "查询、工作项正文、项目内容和评论发送到 Linear；授权范围内的工作区数据会返回 Agent 并进入所选模型上下文。"
+  },
+  {
+   "id": "builtin-mcp-sentry",
+   "name": "Sentry",
+   "category": "监控与排障",
+   "description": "Sentry 官方服务：检索错误事件、问题与追踪数据，结合 Seer 分析定位故障。可在服务地址中限定组织或项目。",
+   "transport": "http",
+   "url": "https://mcp.sentry.dev/mcp",
+   "requires": "Sentry 账号及项目权限；保存后通过资源库完成浏览器 OAuth 授权。",
+   "homepage": "https://docs.sentry.io/product/sentry-mcp/",
+   "license": "Sentry 服务条款：https://sentry.io/terms/",
+   "data_flow": "项目查询、错误标识和分析请求发送到 Sentry；返回的错误堆栈、日志与追踪数据进入 Agent 和所选模型上下文。"
+  },
+  {
+   "id": "builtin-mcp-atlassian",
+   "name": "Atlassian",
+   "category": "项目协作",
+   "description": "Atlassian 官方远程服务：搜索和维护 Jira 工作项、读取与编辑 Confluence 页面，连接团队任务和知识资料。",
+   "transport": "http",
+   "url": "https://mcp.atlassian.com/v1/mcp",
+   "requires": "Atlassian Cloud 账号、站点访问权限及组织允许的 MCP 访问；保存后完成浏览器 OAuth 授权。",
+   "homepage": "https://www.atlassian.com/platform/remote-mcp-server",
+   "license": "Atlassian 客户协议：https://www.atlassian.com/legal/atlassian-customer-agreement",
+   "data_flow": "查询、Jira 工作项、Confluence 页面和修改内容发送到 Atlassian Cloud；授权数据返回 Agent 并进入所选模型上下文。"
+  },
+  {
+   "id": "builtin-mcp-supabase",
+   "name": "Supabase",
+   "category": "数据库与后端",
+   "description": "Supabase 官方服务：管理项目、查询数据库、维护迁移、读取日志和部署边缘函数。可用 project_ref 与 read_only 参数限定项目和读写范围。",
+   "transport": "http",
+   "url": "https://mcp.supabase.com/mcp",
+   "requires": "Supabase 账号及项目权限；保存后完成浏览器 OAuth 授权。",
+   "homepage": "https://supabase.com/docs/guides/getting-started/mcp",
+   "license": "Apache-2.0（服务端源码）；托管服务适用 Supabase 服务条款。",
+   "data_flow": "项目操作、SQL、迁移和函数代码发送到 Supabase；数据库查询结果、结构与日志返回 Agent 并进入所选模型上下文。"
+  },
+  {
+   "id": "builtin-mcp-stripe",
+   "name": "Stripe",
+   "category": "支付与业务",
+   "description": "Stripe 官方服务：查询和管理客户、付款与订阅，并检索 Stripe 文档；实际可用操作由授权账号及环境权限决定。",
+   "transport": "http",
+   "url": "https://mcp.stripe.com",
+   "headers": [
+    {
+     "name": "Authorization",
+     "required": false,
+     "description": "可选，填写 Bearer 后接最小必要权限的 Stripe Agent API 密钥；使用浏览器 OAuth 授权时留空。"
+    }
+   ],
+   "requires": "Stripe 账号及获准的沙箱或正式业务环境；保存后完成 OAuth 授权，或填写 Authorization。",
+   "homepage": "https://docs.stripe.com/mcp",
+   "license": "Stripe 服务协议：https://stripe.com/legal/ssa",
+   "data_flow": "业务查询、客户和支付操作参数发送到 Stripe；返回的客户、交易和订阅信息进入 Agent 与所选模型上下文。"
+  },
+  {
+   "id": "builtin-mcp-vercel",
+   "name": "Vercel",
+   "category": "部署与云服务",
+   "description": "Vercel 官方服务：检索文档、查看项目与部署状态、分析构建和运行日志，并在获准范围内管理部署。",
+   "transport": "http",
+   "url": "https://mcp.vercel.com",
+   "requires": "Vercel 账号及团队或项目权限；保存后完成浏览器 OAuth 授权。",
+   "homepage": "https://vercel.com/docs/mcp/vercel-mcp",
+   "license": "Vercel 服务条款：https://vercel.com/legal/terms",
+   "data_flow": "项目标识、部署请求和文档查询发送到 Vercel；部署详情、构建与运行日志返回 Agent 并进入所选模型上下文。"
+  },
+  {
+   "id": "builtin-mcp-neon",
+   "name": "Neon",
+   "category": "数据库与后端",
+   "description": "Neon 官方服务：管理无服务器 PostgreSQL 项目、数据库分支与 SQL 查询，支持按项目和只读权限收窄访问。",
+   "transport": "http",
+   "url": "https://mcp.neon.tech/mcp",
+   "headers": [
+    {
+     "name": "Authorization",
+     "required": false,
+     "description": "可选，填写 Bearer 后接 Neon API 密钥；使用资源库的浏览器 OAuth 授权时留空。"
+    }
+   ],
+   "requires": "Neon 账号及项目权限；保存后完成 OAuth 授权，或填写 Authorization。",
+   "homepage": "https://neon.com/docs/ai/neon-mcp-server",
+   "license": "MIT（服务端源码）；托管服务适用 Neon 服务条款。",
+   "data_flow": "项目、分支操作和 SQL 发送到 Neon；查询结果、数据库结构及获准返回的连接信息进入 Agent 和所选模型上下文。"
+  },
+  {
+   "id": "builtin-mcp-cloudflare-docs",
+   "name": "Cloudflare Docs",
+   "category": "文档检索",
+   "description": "Cloudflare 官方文档服务：搜索 Workers、网络、安全与存储等产品的最新说明和配置参考，无需密钥。",
+   "transport": "http",
+   "url": "https://docs.mcp.cloudflare.com/mcp",
+   "homepage": "https://github.com/cloudflare/mcp-server-cloudflare",
+   "license": "Apache-2.0",
+   "data_flow": "产品名称和文档查询发送到 Cloudflare；检索到的公开文档返回 Agent。"
+  },
+  {
+   "id": "builtin-mcp-figma-desktop",
+   "name": "Figma Desktop",
+   "category": "设计与原型",
+   "description": "Figma 桌面应用内置的官方 MCP：读取设计稿上下文、变量和截图，帮助把选中的设计转成代码。",
+   "transport": "http",
+   "url": "http://127.0.0.1:3845/mcp",
+   "requires": "运行 Figma 桌面应用，在开发模式启用桌面 MCP 服务，并打开要读取的设计文件。",
+   "homepage": "https://developers.figma.com/docs/figma-mcp-server/local-server-installation/",
+   "license": "Figma 服务条款：https://www.figma.com/legal/tos/",
+   "data_flow": "Lab 连接本机 Figma 桌面服务；返回的设计内容、变量和截图进入 Agent，可能随模型请求发送给所选模型提供方。Figma 应用自身的云端同步沿用原配置。"
+  }
+ ]
+}

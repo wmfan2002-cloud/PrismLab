@@ -1,0 +1,26 @@
+{
+ "pack": "pocock-skills",
+ "category": "软件开发",
+ "license": "MIT",
+ "copyright": "Copyright (c) 2026 Matt Pocock",
+ "source": "https://github.com/mattpocock/skills",
+ "commit": "84fdeffd12f2",
+ "note": "取自 rovai-ai（https://github.com/murray17/rovai-ai，913b46095cd2，MIT）随附的改编版本：rovai-ai 收窄了 SKILL.md 的描述并增加了展示用的 agents/openai.yaml，其余文件与上游一致。每个技能目录保留其 LICENSE 与 NOTICE。",
+ "skills": [
+  {
+   "folder": "diagnosing-bugs",
+   "files": 5,
+   "left_out": 0
+  },
+  {
+   "folder": "tdd",
+   "files": 6,
+   "left_out": 0
+  },
+  {
+   "folder": "writing-for-agents",
+   "files": 5,
+   "left_out": 0
+  }
+ ]
+}

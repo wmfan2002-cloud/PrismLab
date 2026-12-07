@@ -1,0 +1,126 @@
+/*
+ * Stylesheet entry. Explicit CSS @layer cascade:
+ *   theme → base → legacy → components → utilities → overrides
+ * Components never import CSS themselves, so cascade order never depends on module load order.
+ */
+@layer theme, base, legacy, components, utilities, overrides;
+@import 'tailwindcss/theme.css' layer(theme);
+@import './styles/tokens.css' layer(base);
+@import './styles/tailwind.css';
+@import 'katex/dist/katex.min.css' layer(legacy);
+/* base.css internally declares @layer legacy (element defaults) and @layer overrides (rest / reduced-motion). */
+@import './styles/base.css';
+@import './styles/components.css' layer(legacy);
+@import './styles/shell.css' layer(legacy);
+@import './styles/tasks.css' layer(legacy);
+@import './chat/chat.css' layer(legacy);
+@import './chat/chatControls.css' layer(legacy);
+@import './chat/transcript.css' layer(legacy);
+@import './labLifecycle.css' layer(legacy);
+@import './customization/customization.css' layer(legacy);
+@import './settings/settings.css' layer(legacy);
+@import './materials/materials.css' layer(legacy);
+@import './progress/progress.css' layer(legacy);
+@import './conversations/conversations.css' layer(legacy);
+@import './execution/execution.css' layer(legacy);
+@import './styles/workspace.css' layer(legacy);
+@import './chat/agent-identity.css' layer(legacy);
+@import './chat/project-entry.css' layer(legacy);
+@import './settings/agent-directory.css' layer(legacy);
+@import './styles/workflows.css' layer(legacy);
+@import './task-workspace.css' layer(legacy);
+@import './materials/materials-workspace.css' layer(legacy);
+@import './materials/material-inputs.css' layer(legacy);
+@import './styles/navigation-groups.css' layer(legacy);
+@import './execution/tool-evidence.css' layer(legacy);
+@import './chat/transcript/activity/diff-notes.css' layer(legacy);
+@import './chat/choice-popover.css' layer(legacy);
+@import './chat/model-combination.css' layer(legacy);
+@import './monitor/monitor.css' layer(legacy);
+@import './materials/material-dock-layout.css' layer(legacy);
+@import './search/search.css' layer(legacy);
+@import './files/static-artifacts.css' layer(legacy);
+@import './changes/changes.css' layer(legacy);
+@import './projects/projects.css' layer(legacy);
+@import './pricing/pricing.css' layer(legacy);
+/* Feature styles that used to arrive through component imports now have a deterministic position in the cascade.
+ * Note: files carrying internal `@layer legacy` / `@layer components` inside a `layer(components)` import evaluate
+ * as `components.legacy < components.components < direct components` (intentional transitional order). */
+@import './chat/team-setup.css' layer(legacy);
+@import './chat/composer-input.css' layer(components);
+/* Layered right after composer-input in components so unified pill and popover overrides stay deterministic. */
+@import './chat/unified-model-popover.css' layer(components);
+@import './chat/coordinator-badge.css' layer(components);
+@import './chat/effort-slider.css' layer(components);
+@import './chat/chat-context.css' layer(components);
+@import './chat/native-models.css' layer(legacy);
+@import './drafts/drafts.css' layer(components);
+@import './evidence/evidence.css' layer(legacy);
+@import './chat/chatTaskDetail.css' layer(legacy);
+@import './chat/detailSurfaces.css' layer(components);
+@import './files/workspace-files.css' layer(components);
+@import './files/workspace-file-explorer.css' layer(components);
+@import './chat/task-collaboration.css' layer(components);
+@import './execution/dispatch-polish.css' layer(components);
+@import './chat/coordinator-start.css' layer(legacy);
+@import './ui/context-surface.css' layer(components);
+@import './materials/material-browsing.css' layer(components);
+@import './materials/material-comments.css' layer(components);
+@import './chat/material-comment-message.css' layer(components);
+@import './chat/material-comment-inbox.css' layer(components);
+@import './materials/material-editor.css' layer(legacy);
+@import './settings/channel-models.css' layer(legacy);
+@import './settings/native-login.css' layer(legacy);
+@import './settings/local-backups.css' layer(legacy);
+@import './settings/team-collaboration.css' layer(components);
+@import './chat/mention-menu.css' layer(legacy);
+@import './chat/message-actions.css' layer(components);
+@import './chat/markdown-code.css' layer(components);
+@import './chat/model-selection-field.css' layer(legacy);
+@import './chat/runDrafts.css' layer(components);
+@import './automations/automations.css' layer(components);
+@import './teams/teams.css' layer(components);
+@import './task-center/task-center.css' layer(components);
+@import './styles/refine.css' layer(legacy);
+@import './settings/settings-workspace.css' layer(components);
+@import './resources/resources.css' layer(components);
+/* motion.css internally partitions choreography (@layer components) and reduced-motion/resting rules (@layer overrides). */
+@import './styles/motion.css';
+/* visual-fx.css internally partitions skins/trails/orb (@layer components) and motion/light/high-contrast guards (@layer overrides). */
+@import './styles/visual-fx.css';
+@import './shell/WorkspaceTreeSidebar.css' layer(components);
+@import './shell/app-update.css' layer(components);
+@import './processes/native-quota-ring.css' layer(components);
+@import './shell/status-bar.css' layer(components);
+@import './search/shortcut-cheatsheet.css' layer(components);
+@import './chat/prompt-snippets.css' layer(components);
+@import './chat/composer-toolbox.css' layer(components);
+@import './chat/syntax-highlight.css' layer(components);
+@import './chat/timeline-minimap.css' layer(components);
+@import './chat/turn-info-card.css' layer(components);
+@import './chat/context-inspector-card.css' layer(components);
+@import './chat/html-render-frame.css' layer(components);
+@import './chat/btw-side-question.css' layer(components);
+@import './chat/lineage-nav-strip.css' layer(components);
+@import './chat/chat-context-rail.css' layer(components);
+@import './evidence/attachment-cards.css' layer(components);
+@import './evidence/pdf-evidence-chip.css' layer(components);
+@import './materials/experiment-metrics-strip.css' layer(components);
+@import './materials/experiment-ledger.css' layer(components);
+@import './processes/native-background.css' layer(components);
+@import './processes/process-resources.css' layer(components);
+@import './processes/native-quota.css' layer(components);
+@import './reviews/independent-review.css' layer(components);
+@import './diagrams/diagram-studio.css' layer(components);
+@import './files/workspace-git.css' layer(components);
+@import './files/time-travel-panel.css' layer(components);
+@import './browser/browser.css' layer(components);
+@import './chat/agent-request-tray.css' layer(components);
+@import './chat/steering-chip.css' layer(components);
+@import './chat/conversation-refs.css' layer(components);
+@import './panes/panes.css' layer(components);
+@import './shell/integrated-titlebar.css' layer(components);
+@import './shell/DesktopBootGate.css' layer(components);
+@import './artifacts/artifact-inspector.css' layer(components);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import './settings/preferences.css' layer(overrides);

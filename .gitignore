@@ -1,0 +1,63 @@
+# Read-only reference repositories; each is its own Git checkout
+repo/
+
+# Locally fetched external material and design references (not part of source)
+/super-agent/
+/UI-ref/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Claude Code parallel-agent worktrees: independent checkouts with their own
+# node_modules / target / dist, never meant to be tracked by the main checkout
+/.claude/worktrees/
+
+# Rust build, generated API documentation, and coverage artifacts
+/target/
+
+# Web dependencies, production assets, and build/test output
+/web/node_modules/
+/web/dist/
+/web/coverage/
+/node_modules/
+*.tsbuildinfo
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Coverage report dumps (summary JSON that teams keep stays trackable)
+**/coverage/lcov-report/
+**/coverage/lcov.info
+**/coverage-final/
+
+# Local runtime ownership state and tool indexes
+**/.prismlab-owner.json
+**/.prismlab-owner.lock
+/.ccw/.spec-index/
+
+# Local visual review output
+/ui-review/
+
+# Local process records, evidence and workflow scratch output stay on disk only
+/.workflow/
+
+# pdf.js binary CMaps copied into build and dist output
+**/*.bcmap
+
+# Operating-system cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Pi and local agent runtime scratch state written into the project root
+/.pi/
+/.dsh/
+/attachments/
+/diagrams/
+/%SystemDrive%/
+/projectprismlab.workflowhandoffW1-1shots/
+/release-out/
+/logo/logo1.jfif
+/logo/prismlab-*-h3.svg
+

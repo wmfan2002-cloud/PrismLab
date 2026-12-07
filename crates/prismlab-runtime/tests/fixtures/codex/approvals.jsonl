@@ -1,0 +1,4 @@
+{"id":"command-approval","method":"item/commandExecution/requestApproval","params":{"threadId":"thread-1","turnId":"turn-1","itemId":"command-1","startedAtMs":1000,"command":"synthetic-test --offline","cwd":"D:/synthetic-workspace","availableDecisions":["accept","decline","cancel"]}}
+{"id":20,"method":"item/fileChange/requestApproval","params":{"threadId":"thread-1","turnId":"turn-1","itemId":"file-1","startedAtMs":1001,"reason":"Synthetic edit request","grantRoot":null}}
+{"method":"serverRequest/resolved","params":{"threadId":"thread-1","requestId":"command-approval"}}
+{"method":"serverRequest/resolved","params":{"threadId":"thread-1","requestId":20}}

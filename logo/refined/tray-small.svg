@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="PrismLab system tray icon">
+  <path fill="#3b3b50" stroke="#c5bed8" stroke-width=".74" stroke-linejoin="bevel" d="M8 1 10.6 2.5 9.65 4.15 8 3.19 6.35 4.15 5.4 2.5Z
+    M11.6 3.08 14 4.46V7.1H12V5.62L10.4 4.7Z
+    M14 8.9V11.54L11.6 12.92 10.4 11.19 12 10.37V8.9Z
+    M10.6 13.5 8 15l-2.6-1.5.95-1.65 1.65.96 1.65-.96Z
+    M4.4 12.92 2 11.54V8.9H4V10.37L5.6 11.19Z
+    M2 7.1V4.46L4.4 3.08 5.6 4.7 4 5.62V7.1Z"/>
+  <path fill="#65657b" d="M8 1 10.6 2.5 9.92 2.89 8 1.76l-1.92 1.13L5.4 2.5ZM2 4.46l2.4-1.38.36.63-2.1 1.24V7.1H2Z"/>
+  <path fill="#4c43c7" d="M8 4.85 11 6.58v2.84L8 11.15 5 9.42V6.58Z"/>
+  <path fill="#b3a7ff" d="M8 4.85 8 6.03l-3 0.55Z"/>
+  <path fill="#8676f3" d="m5 6.58 3-.55-1.7 2.33Z"/>
+  <path fill="#383296" d="M8 6.03 11 6.58 9.28 8.36Z"/>
+  <path fill="#7064e9" d="m8 6.03 1.28 2.33L8 10.15 6.3 8.36Z"/>
+  <path fill="#8a74fb" d="M9.28 8.36 11 9.42l-3 .55Z"/>
+</svg>

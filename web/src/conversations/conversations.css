@@ -1,0 +1,36 @@
+/* Activity picker (Task management > other starting points > start from an activity) and the task heading actions.
+ * The old conversation list, quick switch and team overview styles went with those components (W2-7). */
+.activity-library { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.activity-library > button {
+  display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-hairline, 1px) solid var(--color-line); border-radius: var(--radius-lg);
+  text-align: left; color: var(--color-ink); background: var(--color-surface);
+  box-shadow: inset 0 1px 0 var(--color-rim);
+  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  .activity-library > button:hover { background: var(--color-surface-hover); border-color: var(--color-line-strong); box-shadow: inset 0 1px 0 var(--color-rim), var(--shadow-xs); }
+  .activity-library > button:hover strong > svg { color: var(--color-ink-muted); }
+}
+.activity-library > button:active { background: var(--color-surface-press); }
+.activity-library > button:focus-visible { outline: 1.5px solid var(--color-focus); outline-offset: -1px; }
+.activity-library strong { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-ui); line-height: var(--lh-ui); font-weight: var(--weight-medium); color: var(--color-ink); }
+.activity-library strong > svg { flex-shrink: 0; color: var(--color-ink-faint); transition: color var(--duration-fast) var(--ease-standard); }
+.activity-library span { font-size: var(--text-ui); line-height: var(--lh-ui); font-weight: var(--weight-regular); color: var(--color-ink-secondary); }
+.activity-library small { margin-top: auto; padding-top: var(--space-2); font-size: var(--text-xs); line-height: var(--lh-caption); font-weight: var(--weight-regular); color: var(--color-ink-muted); }
+.task-heading-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+@media (max-width: 520px) { .activity-library { grid-template-columns: 1fr; } }
+
+@media (pointer: coarse) {
+  .activity-library > button { min-height: var(--touch-target); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-library * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
+:is(:root[data-resting]:not([data-resting='false']), body[data-resting='true'], :root[data-reduced-motion='true']) .activity-library * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+
+@media (forced-colors: active) {
+  .activity-library > button { border-color: CanvasText; }
+}

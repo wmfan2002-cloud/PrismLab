@@ -1,0 +1,378 @@
+{
+ "anti-defensive/anti-defensive-writing": {
+  "title": "反防御性写作",
+  "summary": "写作、修改、压缩论文和组织实验时去掉防御性表述：围绕最值得发表的价值建立叙事，不平均展示、不主动示弱、不写实验流水账。也用于润色、写摘要引言结论和回复审稿意见。"
+ },
+ "anti-defensive/anti-defensive-writing-en": {
+  "title": "反防御性写作（英文版）",
+  "summary": "英文论文的写作、修改、压缩与实验组织：去掉防御性表述，围绕最强贡献组织叙事。也用于英文润色、摘要引言结论和 rebuttal。"
+ },
+ "ccfa/ccf-common": {
+  "title": "CCF 系列公共规则",
+  "summary": "CCF 系列技能共用的路由、范围、前置条件、证据规则与交接约定。使用其他 CCF 技能时按其说明一并读取。"
+ },
+ "ccfa/ccf-experiment-designer": {
+  "title": "实验设计与结果解读",
+  "summary": "设计实验方案：数据集、基线、指标、消融实验、运行要求和结果表内容；解读实验结果与反馈。用于设计实验、消融、基准规划、实验结果分析。"
+ },
+ "ccfa/ccf-humanization": {
+  "title": "直接表达与去套话",
+  "summary": "让推理和表述直接、不绕弯，去掉空洞的防御性铺垫，同时保留证据与不确定性。CCF 系列技能的第一步前置规则，也用于论文去套话。"
+ },
+ "ccfa/ccf-idea-optimizer": {
+  "title": "研究想法打磨",
+  "summary": "把粗糙的研究想法发展成明确的问题、洞见、机制和证据计划。用于优化 idea、具象化想法、找方向、方向探索。"
+ },
+ "ccfa/ccf-idea-reviewer": {
+  "title": "研究想法评估",
+  "summary": "评估研究想法的价值、新颖性、洞见和机制是否成立。用于思路审核、判断值不值得做、创新够不够、想法打分排序。"
+ },
+ "ccfa/ccf-integrity-auditor": {
+  "title": "论断与引用核验",
+  "summary": "对照证据核查论文里的论断、数字、术语和引用是否一致。用于引用核验、论断审计、数字一致性和 BibTeX 检查。"
+ },
+ "ccfa/ccf-literature-monitor": {
+  "title": "新论文与竞品跟踪",
+  "summary": "扫描近期 arXiv、OpenReview、会议和同行的新论文，找出与本工作重叠的内容，给出带日期的证据和变化。用于竞品监控、新论文追踪。"
+ },
+ "ccfa/ccf-literature-searcher": {
+  "title": "文献检索",
+  "summary": "查找并核实相关文献、已有工作、数据集、基准和可引用的候选论文。用于文献检索、相关工作调研、基准搜索、研究机会梳理。"
+ },
+ "ccfa/ccf-paper-reviewer": {
+  "title": "稿件审核",
+  "summary": "审核稿件的论断、证据和写作，不改写原文，给出结构化的审稿意见。用于审稿、找硬伤、判断结论是否站得住、投稿成熟度、版本对比。"
+ },
+ "ccfa/ccf-paper-to-exemplar": {
+  "title": "论文写作范例提炼",
+  "summary": "把给定的论文 PDF 提炼成写作范例卡片：论证结构和语言惯例，可登记为个人范例库。保留出处，不照搬科学结论。"
+ },
+ "ccfa/ccf-paper-writer": {
+  "title": "论文撰写与润色",
+  "summary": "撰写、修改、润色、压缩论文正文，或改写成报告与幻灯片。用于写完整初稿、摘要与各章节、改写、压缩篇幅，保持证据与格式。"
+ },
+ "ccfa/ccf-pipeline-orchestrator": {
+  "title": "科研流程规划",
+  "summary": "规划和协调科研各阶段的目标、关卡和产物。用于任务拆解、流程规划、项目进度梳理、端到端协调和自主科研迭代。"
+ },
+ "ccfa/ccf-project-scaffolder": {
+  "title": "科研项目初始化",
+  "summary": "建立科研项目的目录结构、LaTeX 模板和产物目录，不覆盖已有文件。用于项目初始化、目录搭建、论文模板准备。"
+ },
+ "ccfa/ccf-rebuttal-writer": {
+  "title": "审稿意见回复",
+  "summary": "撰写 rebuttal、作者回复、修改清单、回复信和重投计划，承诺以可行的修改和已有证据为准。用于回复审稿意见、重投迁移。"
+ },
+ "ccfa/ccf-research-engineer": {
+  "title": "科研代码实现与复现",
+  "summary": "实现和调试科研代码、选择代码库、复现基线、把机制落到模型结构、按测量结果优化训练。用于论文复现、模型实现、训练调试、显存与吞吐优化。"
+ },
+ "ccfa/ccf-skill-forger": {
+  "title": "技能维护",
+  "summary": "维护和审查技能本身：触发条件、参考文件、脚本、文档和依赖。只用于技能的维护，不做研究写作或评审。"
+ },
+ "ccfa/ccf-submission-checker": {
+  "title": "投稿检查",
+  "summary": "按会议或期刊规则检查投稿包：模板、页数、匿名、PDF 构建、元数据和可复现性。用于投稿前检查、会议格式、页数限制。"
+ },
+ "ccfa/ccf-visual-composer": {
+  "title": "科研图表绘制与美化",
+  "summary": "绘制和重新设计科研图、可视化表格、方法图与架构图，保持数值与结构不变。用于绘图美化、多面板分析图、消融可视化、排版配色、可编辑的 SVG/PDF/PPTX。"
+ },
+ "figure-prompt/academic-figure-prompt": {
+  "title": "论文配图提示词",
+  "summary": "为 AI 生图工具写详细的英文提示词，生成顶会风格的论文配图：框架图、网络架构图、流程图、模块细节图、对比与消融图。"
+ },
+ "figure-prompt/academic-figure-prompt-pastel": {
+  "title": "论文配图提示词（清新风格）",
+  "summary": "为 AI 生图工具写提示词，生成近年 ICLR/NeurIPS/ICML 常见的清新浅色风格的机器学习论文配图：框架图、架构图、流程图。"
+ },
+ "paper-review/paper-review": {
+  "title": "机器学习论文评审",
+  "summary": "评审机器学习与人工智能论文：评价贡献和实验，写审稿意见，或投稿前自审；也用于改进已有的审稿意见和核对其引用。"
+ },
+ "paper-skills/composer": {
+  "title": "人文与跨学科论文撰写",
+  "summary": "按已定的详细提纲系统地写出可投稿的哲学与跨学科论文：逐章撰写、质量检查、章节间保持一致。"
+ },
+ "paper-skills/strategist": {
+  "title": "人文与跨学科论文选题规划",
+  "summary": "为哲学与跨学科论文做选题与策略规划：找研究空白、评估原创性、形成优化后的论文提纲，面向预印本平台。"
+ },
+ "paper-writing/research-paper-writing": {
+  "title": "机器学习论文写作",
+  "summary": "提高 ML/CV/NLP 论文的写作质量：章节结构、段落衔接和面向审稿人的呈现。用于撰写或修改摘要、引言、相关工作、方法、实验、结论，打磨图表，核对论断与证据。"
+ },
+ "research-writing/brainstorming-research": {
+  "title": "论文选题与结构梳理",
+  "summary": "动笔之前通过对话明确论文类型、学科、题目、研究方法和章节结构。"
+ },
+ "research-writing/environment-setup": {
+  "title": "绘图 Python 环境准备",
+  "summary": "为数据可视化准备 Python 环境，或需要安装 conda 时使用。"
+ },
+ "research-writing/evidence-driven-writing": {
+  "title": "以文献为据的写作",
+  "summary": "撰写或修改引言、相关工作、背景和文献综述等需要由参考文献支撑论断的部分。"
+ },
+ "research-writing/experiment-results-planning": {
+  "title": "实验与结果规划",
+  "summary": "在真实数据出来之前设计实验、结果表、评测方案和结果章节的结构。"
+ },
+ "research-writing/figures-diagram": {
+  "title": "流程图与架构图",
+  "summary": "制作流程图、架构图和概念图，为生图工具生成提示词。"
+ },
+ "research-writing/figures-python": {
+  "title": "论文数据图绘制",
+  "summary": "用 Python 绘制可发表质量的数据图，采用顶刊配色方案。"
+ },
+ "research-writing/latex-output": {
+  "title": "LaTeX 输出",
+  "summary": "需要 LaTeX 格式的输出，或用户提供了学校、期刊的 LaTeX 模板时使用。"
+ },
+ "research-writing/literature-review": {
+  "title": "文献综述撰写",
+  "summary": "撰写文献综述部分：检索、整理和综合学术文献。"
+ },
+ "research-writing/paper-orchestration": {
+  "title": "整篇论文写作统筹",
+  "summary": "写作任务跨多个章节、需要中等规模修改或整篇起草，或质量反复不达标时，统筹各步骤。"
+ },
+ "research-writing/peer-review": {
+  "title": "同行评审与自审",
+  "summary": "投稿前自审或评审他人论文：评价清单、偏差检查和自审模板。"
+ },
+ "research-writing/prompts-collection": {
+  "title": "学术翻译与润色提示词",
+  "summary": "学术文本的翻译、润色和去除机器腔，提供可直接使用的提示词模板。"
+ },
+ "research-writing/statistical-analysis": {
+  "title": "统计分析",
+  "summary": "规划或报告统计分析：检验方法选择、执行代码和 APA 格式的报告规范。"
+ },
+ "research-writing/using-research-writing": {
+  "title": "科研写作入口",
+  "summary": "开始任何科研写作任务时使用：确定工作流程，并指向合适的写作技能。"
+ },
+ "research-writing/verification": {
+  "title": "完成前核验",
+  "summary": "在声称工作完成、章节写完或参考文献已核对之前，先运行核验命令并确认输出。"
+ },
+ "research-writing/writing-chapters": {
+  "title": "分章撰写",
+  "summary": "在选题与结构明确之后逐章撰写论文，每次一章并与用户确认。"
+ },
+ "research-writing/writing-core": {
+  "title": "中文期刊论文写作",
+  "summary": "撰写或修改学术论文，尤其是中文期刊稿件：自然的行文、去除机器腔、Markdown 排版和质量检查。"
+ },
+ "research-writing/writing-humanities": {
+  "title": "人文社科论文写作",
+  "summary": "撰写人文与社会科学论文的学科写作规范。"
+ },
+ "research-writing/writing-law": {
+  "title": "法学论文写作",
+  "summary": "撰写法学论文：法律写作惯例、引注格式和论证方式。"
+ },
+ "research-writing/writing-medical": {
+  "title": "医学与生物论文写作",
+  "summary": "撰写医学、生物和临床研究论文：IMRaD 结构和报告规范。"
+ },
+ "hermes-dev/codebase-inspection": {
+  "title": "代码库概览",
+  "summary": "用 pygount 统计代码库的行数、语言构成和代码注释比例，快速了解一个陌生仓库的规模与结构。"
+ },
+ "hermes-dev/github": {
+  "title": "GitHub 操作",
+  "summary": "用 gh 命令行处理 Pull Request、Issue、代码评审、仓库管理和登录认证的完整流程。"
+ },
+ "hermes-dev/requesting-code-review": {
+  "title": "提交前代码审查",
+  "summary": "提交代码前做一轮审查：安全扫描、质量门禁、发现问题后自动修复再复查。"
+ },
+ "hermes-dev/simplify-code": {
+  "title": "代码精简",
+  "summary": "对最近的代码改动做清理：从复用、简化、效率和层次四个角度并行检查并合并修改。"
+ },
+ "hermes-dev/systematic-debugging": {
+  "title": "系统化调试与根因定位",
+  "summary": "四阶段定位根因的调试方法：先复现和理解问题、找到根本原因，再动手修复，避免靠猜测打补丁。排查 bug、测试失败、异常行为时使用。"
+ },
+ "hermes-dev/test-driven-development": {
+  "title": "测试驱动开发",
+  "summary": "严格的红-绿-重构循环：先写失败的测试，再写最少的实现让它通过，然后重构。实现新功能或修复缺陷时使用。"
+ },
+ "hermes-dev/ast-grep": {
+  "title": "结构化代码搜索与改写",
+  "summary": "用 ast-grep 按语法树而不是文本搜索和批量改写代码，适合大范围重构、API 迁移和查找特定代码模式。"
+ },
+ "hermes-dev/pr-lens": {
+  "title": "代码改动可视化",
+  "summary": "把一次代码改动画成带动画的架构图或数据流 SVG，帮助评审者看懂改了什么、影响到哪里。"
+ },
+ "hermes-dev/grill-me": {
+  "title": "方案质询",
+  "summary": "实现之前对计划做对抗式提问：逐条追问假设、边界和取舍，直到方案经得起推敲。"
+ },
+ "hermes-dev/docker-management": {
+  "title": "Docker 管理",
+  "summary": "管理 Docker 容器、镜像、数据卷和 Compose 编排：构建、运行、排查日志、清理资源。"
+ },
+ "hermes-dev/architecture-diagram": {
+  "title": "架构图绘制",
+  "summary": "用 HTML 和 SVG 画深色风格的系统架构图、云架构图和基础设施图。"
+ },
+ "hermes-research/arxiv": {
+  "title": "arXiv 论文检索",
+  "summary": "按关键词、作者、分类或编号检索 arXiv 论文，读取摘要与全文链接。做文献调研、找相关工作时使用。"
+ },
+ "hermes-research/grounded-citations": {
+  "title": "有出处的引用",
+  "summary": "让回答和文档里的每个事实都对应可核实的来源：检索、摘录、标注引用并核对引文是否真的支持论断。写综述、报告和相关工作时使用。"
+ },
+ "hermes-research/llm-wiki": {
+  "title": "知识库笔记",
+  "summary": "按 Karpathy 的 LLM Wiki 做法，把读过的材料整理成互相链接的 Markdown 知识库，并在其上查询。"
+ },
+ "hermes-research/drug-discovery": {
+  "title": "药物发现",
+  "summary": "药物发现辅助：检索 ChEMBL 化合物、评估类药性、查询药物相互作用。"
+ },
+ "hermes-ml/accelerate": {
+  "title": "Accelerate 多卡训练",
+  "summary": "用 Hugging Face Accelerate 以最少改动把 PyTorch 训练扩展到多 GPU、混合精度和分布式环境。"
+ },
+ "hermes-ml/chroma": {
+  "title": "Chroma 向量库",
+  "summary": "用 Chroma 嵌入数据库搭建 RAG 检索和语义搜索。"
+ },
+ "hermes-ml/evaluating-llms-harness": {
+  "title": "大模型评测",
+  "summary": "用 lm-evaluation-harness 在 MMLU、GSM8K 等基准上评测大语言模型，配置任务、批量运行并汇总结果。做模型评估和对比实验时使用。"
+ },
+ "hermes-ml/faiss": {
+  "title": "FAISS 向量检索",
+  "summary": "用 FAISS 做大规模向量相似度检索：选择索引类型、构建、量化与 GPU 加速。"
+ },
+ "hermes-ml/flash-attention": {
+  "title": "Flash Attention",
+  "summary": "用 Flash Attention 加速长序列 Transformer 的训练与推理并降低显存占用。"
+ },
+ "hermes-ml/llama-cpp": {
+  "title": "llama.cpp 本地推理",
+  "summary": "用 llama.cpp 在本机运行 GGUF 模型，并从 Hugging Face Hub 查找和下载模型。"
+ },
+ "hermes-ml/serving-llms-vllm": {
+  "title": "vLLM 模型服务",
+  "summary": "用 vLLM 部署高吞吐的大模型推理服务：OpenAI 兼容接口、量化和并发调优。"
+ },
+ "hermes-ml/lambda-labs": {
+  "title": "Lambda GPU 云",
+  "summary": "在 Lambda Labs 上按需租用 GPU 实例做训练：创建实例、传数据、运行和释放。"
+ },
+ "hermes-ml/modal": {
+  "title": "Modal 无服务器 GPU",
+  "summary": "用 Modal 的无服务器 GPU 运行机器学习任务和模型接口。"
+ },
+ "hermes-ml/segment-anything-model": {
+  "title": "SAM 图像分割",
+  "summary": "用 Segment Anything Model 做零样本图像分割：点、框、掩码提示与批量处理。"
+ },
+ "hermes-ml/nemo-curator": {
+  "title": "训练数据清洗",
+  "summary": "用 NeMo Curator 整理大模型训练数据：去重、质量过滤和个人信息脱敏。"
+ },
+ "hermes-ml/peft": {
+  "title": "LoRA 参数高效微调",
+  "summary": "用 PEFT 以 LoRA 等方法在有限显存上微调大模型：配置、训练、合并与保存适配器。"
+ },
+ "hermes-ml/pytorch-fsdp": {
+  "title": "PyTorch FSDP",
+  "summary": "用全分片数据并行（FSDP）训练放不进单卡的大模型。"
+ },
+ "hermes-ml/pytorch-lightning": {
+  "title": "PyTorch Lightning",
+  "summary": "用 PyTorch Lightning 组织训练循环，内置分布式、日志和检查点支持。"
+ },
+ "hermes-ml/dspy": {
+  "title": "DSPy 提示优化",
+  "summary": "用 DSPy 写声明式的大模型程序并自动优化提示词，搭建 RAG 和多步流程。"
+ },
+ "hermes-ml/saelens": {
+  "title": "稀疏自编码器解释",
+  "summary": "用 SAELens 训练稀疏自编码器，分析和解释模型内部特征，做可解释性研究。"
+ },
+ "hermes-ml/simpo": {
+  "title": "SimPO 偏好对齐",
+  "summary": "用 SimPO 做无参考模型的偏好优化训练，比 DPO 更简单。"
+ },
+ "hermes-ml/slime": {
+  "title": "大模型强化学习后训练",
+  "summary": "用 slime 框架结合 Megatron 与 SGLang 对大模型做强化学习后训练。"
+ },
+ "hermes-ml/tensorrt-llm": {
+  "title": "TensorRT-LLM 推理",
+  "summary": "用 TensorRT-LLM 在 NVIDIA GPU 上部署高吞吐的大模型推理。"
+ },
+ "hermes-ml/torchtitan": {
+  "title": "TorchTitan 大规模预训练",
+  "summary": "用 TorchTitan 的四维并行在多卡多机上预训练大模型。"
+ },
+ "hermes-ml/axolotl": {
+  "title": "Axolotl 微调",
+  "summary": "用 Axolotl 以 YAML 配置微调大模型：LoRA、DPO、GRPO 等方法。"
+ },
+ "hermes-ml/unsloth": {
+  "title": "Unsloth 快速微调",
+  "summary": "用 Unsloth 以更少显存、更快速度做 LoRA／QLoRA 微调并导出模型。"
+ },
+ "hermes-ml/jupyter-notebook": {
+  "title": "Jupyter 交互分析",
+  "summary": "通过常驻的 Jupyter 内核迭代执行 Python：探索数据、逐步调试分析代码并保留中间状态。"
+ },
+ "open-science/domain-check": {
+  "title": "分析代码的科学正确性检查",
+  "summary": "按学科检查数据分析代码是否科学上正确：单位、统计假设、数据泄漏、领域惯例等。在用户要求核查、审计分析代码时使用。"
+ },
+ "open-science/large-file": {
+  "title": "大数据文件读取",
+  "summary": "读取可能很大的数据文件（CSV、Parquet、HDF5、FITS、NetCDF、基因组格式、大日志）之前先探查结构、抽样和分块，避免一次读入撑爆上下文或内存。"
+ },
+ "open-science/modal-run": {
+  "title": "在 Modal 上运行计算",
+  "summary": "把重计算或 GPU 任务写成 Modal 函数，用用户自己的账号运行并取回结果。"
+ },
+ "open-science/publication-figures": {
+  "title": "论文级图表",
+  "summary": "生成或检查图表、表格和论文插图时的规范：字体字号、配色、坐标轴、误差线、导出格式，达到可发表质量。画实验结果图时使用。"
+ },
+ "open-science/remote-compute": {
+  "title": "远程服务器与集群作业",
+  "summary": "通过 SSH 在远程机器、GPU 服务器或 Slurm 集群上提交、监控和取消作业，同步代码与结果。跑实验、训练任务时使用。"
+ },
+ "open-science/stats-integrity": {
+  "title": "统计分析规范",
+  "summary": "做社会科学统计分析（回归、假设检验、计量经济）或读取 Stata、SPSS 数据时的规范：模型设定、稳健性检验和结果报告。"
+ },
+ "open-science/traceability-review": {
+  "title": "可追溯性审查",
+  "summary": "审查报告、论文稿或分析的可追溯性：逐条核对引用是否存在、数字是否有来源、结论能否追到数据和代码。"
+ },
+ "pocock-skills/diagnosing-bugs": {
+  "title": "疑难问题排查与诊断",
+  "summary": "针对难复现、偶发或性能类问题的严谨诊断流程：建立可复现的反馈回路、提出并排除假设、定位根因后再修复。"
+ },
+ "pocock-skills/tdd": {
+  "title": "垂直切片的测试驱动实现",
+  "summary": "在约定的公开接口上按红-绿节奏逐个垂直切片实现功能，每一步都有可运行的测试。"
+ },
+ "pocock-skills/writing-for-agents": {
+  "title": "写给 Agent 的文档",
+  "summary": "撰写和重构给编码 Agent 读的文档：Skill、AGENTS.md、CLAUDE.md 及其指向的说明，让触发条件、指令和上下文清晰可执行。"
+ },
+ "rovai/analyze-agent-codebase": {
+  "title": "Agent 系统源码分析",
+  "summary": "依据仓库证据分析一个 Agent 系统的架构与机制，回答追问并写成分析文档。"
+ }
+}

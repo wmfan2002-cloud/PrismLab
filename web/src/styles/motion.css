@@ -1,0 +1,256 @@
+/*
+ * Smooth workbench motion choreography (OMP Studio upgraded).
+ * Crisp directional panel swaps, restrained modal/popover rise-in, micro-tactile press,
+ * smooth toast slide-in, and timeline/bookmark jump flash. Choreography lives in @layer components;
+ * reduced-motion and background-rest rules live in @layer overrides with clean 0s durations.
+ */
+
+@layer components {
+  /* Directional panel-swap entrance (ends at transform: none so no stacking context lingers). */
+  @keyframes panel-swap-in {
+    from {
+      opacity: 0;
+      transform: translateX(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .panel-swap-enter,
+  [data-panel-swap],
+  .workbench-panel-enter,
+  .collaboration-content > :not([hidden]) {
+    animation: panel-swap-in var(--duration-fast, 150ms) var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  /* Subtle modal & floating popover rise-in. */
+  @keyframes modal-rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes popover-rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .modal {
+    animation: modal-rise-in var(--duration-base, 200ms) var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  @media (max-width: 760px) {
+    .modal,
+    .modal.wide {
+      animation-name: sheet-in;
+    }
+  }
+
+  .menu,
+  .navigation-menu-panel,
+  .project-switcher-panel,
+  .project-switcher-popover,
+  .conversation-status-popover,
+  .settings-search-results {
+    animation: popover-rise-in var(--duration-fast, 150ms) var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  /* Micro-tactile active press on primary & interactive buttons. */
+  .button.primary:not(:disabled, [aria-disabled='true']):active,
+  .button.danger:not(:disabled, [aria-disabled='true']):active,
+  .button.secondary:not(:disabled, [aria-disabled='true']):active,
+  .button.quiet:not(:disabled, [aria-disabled='true']):active {
+    transform: scale(0.985);
+  }
+
+  /* Smooth toast slide-in / leave choreography. */
+  @keyframes toast-slide-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes toast-slide-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
+  }
+
+  .toast-card {
+    animation: toast-slide-in var(--duration-base, 200ms) var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .toast-card[data-state='leaving'],
+  .toast-card.leaving {
+    animation: toast-slide-out var(--duration-fast, 150ms) var(--ease-standard, cubic-bezier(0.2, 0.8, 0.2, 1)) forwards;
+  }
+
+  /* Timeline / bookmark jump highlight: 900ms soft live-blue wash that settles smoothly back to transparent. */
+  @keyframes message-jump-flash {
+    0% {
+      background-color: color-mix(in oklab, var(--color-accent) 22%, transparent);
+      box-shadow: inset 3px 0 0 var(--color-accent);
+    }
+    28% {
+      background-color: color-mix(in oklab, var(--color-accent) 16%, transparent);
+      box-shadow: inset 3px 0 0 var(--color-accent);
+    }
+    100% {
+      background-color: transparent;
+      box-shadow: inset 3px 0 0 transparent;
+    }
+  }
+
+  .message-jump-flash {
+    border-radius: var(--radius-md);
+    animation: message-jump-flash 900ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+  }
+
+  @media (forced-colors: active) {
+    .message-jump-flash {
+      animation: none;
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
+}
+
+@layer overrides {
+  /* Reduced-motion overrides: universal 0s reset lives in base.css; keep choreography-specific resets here. */
+  @media (prefers-reduced-motion: reduce) {
+    .panel-swap-enter,
+    [data-panel-swap],
+    .workbench-panel-enter,
+    .collaboration-content > :not([hidden]),
+    .modal,
+    .menu,
+    .navigation-menu-panel,
+    .project-switcher-panel,
+    .project-switcher-popover,
+    .conversation-status-popover,
+    .settings-search-results,
+    .toast-card,
+    .toast-card[data-state='leaving'],
+    .toast-card.leaving,
+    .zoom-overlay,
+    .zoom-hud,
+    .conversation-starter-chip {
+      animation: none !important;
+    }
+
+    .turn-status.tone-running > span[aria-live],
+    .turn-process.tone-running > .turn-process-summary .turn-process-description.is-live,
+    .reasoning-preview.is-streaming {
+      animation: none !important;
+      background: none !important;
+      -webkit-background-clip: border-box !important;
+      background-clip: border-box !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+
+    .message-jump-flash {
+      animation: none !important;
+      background-color: color-mix(in oklab, var(--color-accent) 14%, transparent);
+      box-shadow: inset 3px 0 0 var(--color-accent);
+    }
+  }
+
+  :root[data-reduced-motion='true'] :is(
+    .panel-swap-enter,
+    [data-panel-swap],
+    .workbench-panel-enter,
+    .collaboration-content > :not([hidden]),
+    .modal,
+    .menu,
+    .navigation-menu-panel,
+    .project-switcher-panel,
+    .project-switcher-popover,
+    .conversation-status-popover,
+    .settings-search-results,
+    .toast-card,
+    .toast-card[data-state='leaving'],
+    .toast-card.leaving,
+    .zoom-overlay,
+    .zoom-hud,
+    .conversation-starter-chip
+  ) {
+    animation: none !important;
+  }
+
+  :root[data-reduced-motion='true'] :is(
+    .turn-status.tone-running > span[aria-live],
+    .turn-process.tone-running > .turn-process-summary .turn-process-description.is-live,
+    .reasoning-preview.is-streaming
+  ) {
+    animation: none !important;
+    background: none !important;
+    -webkit-background-clip: border-box !important;
+    background-clip: border-box !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+
+  :root[data-reduced-motion='true'] .message-jump-flash {
+    animation: none !important;
+    background-color: color-mix(in oklab, var(--color-accent) 14%, transparent);
+    box-shadow: inset 3px 0 0 var(--color-accent);
+  }
+
+  /* Background-rest state: silence transitions and pause animations without replaying entrances on refocus; keep live dots steady. */
+  :is(:root[data-resting]:not([data-resting='false']), body[data-resting='true']) *,
+  :is(:root[data-resting]:not([data-resting='false']), body[data-resting='true']) *::before,
+  :is(:root[data-resting]:not([data-resting='false']), body[data-resting='true']) *::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    animation-play-state: paused !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    transition: none !important;
+  }
+
+  :is(:root[data-resting]:not([data-resting='false']), body[data-resting='true']) :is(
+    .activity-dot,
+    .pulse-live-dot,
+    .turn-spinner,
+    .conversation-running-dots > i,
+    .connection-state.connecting > span:first-child,
+    .coordinator-process.busy > span:first-child
+  ) {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+
+  :is(:root[data-resting]:not([data-resting='false']), body[data-resting='true']) :is(
+    .turn-status.tone-running > span[aria-live],
+    .turn-process.tone-running > .turn-process-summary .turn-process-description.is-live,
+    .reasoning-preview.is-streaming
+  ) {
+    animation: none !important;
+    background: none !important;
+    -webkit-background-clip: border-box !important;
+    background-clip: border-box !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+}

@@ -1,0 +1,103 @@
+@layer components {
+  .message-actions.with-composer, .message-actions.has-error { flex-wrap: wrap; gap: var(--space-1); }
+  .message-draft-action { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-ink-muted); transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+  .message-draft-action:focus-visible { background: var(--color-surface-hover); color: var(--color-ink); }
+  @media (hover: hover) {
+    .message-draft-action:hover:not(:disabled) { background: var(--color-surface-hover); color: var(--color-ink); }
+  }
+  .message-draft-action:disabled { opacity: .55; cursor: not-allowed; }
+  .message-draft-action.is-done, .copy-copied > .message-copy { color: var(--color-success-ink); }
+  .message-action-error { flex-basis: 100%; font-size: var(--text-ui); color: var(--color-danger-ink); }
+  /* Compact message controls only; code, path and terminal copy buttons keep their own sizing.
+     24px targets with 13px icons (smaller than prose); the -5px edge pulls the first glyph onto the text edge. */
+  .message-footer.turn-unified-footer,
+  .assistant-text > .message-footer { min-height: 24px; }
+  .message-footer > .message-actions,
+  .transcript-turn .message-actions { gap: var(--space-0); margin-left: -5px; }
+  .chat-message.user > .message-main > .message-footer > .message-actions { margin-left: 0; margin-inline-end: -5px; }
+  .message-footer > .message-actions > :is(.message-copy, .message-draft-action) { width: 24px; height: 24px; padding: 0; border-radius: var(--radius-sm); }
+  .message-footer > .message-actions > :is(.message-copy, .message-draft-action) > svg { width: 13px; height: 13px; }
+  .message-footer > .message-actions > .message-copy:not(:disabled):focus-visible { background: var(--color-surface-hover); color: var(--color-ink); }
+  @media (hover: hover) {
+    .message-footer > .message-actions > .message-copy:not(:disabled):hover { background: var(--color-surface-hover); color: var(--color-ink); }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    /* Both user inputs and assistant outputs (including the latest completed turn) keep action buttons
+       hidden at rest and reveal them strictly on hover, keyboard focus, inspected state, or error.
+       Using opacity: 0 preserves layout width so .turn-status-inline never shifts horizontally. */
+    .message-footer > .message-actions:where(:not(.has-error)),
+    .turn-unified-footer > .message-actions:where(:not(.has-error)) {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 100ms ease;
+    }
+    .turn-unified-footer:where(:not(:has(.message-actions.has-error))) > .turn-status-inline::before {
+      opacity: 0;
+      transition: opacity 100ms ease;
+    }
+    .transcript-turn.state-completed:not(:last-of-type):not(.is-latest-completed) .turn-unified-footer:where(:not(:has(.message-actions.has-error))) > .turn-status-inline {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 100ms ease;
+    }
+    .chat-message:is(:hover, :focus-within) > .message-main > .message-footer > .message-actions,
+    .answer-sync-body:is(:hover, :focus-within) > .message-footer > .message-actions,
+    .assistant-text:is(:hover, :focus-within) > .message-footer > .message-actions,
+    .transcript-turn:is(:hover, :focus-within, [data-inspected='true']) .assistant-text > .message-footer > .message-actions,
+    .transcript-turn:is(:hover, :focus-within, [data-inspected='true']) .turn-unified-footer > .message-actions,
+    .message-footer:is(:hover, :focus-within) > .message-actions,
+    .turn-unified-footer:is(:hover, :focus-within) > .message-actions {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .transcript-turn:is(:hover, :focus-within, [data-inspected='true']) .turn-unified-footer > .turn-status-inline::before,
+    .turn-unified-footer:is(:hover, :focus-within) > .turn-status-inline::before {
+      opacity: 1;
+    }
+    .transcript-turn.state-completed:not(:last-of-type):not(.is-latest-completed):is(:hover, :focus-within, [data-inspected='true']) .turn-unified-footer > .turn-status-inline,
+    .transcript-turn.state-completed:not(:last-of-type):not(.is-latest-completed) .turn-unified-footer:is(:hover, :focus-within) > .turn-status-inline {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+  .assistant-message-body > :first-child { margin-top: 0; }
+  .assistant-text:has(> .message-footer) > .assistant-message-body > :last-child,
+  .message-main:has(> .message-footer) > .message-content > :last-child { margin-bottom: 0; }
+  .assistant-text.message-content.streaming > .assistant-message-body::after,
+  .assistant-text.streaming > .assistant-message-body > :last-child::after { content: none; }
+  .message-file-reference { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 3px 7px; max-width: 100%; vertical-align: baseline; }
+  .message-file-reference > code { overflow-wrap: anywhere; word-break: break-word; }
+  .message-file-reference > .message-actions { align-self: center; }
+  /* Standalone copy controls retain their responsive geometry, outside the compact message footer. */
+  @media (max-width: 760px), (hover: none), (any-pointer: coarse) {
+    :not(.message-footer) > .message-actions > .message-copy { width: var(--touch-target); height: var(--touch-target); }
+  }
+  @media (pointer: coarse), (hover: none) {
+    .message-footer > .message-actions > :is(.message-copy, .message-draft-action) { width: var(--touch-target); height: var(--touch-target); }
+    .message-footer > .message-actions,
+    .transcript-turn .message-actions,
+    .chat-message.user > .message-main > .message-footer > .message-actions { margin-inline: 0; }
+    .message-footer > .message-actions,
+    .transcript-turn .turn-unified-footer,
+    .transcript-turn .turn-unified-footer > .message-actions,
+    .transcript-turn .turn-unified-footer > .turn-status-inline,
+    .transcript-turn .turn-unified-footer > .turn-status-inline::before,
+    .transcript-turn.state-completed .turn-unified-footer,
+    .transcript-turn.state-completed .turn-unified-footer > .message-actions,
+    .transcript-turn.state-completed .turn-unified-footer > .turn-status-inline { opacity: 1; pointer-events: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .message-draft-action,
+    .message-footer > .message-actions:not(.has-error),
+    .turn-unified-footer,
+    .turn-unified-footer > .message-actions,
+    .turn-unified-footer > .turn-status-inline,
+    .turn-unified-footer > .turn-status-inline::before { transition: none; }
+  }
+  :root[data-reduced-motion='true'] .message-draft-action,
+  :root[data-reduced-motion='true'] .message-footer > .message-actions:not(.has-error),
+  :root[data-reduced-motion='true'] .turn-unified-footer,
+  :root[data-reduced-motion='true'] .turn-unified-footer > .message-actions,
+  :root[data-reduced-motion='true'] .turn-unified-footer > .turn-status-inline,
+  :root[data-reduced-motion='true'] .turn-unified-footer > .turn-status-inline::before { transition: none; }
+}

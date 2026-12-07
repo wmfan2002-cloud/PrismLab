@@ -1,0 +1,128 @@
+/* Sidebar project menu (2026-11-05, after Gugu's project picker): a 12px-radius popover with a borderless search row,
+   a hairline, the projects (name + muted short path, current one checked) and a separate group of folder actions.
+   Builds on `.menu` / `.menu-item` (components.css); only the switcher's own layout lives here. */
+.project-switcher { position: relative; }
+.project-switch[aria-expanded='true'] { background: var(--color-surface); border-color: var(--color-line-strong); box-shadow: var(--shadow-card); }
+:root[data-theme='dark'] .project-switch[aria-expanded='true'] { background: var(--color-surface-raised); }
+
+.project-switcher-panel,
+.project-switcher-popover {
+  position: absolute; z-index: var(--z-panel); top: calc(100% + 6px); left: 0; width: 100%; max-width: none; min-width: 0;
+  display: flex; flex-direction: column; max-height: min(480px, calc(100dvh - 140px)); gap: 0; padding: 0; overflow: hidden;
+  border: 0; border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  box-shadow: inset 0 1px 0 var(--color-rim), var(--shadow-floating);
+  animation: project-switcher-in var(--duration-fast) var(--ease-out);
+}
+@keyframes project-switcher-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+:root[data-light='off'] .project-switcher-panel,
+:root[data-light='off'] .project-switcher-popover {
+  box-shadow: 0 0 0 1px var(--color-border-float), var(--shadow-lg);
+}
+@media (forced-colors: active) {
+  .project-switcher-panel,
+  .project-switcher-popover {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+}
+
+.project-switcher-search { display: flex; align-items: center; flex-shrink: 0; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-3); border-bottom: 1px solid var(--color-line); color: var(--color-ink-faint); }
+.project-switcher-search input { flex: 1; min-width: 0; height: 38px; padding: 0; border: 0; outline: none; background: transparent; color: var(--color-ink); font: inherit; font-size: var(--text-ui); }
+.project-switcher-search input::placeholder { color: var(--color-placeholder); }
+.project-switcher-search input::-webkit-search-cancel-button { display: none; }
+.project-switcher-search:focus-within { color: var(--color-ink-muted); }
+.project-switcher-search > .icon-button { flex: none; }
+
+.project-switcher-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--space-1); }
+.project-switcher-body > .menu-label { margin: 0; padding: 6px var(--space-2) 4px; }
+.project-switcher-actions { flex-shrink: 0; padding: var(--space-1); }
+.project-switcher-panel > .menu-separator { margin: 0; }
+
+.project-switcher-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-0);
+  min-width: 0;
+  border-radius: var(--radius-md);
+}
+
+.project-switcher-row > .project-switcher-item {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.project-switcher-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink-faint);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.project-switcher-row:is(:hover, :focus-within) .project-switcher-pin,
+.project-switcher-row.is-pinned .project-switcher-pin {
+  opacity: 1;
+}
+
+.project-switcher-row.is-pinned .project-switcher-pin {
+  color: var(--color-ink-secondary);
+}
+
+@media (hover: hover) {
+  .project-switcher-pin:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+
+.project-switcher-pin:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+  opacity: 1;
+}
+
+.project-switcher-item { min-height: var(--control-height); padding: 0 var(--space-2); border-radius: var(--radius-md); transition: background-color var(--duration-fast) var(--ease-standard); }
+.project-switcher-item > svg { width: 14px; height: 14px; }
+.project-switcher-item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; background: var(--color-surface-hover); color: var(--color-ink); }
+.project-switcher-item.current { background: var(--color-surface-hover); color: var(--color-ink); }
+.project-switcher-item.current > svg:first-child { color: var(--color-ink-secondary); }
+.project-switcher-name { display: flex; align-items: baseline; flex: 1; min-width: 0; gap: var(--space-2); }
+.project-switcher-name > strong { flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink); font-weight: var(--weight-medium); }
+.project-switcher-name > small { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink-muted); font-size: var(--text-xs); }
+.project-switcher-item:is(.current, :hover, :focus-visible) .project-switcher-name > small { color: var(--color-ink-secondary); }
+.project-switcher-item.current > .project-switcher-check { flex-shrink: 0; margin-left: auto; color: var(--color-ink); }
+.project-switcher-item.action > span { flex: 1; }
+.project-switcher-item.action > small { color: var(--color-ink-muted); font-size: var(--text-xs); }
+
+.project-switcher-empty, .project-switcher-more { margin: 0; padding: var(--space-2); color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.project-switcher-empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.project-switcher-empty p { margin: 0; }
+.project-switcher-empty .text-button, .project-switcher-more { min-height: var(--touch-target); font-size: var(--text-ui); }
+.project-switcher-more { width: 100%; text-align: center; }
+.project-switcher-status { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-2); margin: var(--space-1) 0 0; padding: var(--space-1) var(--space-2); color: var(--color-nav-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+
+@media (hover: none), (pointer: coarse) {
+  .project-switcher-pin { opacity: 1; width: var(--touch-target); height: var(--touch-target); }
+}
+/* In the narrow drawer the menu drops below the trigger at the drawer's width, with 44px rows. */
+@media (max-width: 760px) {
+  .project-switcher-panel,
+  .project-switcher-popover { max-height: calc(100dvh - 160px); }
+  .project-switcher-item, .project-switcher-search { min-height: var(--touch-target); }
+  .project-switcher-search input { height: 42px; font-size: var(--text-ui); }
+}

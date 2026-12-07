@@ -1,0 +1,565 @@
+/*
+ * Steering Chip & Delivery Trace Strip (`C3-3`).
+ * Registered centrally from web/src/styles.css (`@import './chat/steering-chip.css' layer(components);`).
+ * Components never import CSS directly.
+ * Strict CSP & Studio Craft: zero inline styles, zero hex/rgb literals (tokens only), font-weight <= 500,
+ * :hover guarded by @media (hover: hover), scrollbar-width guarded by @supports not selector(::-webkit-scrollbar),
+ * full light/dark 4-preset parity, reduced-motion, resting, touch target & forced-colors support.
+ */
+
+@keyframes steering-chip-live-pulse {
+  0%,
+  100% {
+    opacity: 0.34;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.steering-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Inline chip + optional quiet recovery buttons */
+.steering-chip-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.steering-chip {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border: var(--border-hairline, 1px) solid var(--color-line);
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.steering-chip-group.is-compact .steering-chip {
+  height: 20px;
+  padding: 0 7px;
+  gap: 4px;
+}
+
+.steering-chip-glyph {
+  flex: 0 0 auto;
+  color: currentColor;
+}
+
+.steering-chip-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 1. next_turn + queued: calm neutral pill */
+.steering-chip[data-mode='next_turn'][data-state='queued'] {
+  border-color: color-mix(in oklab, var(--color-ink) 9%, transparent);
+  background: var(--color-neutral-soft);
+  color: var(--color-ink-secondary);
+}
+
+/* 2. next_turn + delivered: subtle success pill */
+.steering-chip[data-mode='next_turn'][data-state='delivered'] {
+  border-color: color-mix(in oklab, var(--color-success-ink) 24%, transparent);
+  background: var(--color-success-soft);
+  color: var(--color-success-ink);
+}
+
+/* 3. steer_current_turn + queued: blue live accent pill */
+.steering-chip[data-mode='steer_current_turn'][data-state='queued'] {
+  border-color: color-mix(in oklab, var(--color-live) 28%, transparent);
+  background: var(--color-live-soft);
+  color: var(--color-live-ink);
+}
+
+/* 4. steer_current_turn + delivered: crisp live receipt pill */
+.steering-chip[data-mode='steer_current_turn'][data-state='delivered'] {
+  border-color: color-mix(in oklab, var(--color-live) 40%, transparent);
+  background: color-mix(in oklab, var(--color-live) 12%, var(--color-surface));
+  color: var(--color-live-ink);
+  box-shadow: inset 0 1px 0 var(--color-rim);
+}
+
+/* 5. failed_retained (mid-turn steer or next-turn retention): honest amber warning pill */
+.steering-chip[data-state='failed_retained'] {
+  border-color: color-mix(in oklab, var(--color-warning-dot) 34%, transparent);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+}
+
+.steering-chip-live-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-live);
+  animation: steering-chip-live-pulse 1.5s var(--ease-standard) infinite;
+}
+
+/* Quiet inline recovery actions for failed_retained */
+.steering-chip-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 0 0 auto;
+}
+
+.steering-chip-action {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 7px;
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-warning-dot) 30%, var(--color-line));
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-warning-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.steering-chip-action:active:not(:disabled) {
+  background: var(--color-surface-press);
+}
+
+.steering-chip-action:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.steering-chip-action:disabled {
+  opacity: 0.45;
+  color: var(--color-disabled-ink);
+  cursor: default;
+}
+
+/* Compact single-line or expandable SteeringTraceStrip */
+.steering-trace-strip {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: var(--border-hairline, 1px) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--color-surface-sunken) 78%, var(--color-surface));
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  overflow: hidden;
+}
+
+.steering-trace-strip.is-composer {
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.steering-trace-strip[data-has-warning='true'] {
+  border-color: color-mix(in oklab, var(--color-warning-dot) 30%, var(--color-line));
+  background: color-mix(in oklab, var(--color-warning-tint) 70%, var(--color-surface));
+}
+
+.steering-trace-single {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 8px;
+}
+
+.steering-trace-single-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.steering-trace-summary {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.steering-trace-summary:active {
+  background: var(--color-surface-press);
+}
+
+.steering-trace-summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.steering-trace-summary-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.steering-trace-count {
+  flex: 0 0 auto;
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.steering-trace-breakdown {
+  flex: 0 0 auto;
+  color: var(--color-ink-muted);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.steering-trace-target {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  height: 18px;
+  padding: 0 6px;
+  border: var(--border-hairline, 1px) solid var(--color-line);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.steering-trace-preview {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: var(--color-ink-secondary);
+  font-weight: var(--weight-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.steering-trace-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: var(--color-ink-muted);
+}
+
+.steering-trace-row-end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.steering-trace-time {
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.steering-trace-cancel {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 6px;
+  border: var(--border-hairline, 1px) solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.steering-trace-cancel:active:not(:disabled) {
+  background: var(--color-surface-press);
+}
+
+.steering-trace-cancel:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.steering-trace-cancel:disabled {
+  opacity: 0.4;
+  color: var(--color-disabled-ink);
+  cursor: default;
+}
+
+.steering-trace-reason {
+  margin: 0;
+  padding: 4px 8px 6px 10px;
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-warning-dot) 18%, transparent);
+  color: var(--color-warning-ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+/* Expanded multi-item tray */
+.steering-trace-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  border-top: var(--border-hairline, 1px) solid var(--color-line);
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  @media (hover: hover) and (pointer: fine) {
+    .steering-trace-list::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .steering-trace-list::-webkit-scrollbar-track,
+    .steering-trace-list::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    .steering-trace-list::-webkit-scrollbar-button {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    .steering-trace-list::-webkit-scrollbar-thumb {
+      border: 1.5px solid transparent;
+      border-radius: var(--radius-full);
+      background: transparent;
+      background-clip: padding-box;
+    }
+
+    .steering-trace-list:is(:hover, :focus-within)::-webkit-scrollbar-thumb {
+      background-color: var(--color-scrollbar);
+    }
+
+    .steering-trace-list::-webkit-scrollbar-thumb:hover {
+      background-color: var(--color-scrollbar-hover);
+    }
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .steering-trace-list {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
+}
+
+.steering-trace-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 7px 8px;
+}
+
+.steering-trace-item + .steering-trace-item {
+  border-top: var(--border-hairline, 1px) solid var(--color-line-subtle);
+}
+
+.steering-trace-item[data-state='failed_retained'] {
+  background: color-mix(in oklab, var(--color-warning-tint) 65%, transparent);
+}
+
+.steering-trace-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.steering-trace-item-text {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  line-height: 17px;
+  overflow-wrap: anywhere;
+}
+
+.steering-trace-item .steering-trace-reason {
+  padding: 3px 0 0;
+  border-top: 0;
+}
+
+/* Pointer hover rules strictly inside @media (hover: hover) */
+@media (hover: hover) {
+  .steering-chip-action:hover:not(:disabled) {
+    border-color: color-mix(in oklab, var(--color-warning-dot) 48%, transparent);
+    background: var(--color-warning-tint-hover);
+  }
+
+  .steering-trace-summary:hover {
+    background: var(--color-surface-hover);
+  }
+
+  .steering-trace-cancel:hover:not(:disabled) {
+    border-color: var(--color-line);
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+
+/* Touch targets on coarse pointers */
+@media (hover: none), (pointer: coarse) {
+  .steering-chip-action,
+  .steering-trace-cancel {
+    min-height: var(--touch-target, 44px);
+    height: auto;
+    padding: 0 var(--space-3);
+  }
+
+  .steering-trace-summary {
+    min-height: var(--touch-target, 44px);
+  }
+}
+
+/* Lighting off, resting window & reduced motion */
+:root[data-light='off'] .steering-chip[data-mode='steer_current_turn'][data-state='delivered'],
+:root[data-light='off'] .steering-trace-strip.is-composer {
+  box-shadow: none;
+}
+
+:root[data-resting] .steering-chip-live-dot {
+  animation-play-state: paused;
+}
+
+:root[data-reduced-motion='true'] .steering-chip-live-dot {
+  animation: none;
+  opacity: 0.78;
+}
+
+:root[data-reduced-motion='true'] .steering-chip,
+:root[data-reduced-motion='true'] .steering-chip-action,
+:root[data-reduced-motion='true'] .steering-trace-summary,
+:root[data-reduced-motion='true'] .steering-trace-cancel {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .steering-chip-live-dot {
+    animation: none;
+    opacity: 0.78;
+  }
+
+  .steering-chip,
+  .steering-chip-action,
+  .steering-trace-summary,
+  .steering-trace-cancel {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .steering-chip,
+  .steering-trace-strip,
+  .steering-trace-target {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  .steering-chip-live-dot {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .steering-chip-action,
+  .steering-trace-cancel {
+    border: 1px solid ButtonBorder;
+    color: ButtonText;
+  }
+
+  .steering-trace-summary:focus-visible,
+  .steering-chip-action:focus-visible,
+  .steering-trace-cancel:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

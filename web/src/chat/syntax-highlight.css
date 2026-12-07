@@ -1,0 +1,93 @@
+/*
+ * Lexical syntax highlighting classes for PrismLab OMP Studio.
+ * Maps token classes directly to --color-syn-* design tokens (styles/tokens.css)
+ * with WCAG AA light/dark fallbacks. Strict CSP: zero inline styles.
+ */
+
+.syn-kw {
+  color: var(--color-syn-keyword, #7c3aed);
+  font-weight: var(--weight-medium);
+}
+
+.syn-str {
+  color: var(--color-syn-string, #15803d);
+}
+
+.syn-num {
+  color: var(--color-syn-number, #b45309);
+}
+
+.syn-title {
+  color: var(--color-syn-title, #1d4ed8);
+}
+
+.syn-type {
+  color: var(--color-syn-type, #0e7490);
+}
+
+.syn-attr {
+  color: var(--color-syn-attr, #9a3412);
+}
+
+.syn-com {
+  color: var(--color-syn-comment, #646c7d);
+  font-style: italic;
+}
+
+.syn-op {
+  color: var(--color-syn-operator, #be185d);
+}
+
+.syn-punct {
+  color: var(--color-syn-punct, #5b6270);
+}
+
+:root[data-theme='dark'] .syn-kw {
+  color: var(--color-syn-keyword, #c4b5fd);
+}
+
+:root[data-theme='dark'] .syn-str {
+  color: var(--color-syn-string, #86efac);
+}
+
+:root[data-theme='dark'] .syn-num {
+  color: var(--color-syn-number, #fcd34d);
+}
+
+:root[data-theme='dark'] .syn-title {
+  color: var(--color-syn-title, #93c5fd);
+}
+
+:root[data-theme='dark'] .syn-type {
+  color: var(--color-syn-type, #67e8f9);
+}
+
+:root[data-theme='dark'] .syn-attr {
+  color: var(--color-syn-attr, #fdba74);
+}
+
+:root[data-theme='dark'] .syn-com {
+  color: var(--color-syn-comment, #888f9e);
+}
+
+:root[data-theme='dark'] .syn-op {
+  color: var(--color-syn-operator, #f9a8d4);
+}
+
+:root[data-theme='dark'] .syn-punct {
+  color: var(--color-syn-punct, #989fa9);
+}
+
+@media (forced-colors: active) {
+  .syn-kw,
+  .syn-str,
+  .syn-num,
+  .syn-title,
+  .syn-type,
+  .syn-attr,
+  .syn-com,
+  .syn-op,
+  .syn-punct {
+    color: CanvasText;
+  }
+}

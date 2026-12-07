@@ -1,0 +1,16 @@
+{
+ "pack": "paper-review",
+ "category": "论文评审",
+ "license": "MIT",
+ "copyright": "Copyright (c) 2026 paper-review.skill contributors",
+ "source": "https://github.com/jam-cc/paper-review.skill",
+ "commit": "bb9900ff7a95",
+ "note": "只收录文本文件；图片、PDF 等二进制文件、超过 200 KiB 的文件、第三方论文全文与仓库自测脚本未收录，需要时见来源仓库。",
+ "skills": [
+  {
+   "folder": "paper-review",
+   "files": 10,
+   "left_out": 1
+  }
+ ]
+}

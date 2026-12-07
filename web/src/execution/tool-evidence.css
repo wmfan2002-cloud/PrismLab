@@ -1,0 +1,72 @@
+.run-tool-evidence { container-type: inline-size; }
+.run-tool-evidence > summary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-height: var(--control-height);
+  border-radius: var(--radius-xs); cursor: pointer; list-style: none;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+.run-tool-evidence > summary::-webkit-details-marker { display: none; }
+.run-tool-evidence > summary > svg { flex-shrink: 0; color: var(--color-ink-muted); transition: transform var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+.run-tool-evidence > summary:hover { color: var(--color-ink); }
+.run-tool-evidence > summary:hover > svg { color: var(--color-ink); }
+.run-tool-evidence > summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; box-shadow: var(--shadow-focus-halo); }
+.run-tool-evidence[open] > summary > svg { transform: rotate(90deg); }
+.run-tool-evidence > summary strong { font-weight: var(--weight-medium); }
+.tool-evidence-summary { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-ink-muted); font-size: var(--text-ui); font-weight: var(--weight-regular); font-variant-numeric: tabular-nums; }
+.tool-evidence-summary.has-failure { color: var(--color-warning-ink); }
+.tool-evidence-summary > svg { flex-shrink: 0; }
+.tool-evidence-body { padding: var(--space-4) 0 var(--space-2); }
+.tool-evidence-attempt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); font-variant-numeric: tabular-nums; }
+.tool-evidence-attempt .field { flex: 1 1 240px; max-width: 400px; font-size: var(--text-ui); }
+.tool-evidence-attempt .field select { min-height: var(--control-height); font-size: var(--text-ui); }
+.tool-evidence-attempt > span { color: var(--color-ink-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.tool-evidence-attempt > p { margin: 0; font-size: var(--text-ui); font-variant-numeric: tabular-nums; }
+.tool-evidence-facts { display: grid; gap: var(--space-3); font-variant-numeric: tabular-nums; }
+.tool-evidence-facts > section { min-width: 0; padding: var(--space-3) var(--space-4); border: var(--border-hairline, 1px) solid var(--color-line); border-radius: var(--radius-md); background: var(--color-surface-sunken); }
+.tool-evidence-facts > .tool-evidence-report { grid-row: 1; border: 0; background: transparent; padding: 0 0 var(--space-2); }
+.tool-evidence-facts h4 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-2); font-size: var(--text-ui); line-height: var(--lh-ui); font-weight: var(--weight-medium); color: var(--color-ink-secondary); }
+.tool-evidence-facts h4 > svg { color: var(--color-ink-muted); }
+.tool-evidence-facts p { margin: 0; font-size: var(--text-ui); line-height: var(--lh-ui-prose); }
+.tool-evidence-source, .tool-evidence-unknown, .tool-evidence-note { color: var(--color-ink-muted); }
+.tool-evidence-facts dl { margin: var(--space-3) 0 0; display: grid; gap: var(--space-3); }
+.tool-evidence-facts dl > div { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: var(--space-3); font-size: var(--text-ui); line-height: var(--lh-ui-prose); }
+.tool-evidence-facts dt { color: var(--color-ink-muted); }
+.tool-evidence-facts dd { margin: 0; overflow-wrap: anywhere; }
+.tool-evidence-servers { display: grid; gap: 0; margin: var(--space-3) 0; padding: 0; list-style: none; border: var(--border-hairline, 1px) solid var(--color-line); border-radius: var(--radius-md); overflow: hidden; font-variant-numeric: tabular-nums; }
+.tool-evidence-servers li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); font-size: var(--text-ui); }
+.tool-evidence-servers li + li { border-top: var(--border-hairline, 1px) solid var(--color-line); }
+.tool-evidence-servers li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.tool-evidence-state { flex-shrink: 0; color: var(--color-ink-muted); font-size: var(--text-ui); }
+.tool-evidence-state.is-ready { color: var(--color-success-ink); }
+.tool-evidence-state.is-failed { color: var(--color-danger-ink); }
+.tool-evidence-state.is-starting { color: var(--color-info-ink); }
+.tool-evidence-facts .tool-evidence-skills { margin-top: var(--space-3); font-variant-numeric: tabular-nums; }
+.tool-evidence-first-call { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-4); padding-top: var(--space-3); border-top: var(--border-hairline, 1px) solid var(--color-line); font-size: var(--text-ui); }
+.tool-evidence-first-call > span, .tool-evidence-first-call > time { color: var(--color-ink-muted); }
+.tool-evidence-first-call > time { margin-left: auto; font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.tool-evidence-first-call > strong { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.tool-evidence-first-call > strong > svg { color: var(--color-success-ink); flex-shrink: 0; }
+.tool-evidence-body > .technical-details { margin-top: var(--space-4); }
+@container (min-width: 520px) {
+  .tool-evidence-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tool-evidence-facts > .tool-evidence-report { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .run-tool-evidence > summary, .tool-evidence-attempt .field select { min-height: var(--touch-target); }
+  .tool-evidence-summary { flex-basis: 100%; padding-left: calc(var(--space-2) + 15px); }
+  .tool-evidence-attempt { gap: var(--space-2); }
+  .tool-evidence-first-call > time { flex-basis: 100%; margin-left: 0; }
+}
+@media (hover: none), (pointer: coarse) {
+  .run-tool-evidence > summary, .tool-evidence-attempt .field select, .tool-evidence-skills > .button {
+    min-height: var(--touch-target, 44px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .run-tool-evidence > summary, .run-tool-evidence > summary > svg { transition: none; }
+}
+:root[data-reduced-motion='true'] :is(.run-tool-evidence > summary, .run-tool-evidence > summary > svg) { transition: none; }
+@media (forced-colors: active) {
+  .tool-evidence-facts > section, .tool-evidence-servers { border: 1px solid CanvasText; background: Canvas; }
+  .tool-evidence-servers li + li, .tool-evidence-first-call { border-top-color: CanvasText; }
+  .run-tool-evidence > summary:focus-visible { outline: 2px solid Highlight; box-shadow: none; }
+}

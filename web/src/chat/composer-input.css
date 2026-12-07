@@ -1,0 +1,2644 @@
+/*
+ * Authoritative Composer Stylesheet (Single-Surface Studio Card + Circular Context Ring).
+ * Imported in layer(components) in styles.css so it sits cleanly above @layer legacy
+ * (chat.css, chatControls.css, workspace.css, choice-popover.css, refine.css) and below
+ * utilities/overrides without !important hacks.
+ * Strict CSP: zero inline styles; tokens only (styles/tokens.css), full light/dark + 4 presets
+ * (slate, paper, iris, graphite) + lighting tiers (off, soft, std) + coarse touch + forced-colors.
+ */
+@import './composer-selectors.css';
+
+.chat-composer.chat-composer-compact .composer-editing { flex-wrap: wrap; margin-bottom: 4px; }
+.chat-composer.chat-composer-compact > .composer-footnote { margin: 6px 0 0; }
+
+/* --------------------------------------------------------------------------
+ * 1. Single-Surface Studio Card (chips → textarea → one control row)
+ * Elevated floating rounded surface (codex-host / gugu aesthetic): 18px radius,
+ * delicate hairline border + soft ambient lift, crisp focus-within accent veil.
+ * -------------------------------------------------------------------------- */
+.chat-composer.chat-composer-compact {
+  container-name: composer;
+  container-type: inline-size;
+  --composer-ctl-h: 28px;
+  --composer-radius: 18px;
+  --composer-ring: color-mix(in oklab, var(--color-ink) 11%, transparent);
+  --composer-ring-hover: color-mix(in oklab, var(--color-ink) 17%, transparent);
+  --composer-ring-focus: color-mix(in oklab, var(--color-accent) 34%, color-mix(in oklab, var(--color-ink) 18%, transparent));
+  --composer-focus-veil: 0 0 0 3px color-mix(in oklab, var(--color-accent) 9%, transparent);
+  --composer-lift:
+    0 1px 3px color-mix(in oklab, var(--color-ink) 4.5%, transparent),
+    0 8px 24px -6px color-mix(in oklab, var(--color-ink) 6.5%, transparent);
+  --composer-lift-focus:
+    0 2px 6px -1px color-mix(in oklab, var(--color-ink) 6%, transparent),
+    0 10px 28px -6px color-mix(in oklab, var(--color-ink) 8.5%, transparent);
+}
+
+:root[data-theme='dark'] .chat-composer.chat-composer-compact {
+  --composer-ring: color-mix(in oklab, var(--color-ink) 12%, transparent);
+  --composer-ring-hover: color-mix(in oklab, var(--color-ink) 18%, transparent);
+  --composer-ring-focus: color-mix(in oklab, var(--color-accent) 44%, color-mix(in oklab, var(--color-ink) 20%, transparent));
+  --composer-focus-veil: 0 0 0 3px color-mix(in oklab, var(--color-accent) 14%, transparent);
+  --composer-lift: 0 12px 30px -14px color-mix(in oklab, var(--color-canvas) 82%, transparent);
+  --composer-lift-focus: 0 14px 34px -12px color-mix(in oklab, var(--color-canvas) 88%, transparent);
+}
+
+.chat-composer.chat-composer-compact > .composer-nested-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--composer-radius);
+  background: transparent;
+  box-shadow: none;
+}
+
+.composer-nested-shell.dragging {
+  outline: 1.5px dashed color-mix(in oklab, var(--color-accent) 52%, var(--color-line-strong));
+  outline-offset: -2px;
+  border-radius: var(--composer-radius);
+}
+
+.composer-nested-shell.dragging > .composer-input-wrap {
+  background: color-mix(in oklab, var(--color-accent) 4.5%, var(--color-surface));
+}
+
+.composer-input-wrap {
+  position: relative;
+}
+
+.chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 12px 16px 8px;
+  border: 0;
+  border-radius: var(--composer-radius);
+  background: var(--color-surface);
+  box-shadow: inset 0 1px 0 var(--color-rim), 0 0 0 0.5px var(--composer-ring), var(--composer-lift);
+  transition:
+    box-shadow var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+:root[data-theme='dark'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap {
+  background: var(--color-surface);
+  box-shadow: inset 0 1px 0 var(--color-rim), 0 0 0 0.5px var(--composer-ring), var(--composer-lift);
+}
+
+@media (hover: hover) {
+  .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:hover {
+    box-shadow: inset 0 1px 0 var(--color-rim), 0 0 0 0.5px var(--composer-ring-hover), var(--composer-lift);
+  }
+
+  :root[data-theme='dark'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:hover {
+    box-shadow: inset 0 1px 0 var(--color-rim), 0 0 0 0.5px var(--composer-ring-hover), var(--composer-lift);
+  }
+}
+
+/* Focus: crisp hairline border with restrained preset-harmonized accent veil. */
+.chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:focus-within,
+.chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:has(textarea:focus-visible),
+.chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:has(textarea:focus) {
+  box-shadow: inset 0 1px 0 var(--color-rim), 0 0 0 1px var(--composer-ring-focus), var(--composer-focus-veil), var(--composer-lift-focus);
+}
+
+:root[data-theme='dark'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:focus-within,
+:root[data-theme='dark'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:has(textarea:focus-visible),
+:root[data-theme='dark'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:has(textarea:focus) {
+  box-shadow: inset 0 1px 0 var(--color-rim), 0 0 0 1px var(--composer-ring-focus), var(--composer-focus-veil), var(--composer-lift-focus);
+}
+
+.chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap[data-btw-mode='true'] {
+  box-shadow:
+    inset 0 1px 0 var(--color-rim),
+    0 0 0 1px color-mix(in oklab, var(--color-accent) 42%, var(--color-line-strong)),
+    var(--composer-focus-veil),
+    var(--composer-lift-focus);
+}
+
+.chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap[data-running='true'] {
+  box-shadow: inset 0 1px 0 var(--color-rim), 0 0 0 0.5px var(--composer-ring-hover), var(--composer-lift);
+}
+
+:root[data-theme='dark'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap[data-running='true'] {
+  box-shadow: inset 0 1px 0 var(--color-rim), 0 0 0 0.5px var(--composer-ring-hover), var(--composer-lift);
+}
+
+.chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap[data-running='true']:focus-within,
+.chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap[data-running='true']:has(textarea:focus-visible),
+.chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap[data-running='true']:has(textarea:focus) {
+  box-shadow: inset 0 1px 0 var(--color-rim), 0 0 0 1px var(--composer-ring-focus), var(--composer-focus-veil), var(--composer-lift-focus);
+}
+
+:root[data-theme='dark'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap[data-running='true']:focus-within,
+:root[data-theme='dark'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap[data-running='true']:has(textarea:focus-visible),
+:root[data-theme='dark'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap[data-running='true']:has(textarea:focus) {
+  box-shadow: inset 0 1px 0 var(--color-rim), 0 0 0 1px var(--composer-ring-focus), var(--composer-focus-veil), var(--composer-lift-focus);
+}
+
+.chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap.locked {
+  background: var(--color-surface-sunken);
+}
+
+:root[data-theme='dark'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap.locked {
+  background: var(--color-surface-sunken);
+}
+
+.composer-input-wrap.dragging {
+  outline: 1.5px dashed color-mix(in oklab, var(--color-accent) 52%, var(--color-line-strong));
+  outline-offset: -2px;
+}
+
+.composer-nested-shell.dragging > .composer-input-wrap.dragging {
+  outline: 0;
+}
+
+/* Surface lighting tiers: off = flat hairline, std = restrained luminous depth. */
+:root[data-light='off'] .chat-composer.chat-composer-compact {
+  --composer-lift: 0 0 0 0 transparent;
+  --composer-lift-focus: 0 0 0 0 transparent;
+  --composer-focus-veil: 0 0 0 0 transparent;
+}
+
+:root[data-light='off'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap {
+  border: 0;
+  box-shadow: 0 0 0 1px var(--color-line-strong);
+}
+
+:root[data-light='off'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:focus-within,
+:root[data-light='off'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:has(textarea:focus-visible),
+:root[data-light='off'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:has(textarea:focus) {
+  box-shadow: 0 0 0 1px var(--composer-ring-focus);
+}
+
+:root:not([data-theme='dark'])[data-light='std'] .chat-composer.chat-composer-compact {
+  --composer-lift:
+    0 2px 6px -1px color-mix(in oklab, var(--color-ink) 5%, transparent),
+    0 10px 26px -6px color-mix(in oklab, var(--color-ink) 7.5%, transparent);
+  --composer-lift-focus:
+    0 3px 9px -1px color-mix(in oklab, var(--color-ink) 6.5%, transparent),
+    0 12px 30px -6px color-mix(in oklab, var(--color-ink) 9%, transparent);
+}
+
+:root[data-theme='dark'][data-light='std'] .chat-composer.chat-composer-compact {
+  --composer-lift: 0 14px 34px -12px color-mix(in oklab, var(--color-canvas) 90%, transparent);
+  --composer-lift-focus: 0 16px 38px -12px color-mix(in oklab, var(--color-canvas) 94%, transparent);
+}
+
+/* Top region chips: editing notice, `/btw` active cue, and attachment/reference tray. */
+.chat-composer.chat-composer-compact .composer-input-wrap > .composer-editing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  margin: 0 0 8px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 10px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.chat-composer.chat-composer-compact .composer-input-wrap > .composer-editing > button {
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .chat-composer.chat-composer-compact .composer-input-wrap > .composer-editing > button:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+  }
+}
+
+.chat-composer.chat-composer-compact .composer-input-wrap > .composer-editing > button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.composer-btw-mode-cue {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  margin: 0 0 8px;
+  padding: 3px 4px 3px 9px;
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-live) 24%, var(--color-line));
+  border-radius: 10px;
+  background: var(--color-live-soft);
+  color: var(--color-live-ink);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+.composer-btw-mode-cue > svg {
+  flex-shrink: 0;
+}
+
+.composer-btw-mode-tag {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-weight: var(--weight-medium);
+}
+
+.composer-btw-mode-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-ink-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-btw-mode-clear {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .composer-btw-mode-clear:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+
+.composer-btw-mode-clear:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.composer-attachments-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 9px;
+  padding: 0 0 9px;
+  border-bottom: var(--border-hairline, 1px) solid var(--color-line-subtle);
+}
+
+.composer-attachments-tray:empty {
+  display: none;
+}
+
+.composer-attachments-tray .evidence-drafts {
+  margin: 0;
+  gap: 6px;
+}
+
+.composer-attachments-tray .evidence-draft {
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+}
+
+.composer-attachments-tray .evidence-draft > button {
+  min-height: 26px;
+  padding: 3px 8px;
+  font-size: var(--text-xs);
+}
+
+/* Textarea: natural padding, grows with content. */
+.chat-composer.chat-composer-compact .composer-input-wrap > textarea {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  max-height: min(220px, 32dvh);
+  padding: 0 0 8px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-ink);
+  resize: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  field-sizing: content;
+  font-size: 16px;
+  line-height: 26px;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .chat-composer.chat-composer-compact .composer-input-wrap > textarea {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
+}
+
+.chat-composer.chat-composer-compact .composer-input-wrap > textarea::placeholder {
+  color: var(--color-placeholder, var(--color-ink-faint));
+}
+
+.chat-main:has(.composer-question-card) .chat-composer.chat-composer-compact .composer-input-wrap > textarea {
+  min-height: calc(1lh + 4px);
+  max-height: min(96px, 12dvh);
+}
+
+/* Prompt snippets / history popovers open left-aligned above `+` in toolbox mode. */
+.composer-input-wrap[data-toolbox='true'] > .prompt-snippets-popover {
+  left: 0;
+  right: auto;
+}
+
+/* Tucked dock stack (permissions, notices, queue) fuses seamlessly atop .composer-nested-shell. */
+.composer-dock-shell:has(> .composer-dock-stack > .composer-dock-stack-inner > *) .composer-dock-stack {
+  border: 0;
+  box-shadow: 0 0 0 0.5px var(--color-line-strong);
+}
+
+:root[data-light='off'] .composer-dock-shell:has(> .composer-dock-stack > .composer-dock-stack-inner > *) .composer-dock-stack {
+  box-shadow: 0 0 0 1px var(--color-line-strong);
+}
+
+/* --------------------------------------------------------------------------
+ * 2. Single Control Row (.composer-card-bar)
+ * Left: `+` · mode · workspace.
+ * Right: context ring · Agent·Model·Effort pill · timing · Send/Stop.
+ * Every control aligns along a 28px height baseline (30px for Send/Stop).
+ * -------------------------------------------------------------------------- */
+.chat-composer.chat-composer-compact .composer-input-wrap > .composer-toolbar,
+.chat-composer.chat-composer-compact .composer-input-wrap > .composer-card-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-height: 32px;
+  margin: 0 -4px 0;
+  padding: 0;
+}
+
+.chat-composer .composer-bar-start {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.chat-composer .composer-bar-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+  gap: 4px;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.chat-composer .composer-bar-end > .composer-selectors {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.chat-composer .composer-card-bar.has-toolbox > .composer-bar-start {
+  flex: 1 1 auto;
+  gap: 4px;
+}
+
+.chat-composer .composer-card-bar.has-toolbox > .composer-bar-end {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.chat-composer .composer-tools {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.chat-composer .composer-controls {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  margin-left: 2px;
+}
+
+/* `+` toolbox slot: clean 30px square button. */
+.chat-composer .composer-toolbox-slot {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+}
+
+.chat-composer .composer-toolbox-slot .composer-plus-btn {
+  width: var(--composer-ctl-h);
+  min-width: var(--composer-ctl-h);
+  height: var(--composer-ctl-h);
+  min-height: var(--composer-ctl-h);
+  border-radius: 8px;
+}
+
+/* Quiet bar pills: collaboration mode & workspace quick-switch. */
+.chat-composer .composer-tray-btn,
+.workspace-shell .chat-composer .composer-tray-btn,
+.chat-composer .composer-card-bar .composer-mode,
+.workspace-shell .chat-composer .composer-card-bar .composer-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--composer-ctl-h);
+  min-height: var(--composer-ctl-h);
+  width: auto;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .chat-composer .composer-tray-btn:hover:not(:disabled),
+  .workspace-shell .chat-composer .composer-tray-btn:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--color-ink) 6.5%, transparent);
+    color: var(--color-ink);
+  }
+
+  :root[data-theme='dark'] .chat-composer .composer-tray-btn:hover:not(:disabled),
+  :root[data-theme='dark'] .workspace-shell .chat-composer .composer-tray-btn:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--color-ink) 8.5%, transparent);
+  }
+}
+
+.chat-composer .composer-tray-btn[aria-expanded='true'],
+.workspace-shell .chat-composer .composer-tray-btn[aria-expanded='true'] {
+  background: color-mix(in oklab, var(--color-ink) 6.5%, transparent);
+  color: var(--color-ink);
+}
+
+:root[data-theme='dark'] .chat-composer .composer-tray-btn[aria-expanded='true'],
+:root[data-theme='dark'] .workspace-shell .chat-composer .composer-tray-btn[aria-expanded='true'] {
+  background: color-mix(in oklab, var(--color-ink) 8.5%, transparent);
+}
+
+.chat-composer .composer-tray-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.chat-composer .composer-tray-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chat-composer .composer-tray-btn > svg {
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.chat-composer .composer-mode > .composer-mode-chevron {
+  flex-shrink: 0;
+  opacity: 0.42;
+  transition:
+    opacity var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.chat-composer .composer-mode:is(:focus-visible, [aria-expanded='true']) > .composer-mode-chevron {
+  opacity: 0.9;
+}
+
+@media (hover: hover) {
+  .chat-composer .composer-mode:hover:not(:disabled) > .composer-mode-chevron {
+    opacity: 0.9;
+  }
+}
+
+.chat-composer .composer-mode[aria-expanded='true'] > .composer-mode-chevron {
+  transform: rotate(180deg);
+}
+
+/* Mode trigger: always keep "自动" / "精细" visible; fine mode retains calm amber distinction. */
+.chat-composer .composer-mode,
+.workspace-shell .chat-composer .composer-mode {
+  flex-shrink: 0;
+  width: auto;
+  gap: 5px;
+}
+
+.chat-composer .composer-mode > span,
+.workspace-shell .chat-composer .composer-mode > span {
+  display: inline;
+}
+
+/* Coordinator auto-wakeup segmented switch: sleek dual-icon pill beside mode trigger. */
+.chat-composer .composer-wakeup-switch {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
+  height: var(--composer-ctl-h);
+  padding: 2px;
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--color-ink) 5%, transparent);
+  box-shadow: inset 0 0 0 0.5px var(--color-line);
+}
+
+:root[data-theme='dark'] .chat-composer .composer-wakeup-switch {
+  background: color-mix(in oklab, var(--color-ink) 7%, transparent);
+  box-shadow: inset 0 0 0 0.5px var(--color-line-strong);
+}
+
+.chat-composer .composer-wakeup-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-ink-faint);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.chat-composer .composer-wakeup-option:not(.is-active) {
+  padding: 0 5px;
+}
+
+.chat-composer .composer-wakeup-option .composer-wakeup-label {
+  display: none;
+}
+
+.chat-composer .composer-wakeup-option.is-active {
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  box-shadow:
+    inset 0 1px 0 var(--color-rim),
+    0 1px 2px color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+
+.chat-composer .composer-wakeup-option.is-active[data-wakeup-mode='confirm'] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+  box-shadow:
+    inset 0 0 0 0.5px color-mix(in oklab, var(--color-accent) 32%, transparent),
+    0 1px 2px color-mix(in oklab, var(--color-ink) 6%, transparent);
+}
+
+:root[data-theme='dark'] .chat-composer .composer-wakeup-option.is-active {
+  box-shadow:
+    inset 0 1px 0 var(--color-rim),
+    0 1px 3px color-mix(in oklab, var(--color-canvas) 65%, transparent);
+}
+
+@container composer (min-width: 560px) {
+  .chat-composer .composer-wakeup-option.is-active .composer-wakeup-label {
+    display: inline;
+  }
+
+  .chat-composer .composer-wakeup-option.is-active {
+    padding: 0 8px 0 7px;
+  }
+}
+
+.chat-composer .composer-wakeup-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.chat-composer .composer-wakeup-dot {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-warning-dot);
+  box-shadow: 0 0 0 1.5px var(--color-surface);
+}
+
+@media (hover: hover) {
+  .chat-composer .composer-wakeup-option:not(.is-active):hover:not(:disabled) {
+    background: color-mix(in oklab, var(--color-ink) 6%, transparent);
+    color: var(--color-ink-secondary);
+  }
+}
+
+.chat-composer .composer-wakeup-option:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.chat-composer .composer-wakeup-option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+:root[data-light='off'] .chat-composer .composer-wakeup-option.is-active {
+  box-shadow: 0 0 0 1px var(--color-line-strong);
+}
+
+:root[data-reduced-motion='true'] .chat-composer .composer-wakeup-option {
+  transition: none;
+}
+
+.chat-composer .composer-mode[data-mode='fine'],
+.workspace-shell .chat-composer .composer-mode[data-mode='fine'] {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+@media (hover: hover) {
+  .chat-composer .composer-mode[data-mode='fine']:hover:not(:disabled),
+  .workspace-shell .chat-composer .composer-mode[data-mode='fine']:hover:not(:disabled) {
+    background: var(--color-warning-tint-hover);
+    color: var(--color-warning-ink);
+  }
+}
+
+.chat-composer .composer-mode[data-mode='automatic'],
+.workspace-shell .chat-composer .composer-mode[data-mode='automatic'] {
+  color: var(--color-ink-muted);
+}
+
+/* Mode popover concentric craft (12px card / 4px pad / 8px option rows). */
+.modal.choice-popover.mode-popover {
+  border-radius: var(--radius-lg);
+}
+
+.modal.choice-popover.mode-popover .mode-popover-list {
+  display: grid;
+  gap: 2px;
+  padding: 4px;
+}
+
+.modal.choice-popover.mode-popover .mode-popover-option {
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 8px 10px;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.modal.choice-popover.mode-popover .mode-popover-option.selected {
+  background: var(--color-surface-selected);
+}
+
+@media (hover: hover) {
+  .modal.choice-popover.mode-popover .mode-popover-option.selected:hover:not([aria-disabled='true']) {
+    background: var(--color-surface-selected);
+  }
+}
+
+.modal.choice-popover.mode-popover .mode-popover-option[data-mode='fine'].selected {
+  background: var(--color-warning-tint);
+}
+
+@media (hover: hover) {
+  .modal.choice-popover.mode-popover .mode-popover-option[data-mode='fine'].selected:hover:not([aria-disabled='true']) {
+    background: var(--color-warning-tint-hover);
+  }
+}
+
+.modal.choice-popover.mode-popover .mode-popover-icon {
+  display: inline-flex;
+  flex: 0 0 18px;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--color-ink-muted);
+}
+
+.modal.choice-popover.mode-popover .mode-popover-option.selected .mode-popover-icon {
+  color: var(--color-ink);
+}
+
+.modal.choice-popover.mode-popover .mode-popover-option[data-mode='fine'].selected .mode-popover-icon,
+.modal.choice-popover.mode-popover .mode-popover-option[data-mode='fine'].selected .mode-popover-mark {
+  color: var(--color-warning-ink);
+}
+
+.modal.choice-popover.mode-popover .mode-popover-text {
+  gap: 2px;
+}
+
+.modal.choice-popover.mode-popover .mode-popover-title-row {
+  display: inline-flex;
+  -webkit-line-clamp: unset;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  line-height: 18px;
+}
+
+.modal.choice-popover.mode-popover .mode-popover-title-row > strong,
+.modal.choice-popover.mode-popover .mode-popover-text > strong {
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: 18px;
+}
+
+.modal.choice-popover.mode-popover .mode-popover-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+  font-size: var(--text-badge);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-badge);
+  white-space: nowrap;
+}
+
+.modal.choice-popover.mode-popover .mode-popover-text > span:not(.mode-popover-title-row) {
+  display: block;
+  -webkit-line-clamp: unset;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  white-space: normal;
+}
+
+.modal.choice-popover.mode-popover .mode-popover-mark {
+  align-self: center;
+  color: var(--color-ink);
+}
+
+.modal.choice-popover.mode-popover .mode-popover-footer {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: 4px;
+  border-top: 1px solid var(--color-line);
+}
+
+.modal.choice-popover.mode-popover .mode-popover-footer > .choice-popover-link {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  justify-content: flex-start;
+}
+
+.modal.choice-popover.mode-popover .mode-popover-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  min-width: var(--control-height-sm);
+  min-height: var(--control-height-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-faint);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .modal.choice-popover.mode-popover .mode-popover-refresh:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+
+.modal.choice-popover.mode-popover .mode-popover-refresh:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+  color: var(--color-ink);
+}
+
+.modal.choice-popover.mode-popover .mode-popover-refresh:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.chat-composer .composer-mode[data-saving='true'] {
+  opacity: 0.78;
+}
+
+
+/* --------------------------------------------------------------------------
+ * 3. Unified Agent · Model · Effort Pill & Resource Controls
+ * -------------------------------------------------------------------------- */
+.chat-composer .composer-resource {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--composer-ctl-h, 28px);
+  min-height: var(--composer-ctl-h, 28px);
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-regular);
+  line-height: var(--lh-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.chat-composer .composer-resource[aria-expanded='true'] {
+  background: color-mix(in oklab, var(--color-ink) 6.5%, transparent);
+  color: var(--color-ink);
+}
+
+:root[data-theme='dark'] .chat-composer .composer-resource[aria-expanded='true'] {
+  background: color-mix(in oklab, var(--color-ink) 8.5%, transparent);
+  color: var(--color-ink);
+}
+
+@media (hover: hover) {
+  .chat-composer .composer-resource:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--color-ink) 6.5%, transparent);
+    color: var(--color-ink);
+  }
+
+  :root[data-theme='dark'] .chat-composer .composer-resource:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--color-ink) 8.5%, transparent);
+    color: var(--color-ink);
+  }
+}
+
+.chat-composer .composer-resource:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.chat-composer .composer-resource:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.chat-composer .composer-resource > svg {
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.chat-composer .composer-selectors.composer-unified-trigger {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Borderless ghost studio pill on the bottom-right: Agent avatar + concrete Model · Effort. */
+.chat-composer .composer-unified-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  gap: 5px;
+  min-width: 0;
+  max-width: min(100%, 340px);
+  height: var(--composer-ctl-h, 28px);
+  min-height: var(--composer-ctl-h, 28px);
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-ink-secondary);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-tactile) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .chat-composer .composer-unified-pill:not([data-disabled='true']):hover {
+    background: color-mix(in oklab, var(--color-ink) 6.5%, transparent);
+    box-shadow: none;
+    color: var(--color-ink);
+  }
+
+  :root[data-theme='dark'] .chat-composer .composer-unified-pill:not([data-disabled='true']):hover {
+    background: color-mix(in oklab, var(--color-ink) 8.5%, transparent);
+    box-shadow: none;
+    color: var(--color-ink);
+  }
+}
+
+.chat-composer .composer-unified-pill[data-expanded='true'] {
+  background: color-mix(in oklab, var(--color-ink) 6.5%, transparent);
+  box-shadow: none;
+  color: var(--color-ink);
+}
+
+:root[data-theme='dark'] .chat-composer .composer-unified-pill[data-expanded='true'] {
+  background: color-mix(in oklab, var(--color-ink) 8.5%, transparent);
+  box-shadow: none;
+  color: var(--color-ink);
+}
+
+.chat-composer .composer-unified-pill:not([data-disabled='true']):active {
+  transform: scale(0.98);
+}
+
+.chat-composer .composer-unified-pill[data-disabled='true'] {
+  opacity: 0.55;
+}
+
+.chat-composer .composer-unified-pill .composer-unified-agent,
+.chat-composer .composer-unified-pill .composer-unified-model,
+.chat-composer button.composer-unified-pill.composer-unified-empty {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: calc(var(--composer-ctl-h, 28px) - 4px);
+  min-height: calc(var(--composer-ctl-h, 28px) - 4px);
+  min-width: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chat-composer .composer-unified-pill .composer-unified-agent:disabled,
+.chat-composer .composer-unified-pill .composer-unified-model:disabled {
+  cursor: not-allowed;
+}
+
+.chat-composer .composer-unified-pill .composer-unified-agent:focus-visible,
+.chat-composer .composer-unified-pill .composer-unified-model:focus-visible,
+.chat-composer button.composer-unified-pill.composer-unified-empty:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.chat-composer .composer-unified-pill .composer-unified-agent {
+  flex: 0 0 auto;
+  padding: 0;
+}
+
+.chat-composer .composer-unified-pill .composer-unified-agent.has-label {
+  flex: 0 1 auto;
+  max-width: 132px;
+  padding-right: 2px;
+}
+
+.chat-composer .composer-unified-pill .composer-unified-agent .composer-agent-name,
+.chat-composer .composer-unified-empty .composer-agent-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-composer .composer-unified-pill .agent-avatar {
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+}
+
+.chat-composer .composer-unified-pill .composer-unified-divider {
+  display: none;
+}
+
+.chat-composer .composer-unified-pill .composer-unified-model {
+  flex: 0 1 auto;
+  min-width: 44px;
+  padding: 0;
+}
+
+.chat-composer .composer-unified-pill .composer-model-name {
+  flex: 0 1 auto;
+  min-width: 2.5em;
+  max-width: 224px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: inherit;
+}
+
+.chat-composer :is(.composer-unified-pill, button.composer-effort-pill) .composer-model-pending-dot {
+  position: relative;
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-warning-dot);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-warning-dot) 22%, transparent);
+}
+
+.chat-composer .composer-unified-chevron {
+  flex-shrink: 0;
+  opacity: 0.42;
+  transition:
+    opacity var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.chat-composer .composer-unified-pill[data-expanded='true'] .composer-unified-chevron {
+  opacity: 0.9;
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) {
+  .chat-composer .composer-unified-pill:not([data-disabled='true']):hover .composer-unified-chevron {
+    opacity: 0.9;
+  }
+}
+
+.chat-composer .composer-unified-pill .composer-team-count {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+
+/* Empty state: borderless ghost capsule matching selector pills. */
+.chat-composer button.composer-unified-pill.composer-unified-empty {
+  height: var(--composer-ctl-h, 28px);
+  min-height: var(--composer-ctl-h, 28px);
+  padding: 0 8px;
+  gap: 5px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-ink-secondary);
+  font-weight: var(--weight-medium);
+}
+
+.chat-composer button.composer-unified-pill.composer-unified-empty[data-expanded='true'] {
+  background: color-mix(in oklab, var(--color-ink) 6.5%, transparent);
+  color: var(--color-ink);
+}
+
+:root[data-theme='dark'] .chat-composer button.composer-unified-pill.composer-unified-empty[data-expanded='true'] {
+  background: color-mix(in oklab, var(--color-ink) 8.5%, transparent);
+  color: var(--color-ink);
+}
+
+@media (hover: hover) {
+  .chat-composer button.composer-unified-pill.composer-unified-empty:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--color-ink) 6.5%, transparent);
+    color: var(--color-ink);
+  }
+
+  :root[data-theme='dark'] .chat-composer button.composer-unified-pill.composer-unified-empty:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--color-ink) 8.5%, transparent);
+    color: var(--color-ink);
+  }
+}
+
+.chat-composer button.composer-unified-pill.composer-unified-empty:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.chat-composer button.composer-unified-pill.composer-unified-empty:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Borderless ghost Effort pill trigger beside circular Send button. */
+.chat-composer button.composer-effort-pill {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  height: var(--composer-ctl-h, 28px);
+  min-height: var(--composer-ctl-h, 28px);
+  max-width: 148px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-ink-secondary);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-tactile) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .chat-composer button.composer-effort-pill:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--color-ink) 6.5%, transparent);
+    box-shadow: none;
+    color: var(--color-ink);
+  }
+
+  :root[data-theme='dark'] .chat-composer button.composer-effort-pill:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--color-ink) 8.5%, transparent);
+    box-shadow: none;
+    color: var(--color-ink);
+  }
+}
+
+.chat-composer button.composer-effort-pill[data-expanded='true'] {
+  background: color-mix(in oklab, var(--color-ink) 6.5%, transparent);
+  box-shadow: none;
+  color: var(--color-ink);
+}
+
+:root[data-theme='dark'] .chat-composer button.composer-effort-pill[data-expanded='true'] {
+  background: color-mix(in oklab, var(--color-ink) 8.5%, transparent);
+  box-shadow: none;
+  color: var(--color-ink);
+}
+
+.chat-composer button.composer-effort-pill:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.chat-composer button.composer-effort-pill[data-expanded='true'] .composer-unified-chevron {
+  opacity: 0.9;
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) {
+  .chat-composer button.composer-effort-pill:hover:not(:disabled) .composer-unified-chevron {
+    opacity: 0.9;
+  }
+}
+
+.chat-composer button.composer-effort-pill:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.chat-composer button.composer-effort-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.chat-composer button.composer-effort-pill .composer-effort-pill-caption {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-composer button.composer-effort-pill[data-effort='unsupported'] {
+  color: var(--color-ink-muted);
+}
+
+/* Progressive 5-stage effort spectrum on trigger pill & glyph bars (unified with EffortPopover) */
+.chat-composer button.composer-effort-pill[data-tier]:not([data-tier='off']) {
+  isolation: isolate;
+  background: var(--ef-pill-bg, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--ef-pill-ring, transparent),
+    var(--ef-pill-glow, 0 0 0 0 transparent);
+  color: var(--ef-ink, var(--color-ink-secondary));
+}
+
+.chat-composer button.composer-effort-pill[data-tier='peak']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(120deg, var(--ef-stop-0), var(--ef-stop-1) 46%, var(--ef-stop-2) 78%, var(--ef-stop-3));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.78;
+}
+
+.chat-composer button.composer-effort-pill[data-tier]:not([data-tier='off']) .effort-glyph .effort-glyph-bar.is-on,
+.chat-composer button.composer-effort-pill[data-tier]:not([data-tier='off']) .effort-glyph .effort-glyph-auto-dot,
+.chat-composer button.composer-effort-pill[data-tier]:not([data-tier='off']) .effort-glyph .effort-glyph-peak-spark {
+  fill: var(--ef-bar, currentColor);
+}
+
+.chat-composer button.composer-effort-pill:is([data-tier='xhigh'], [data-tier='peak']) .effort-glyph {
+  filter: var(--ef-core-glow, none);
+}
+
+@media (hover: hover) {
+  .chat-composer button.composer-effort-pill[data-tier]:not([data-tier='off']):hover:not(:disabled) {
+    background: var(--ef-pill-bg, color-mix(in oklab, var(--color-ink) 6.5%, transparent));
+    box-shadow:
+      inset 0 0 0 1px var(--ef-pill-ring, transparent),
+      var(--ef-pill-glow, 0 0 0 0 transparent);
+    color: var(--ef-ink, var(--color-ink));
+  }
+}
+
+.chat-composer button.composer-effort-pill[data-tier]:not([data-tier='off'])[data-expanded='true'] {
+  background: var(--ef-pill-bg, color-mix(in oklab, var(--color-ink) 6.5%, transparent));
+  box-shadow:
+    inset 0 0 0 1px var(--ef-pill-ring, transparent),
+    var(--ef-pill-glow, 0 0 0 0 transparent);
+  color: var(--ef-ink, var(--color-ink));
+}
+
+:root[data-effort-spectrum='off'] .chat-composer button.composer-effort-pill[data-tier] {
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-ink-secondary);
+}
+
+:root[data-effort-spectrum='off'] .chat-composer button.composer-effort-pill[data-tier='peak']::before {
+  display: none;
+}
+
+:root[data-effort-spectrum='off'] .chat-composer button.composer-effort-pill[data-tier] .effort-glyph {
+  filter: none;
+}
+
+:root[data-light='off'] .chat-composer button.composer-effort-pill[data-tier]:not([data-tier='off']) {
+  box-shadow: inset 0 0 0 1px var(--ef-pill-ring, var(--color-line-strong));
+}
+
+:root[data-light='off'] .chat-composer button.composer-effort-pill[data-tier] .effort-glyph {
+  filter: none;
+}
+
+.chat-composer button.composer-effort-pill .composer-pill-speed-badge,
+.chat-composer button.composer-effort-pill .composer-pill-workflow-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.chat-composer button.composer-effort-pill .composer-pill-speed-badge {
+  color: var(--color-warning-dot);
+  --fast-bolt-cutout: var(--color-surface);
+}
+
+:root[data-theme='dark'] .chat-composer button.composer-effort-pill .composer-pill-speed-badge {
+  color: var(--color-warning-ink);
+  --fast-bolt-cutout: var(--color-surface);
+}
+
+.chat-composer button.composer-effort-pill .composer-pill-workflow-badge {
+  color: var(--color-ink-secondary);
+}
+
+:root[data-theme='dark'] .chat-composer button.composer-effort-pill .composer-pill-workflow-badge {
+  color: var(--color-ink-secondary);
+}
+
+/* Four-bar effort glyph (shared with the unified popover). */
+.effort-glyph {
+  display: block;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  overflow: visible;
+}
+
+.effort-glyph .effort-glyph-bar {
+  fill: currentColor;
+  opacity: 0.22;
+  transition: opacity var(--duration-fast) var(--ease-standard), fill var(--duration-fast) var(--ease-standard);
+}
+
+.effort-glyph .effort-glyph-bar.is-on {
+  opacity: 0.92;
+}
+
+.effort-glyph[data-state='auto'] .effort-glyph-bar {
+  opacity: 0.34;
+}
+
+.effort-glyph[data-state='auto'] .effort-glyph-bar.is-on {
+  opacity: 0.78;
+}
+
+.effort-glyph .effort-glyph-auto-dot {
+  fill: var(--color-link, currentColor);
+  opacity: 0.92;
+}
+
+.effort-glyph[data-peak='true'] .effort-glyph-bar.is-on {
+  fill: var(--color-link, currentColor);
+  opacity: 1;
+}
+
+.effort-glyph .effort-glyph-peak-spark {
+  fill: var(--color-link, currentColor);
+  opacity: 0.95;
+}
+
+.effort-glyph[data-state='native'] .effort-glyph-bar {
+  opacity: 0.38;
+}
+
+.effort-glyph[data-state='off'] .effort-glyph-bar {
+  opacity: 0.16;
+}
+
+.effort-glyph .effort-glyph-slash {
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+/* Fallback icon-only tools (standalone callers without renderToolbox). */
+.chat-composer .composer-resource.composer-attach,
+.chat-composer .composer-resource.composer-snippets-trigger,
+.chat-composer .composer-resource.composer-history-trigger,
+.chat-composer .composer-resource.composer-resource-btn {
+  width: var(--composer-ctl-h, 30px);
+  min-width: var(--composer-ctl-h, 30px);
+  height: var(--composer-ctl-h, 30px);
+  padding: 0;
+  justify-content: center;
+}
+
+/* Round, decisive 32x32px tactile Send & Stop circle. */
+.chat-composer .composer-send {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: inset 0 1px 0 var(--color-rim), 0 1px 2px color-mix(in oklab, var(--color-ink) 16%, transparent);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    opacity var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    transform var(--duration-tactile) var(--ease-standard);
+}
+
+:root[data-theme='dark'] .chat-composer .composer-send {
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-ink) 22%, transparent), 0 1px 3px color-mix(in oklab, var(--color-canvas) 65%, transparent);
+}
+
+@media (hover: hover) {
+  .chat-composer .composer-send:not(:disabled):hover {
+    background: var(--color-primary-hover);
+    box-shadow: inset 0 1px 0 var(--color-rim), 0 2px 6px color-mix(in oklab, var(--color-ink) 20%, transparent);
+    transform: scale(1.04);
+  }
+
+  :root[data-theme='dark'] .chat-composer .composer-send:not(:disabled):hover {
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-ink) 22%, transparent), 0 2px 8px color-mix(in oklab, var(--color-canvas) 65%, transparent);
+  }
+}
+
+.chat-composer .composer-send:not(:disabled):active {
+  transform: scale(0.95);
+}
+
+.chat-composer .composer-send:disabled {
+  opacity: 1;
+  background: color-mix(in oklab, var(--color-ink) 11%, transparent);
+  box-shadow: none;
+  color: var(--color-ink-faint);
+  cursor: not-allowed;
+}
+
+.chat-composer .composer-send:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.chat-composer .composer-stop.button.small,
+.workspace-shell .chat-composer .composer-stop.button.small {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: inset 0 1px 0 var(--color-rim), 0 1px 2px color-mix(in oklab, var(--color-ink) 16%, transparent);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    transform var(--duration-tactile) var(--ease-standard),
+    opacity var(--duration-fast) var(--ease-standard);
+}
+
+:root[data-theme='dark'] .chat-composer .composer-stop.button.small,
+:root[data-theme='dark'] .workspace-shell .chat-composer .composer-stop.button.small {
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-ink) 22%, transparent), 0 1px 3px color-mix(in oklab, var(--color-canvas) 65%, transparent);
+}
+
+.chat-composer .composer-stop.button.small[data-running='true']:not(:disabled)::after,
+.workspace-shell .chat-composer .composer-stop.button.small[data-running='true']:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in oklab, var(--color-primary) 42%, transparent);
+  pointer-events: none;
+  animation: composer-stop-ring 1.9s var(--ease-standard) infinite;
+}
+
+@keyframes composer-stop-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+.chat-composer .composer-stop.button.small > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .chat-composer .composer-stop.button.small:hover:not(:disabled),
+  .workspace-shell .chat-composer .composer-stop.button.small:hover:not(:disabled) {
+    background: var(--color-danger-strong);
+    color: var(--color-on-danger);
+    box-shadow: inset 0 1px 0 var(--color-rim), 0 2px 6px color-mix(in oklab, var(--color-danger-strong) 28%, transparent);
+    transform: scale(1.04);
+  }
+
+  .chat-composer .composer-stop.button.small[data-running='true']:hover:not(:disabled)::after,
+  .workspace-shell .chat-composer .composer-stop.button.small[data-running='true']:hover:not(:disabled)::after {
+    border-color: color-mix(in oklab, var(--color-danger-strong) 48%, transparent);
+  }
+}
+
+.chat-composer .composer-stop.button.small:active:not(:disabled),
+.workspace-shell .chat-composer .composer-stop.button.small:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.chat-composer .composer-stop.button.small:disabled,
+.workspace-shell .chat-composer .composer-stop.button.small:disabled {
+  background: color-mix(in oklab, var(--color-ink) 14%, transparent);
+  color: var(--color-ink-muted);
+  box-shadow: none;
+  opacity: 0.78;
+}
+
+.chat-composer .composer-stop.button.small:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+ * 4. Circular SVG Context Ring & Hover/Pinned Breakdown Card
+ * -------------------------------------------------------------------------- */
+.composer-context-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.chat-composer .composer-context,
+.chat-composer .composer-context-ring-btn {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  height: var(--composer-ctl-h, 30px);
+  min-height: var(--composer-ctl-h, 30px);
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-ink-subtle, var(--color-ink-muted));
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .chat-composer .composer-context:hover,
+  .chat-composer .composer-context-ring-btn:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+
+.chat-composer .composer-context[aria-expanded='true'],
+.chat-composer .composer-context-ring-btn[aria-expanded='true'] {
+  background: var(--color-surface-selected);
+  color: var(--color-ink);
+}
+
+.chat-composer .composer-context:focus-visible,
+.chat-composer .composer-context-ring-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.chat-composer .composer-context-ring-btn[data-warn='mid'] {
+  color: var(--color-warning-ink);
+}
+
+.chat-composer .composer-context.warn,
+.chat-composer .composer-context-ring-btn[data-warn='high'] {
+  color: var(--color-danger-ink);
+}
+
+/* Keep rotation exclusively on .context-ring-fill so SVG never double-rotates. */
+.composer-context-ring-btn > .context-ring-svg {
+  display: block;
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  overflow: visible;
+  transform: none;
+}
+
+.composer-context-ring-btn .context-ring-track {
+  fill: none;
+  stroke: color-mix(in oklab, var(--color-ink) 16%, transparent);
+  stroke-width: 2.1;
+}
+
+.composer-context-ring-btn .context-ring-fill {
+  fill: none;
+  stroke: var(--color-ink-secondary);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 10px 10px;
+  transition:
+    stroke-dasharray var(--duration-base) var(--ease-out),
+    stroke var(--duration-fast) var(--ease-standard);
+}
+
+[data-warn='mid'] .context-ring-fill {
+  stroke: var(--color-warning-dot);
+}
+
+[data-warn='high'] .context-ring-fill {
+  stroke: var(--color-danger-ink);
+}
+
+/* Hover/pinned breakdown popover with invisible 10px hover-bridge covering the 8px gap. */
+.composer-context-popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  z-index: calc(var(--z-panel) - 5);
+  display: grid;
+  gap: 10px;
+  width: min(332px, calc(100vw - 32px));
+  padding: 12px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 1px 0 var(--color-rim), var(--shadow-floating);
+  color: var(--color-ink);
+}
+
+.composer-context-popover::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 10px;
+  background: transparent;
+}
+
+.composer-context-popover[data-mode='preview'] {
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.composer-context-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.composer-context-popover-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+}
+
+.composer-context-preview-pct {
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.composer-context-popover-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .composer-context-popover-close:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+
+.composer-context-section {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-line);
+}
+
+.composer-context-popover-head + .composer-context-section {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.composer-context-bar-head,
+.composer-context-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.composer-context-bar-head > strong {
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-weight: var(--weight-medium);
+}
+
+.composer-context-bar-track {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  background: var(--color-fill);
+}
+
+.composer-context-svg { display: block; width: 100%; height: 6px; }
+.composer-context-svg-track { fill: var(--color-fill); }
+.composer-context-svg-fill { fill: var(--color-live); }
+.composer-context-bar-track[data-warn='mid'] .composer-context-svg-fill { fill: var(--color-warning-dot); }
+.composer-context-bar-track[data-warn='high'] .composer-context-svg-fill,
+.composer-context-bar-track[data-warn='true'] .composer-context-svg-fill { fill: var(--color-danger-ink); }
+
+.composer-context-headroom,
+.composer-context-note {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+.composer-context-preview-cue {
+  margin: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  text-align: center;
+}
+
+.composer-context-cache-pill,
+.composer-estimator-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.composer-context-cache-pill {
+  background: var(--color-live-soft);
+  color: var(--color-live-ink);
+}
+
+.composer-context-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+
+.composer-context-grid > div {
+  display: grid;
+  gap: 2px;
+  padding: 6px 7px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+}
+
+.composer-context-grid dt {
+  color: var(--color-ink-subtle, var(--color-ink-muted));
+  font-size: var(--text-xs);
+  line-height: 14px;
+}
+
+.composer-context-grid dd {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-token-estimator label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-secondary);
+}
+
+.composer-token-estimator textarea {
+  width: 100%;
+  min-height: 52px;
+  max-height: 120px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: 400 var(--text-xs)/18px var(--font-sans);
+  resize: vertical;
+}
+
+.composer-token-estimator textarea:focus-visible {
+  outline: none;
+  border-color: var(--color-focus);
+  box-shadow: none;
+}
+
+.composer-estimator-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.composer-estimator-result strong { color: var(--color-ink); }
+
+  /* Pinned popover: view switch, snapshot slot and short-viewport scrolling. */
+  .composer-context-popover-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .composer-context-view-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-sunken);
+  }
+
+  .composer-context-view-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 20px;
+    margin: 0;
+    padding: 0 7px;
+    border: 0;
+    border-radius: calc(var(--radius-sm) - 2px);
+    background: transparent;
+    color: var(--color-ink-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
+  }
+
+  @media (hover: hover) {
+    .composer-context-view-btn:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  .composer-context-view-btn[aria-pressed='true'] {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .composer-context-view-btn:active {
+    background: var(--color-surface-press);
+  }
+
+  .composer-context-view-btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+
+  /* A pinned snapshot scrolls inside its own popover. */
+  .composer-context-popover[data-mode='pinned'] {
+    width: min(360px, calc(100vw - 32px));
+    max-height: min(520px, calc(100dvh - 96px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .composer-context-inspector-slot {
+    min-width: 0;
+    max-height: none;
+    overflow: visible;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-line);
+  }
+
+/* --------------------------------------------------------------------------
+ * 5. Progressive Responsive Collapse (@container composer + Studio + Touch)
+ * Never hide .composer-context-wrap or the mode label; trim padding and text instead.
+ * -------------------------------------------------------------------------- */
+@container composer (max-width: 560px) {
+  .chat-composer .composer-unified-pill .composer-model-name { max-width: 128px; }
+  .chat-composer .composer-unified-pill { max-width: min(100%, 248px); }
+}
+
+@container composer (max-width: 480px) {
+  .chat-composer.chat-composer-compact .composer-input-wrap > .composer-card-bar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding-top: 2px;
+    border-top: var(--border-hairline, 1px) solid var(--color-line-subtle);
+  }
+
+  .chat-composer .composer-card-bar > .composer-bar-start,
+  .chat-composer .composer-card-bar.has-toolbox > .composer-bar-start {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    min-width: 0;
+  }
+
+  .chat-composer .composer-card-bar > .composer-bar-end,
+  .chat-composer .composer-card-bar.has-toolbox > .composer-bar-end {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .chat-composer .composer-card-bar > .composer-bar-end > .composer-controls,
+  .chat-composer .composer-card-bar.has-toolbox > .composer-bar-end > .composer-controls {
+    margin-left: auto;
+  }
+
+  .chat-composer .composer-unified-pill { max-width: min(100%, 176px); }
+  .chat-composer .composer-unified-pill .composer-model-name { max-width: 112px; }
+  .chat-composer button.composer-effort-pill { padding: 0 8px; gap: 4px; max-width: 108px; }
+}
+
+@container composer (max-width: 380px) {
+  .chat-composer .composer-tray-btn,
+  .chat-composer .composer-card-bar .composer-mode,
+  .chat-composer .composer-context-ring-btn {
+    padding: 0 6px;
+    gap: 4px;
+  }
+
+  .chat-composer .composer-selectors.composer-unified-trigger { gap: 4px; }
+  .chat-composer .composer-unified-pill { max-width: min(100%, 144px); }
+  .chat-composer .composer-unified-pill .composer-model-name { max-width: 82px; }
+  .chat-composer button.composer-effort-pill { padding: 0 7px; gap: 3px; max-width: 90px; }
+}
+
+/* Narrow Studio split: allow the row to wrap gracefully instead of overflowing. */
+.chat-workspace.collaboration-visible[data-pane-mode='studio'] .chat-composer.chat-composer-compact .composer-card-bar {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.chat-workspace.collaboration-visible[data-pane-mode='studio'] .chat-composer .composer-card-bar > .composer-bar-start {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  min-width: 0;
+}
+
+.chat-workspace.collaboration-visible[data-pane-mode='studio'] .chat-composer .composer-card-bar > .composer-bar-end {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+
+@media (max-width: 760px) {
+  .composer-input-wrap[data-toolbox='true'] > .prompt-snippets-popover {
+    left: 0;
+    right: auto;
+  }
+}
+
+/* ≤640px: wrap into two tidy rows (left utilities, then right ring + Agent·Model + Send), no horizontal overflow. */
+@media (max-width: 640px) {
+  .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap {
+    padding: 12px 12px 8px;
+    border-radius: 16px;
+  }
+
+  .chat-composer.chat-composer-compact .composer-input-wrap > .composer-card-bar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    margin: 0 -2px;
+    padding-top: 4px;
+    border-top: var(--border-hairline, 1px) solid var(--color-line-subtle);
+  }
+
+  .chat-composer .composer-card-bar > .composer-bar-start,
+  .chat-composer .composer-card-bar.has-toolbox > .composer-bar-start {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    min-width: 0;
+  }
+
+  .chat-composer .composer-card-bar > .composer-bar-end,
+  .chat-composer .composer-card-bar.has-toolbox > .composer-bar-end {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    min-width: 0;
+    max-width: 100%;
+    margin-left: 0;
+  }
+
+  .chat-composer .composer-card-bar > .composer-bar-end > .composer-controls,
+  .chat-composer .composer-card-bar.has-toolbox > .composer-bar-end > .composer-controls {
+    margin-left: auto;
+  }
+
+  .chat-composer .composer-unified-pill { max-width: min(100%, 172px); }
+  .chat-composer .composer-unified-pill .composer-model-name { max-width: 104px; }
+  .chat-composer button.composer-effort-pill { padding: 0 8px; max-width: 104px; }
+}
+
+/* Coarse pointers & touch devices keep comfortable targets while preserving labels. */
+@media (hover: none), (pointer: coarse), (max-width: 760px) {
+  .chat-composer.chat-composer-compact {
+    --composer-ctl-h: 36px;
+  }
+
+  .chat-composer .composer-resource {
+    min-height: var(--composer-ctl-h);
+  }
+
+  .chat-composer .composer-send,
+  .chat-composer .composer-stop.button.small,
+  .workspace-shell .chat-composer .composer-stop.button.small {
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    min-height: 38px;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .chat-composer.chat-composer-compact {
+    --composer-ctl-h: var(--touch-target, 44px);
+  }
+
+  .chat-composer .composer-send,
+  .chat-composer .composer-stop.button.small,
+  .workspace-shell .chat-composer .composer-stop.button.small {
+    width: var(--touch-target, 44px);
+    min-width: var(--touch-target, 44px);
+    height: var(--touch-target, 44px);
+    min-height: var(--touch-target, 44px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap,
+  .chat-composer .composer-tray-btn,
+  .chat-composer .composer-unified-pill,
+  .chat-composer .composer-send,
+  .chat-composer .composer-stop.button.small,
+  .composer-context-ring-btn .context-ring-fill,
+  .composer-context-view-btn {
+    transition: none;
+  }
+
+  .chat-composer .composer-stop.button.small[data-running='true']:not(:disabled)::after,
+  .workspace-shell .chat-composer .composer-stop.button.small[data-running='true']:not(:disabled)::after {
+    animation: none;
+    opacity: 0.48;
+  }
+}
+
+:root[data-reduced-motion='true'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap,
+:root[data-reduced-motion='true'] .chat-composer .composer-tray-btn,
+:root[data-reduced-motion='true'] .chat-composer .composer-unified-pill,
+:root[data-reduced-motion='true'] .chat-composer .composer-send,
+:root[data-reduced-motion='true'] .chat-composer .composer-stop.button.small,
+:root[data-reduced-motion='true'] .composer-context-ring-btn .context-ring-fill,
+:root[data-reduced-motion='true'] .composer-context-view-btn {
+  transition: none;
+}
+
+:root[data-reduced-motion='true'] .chat-composer .composer-stop.button.small[data-running='true']:not(:disabled)::after,
+:root[data-reduced-motion='true'] .workspace-shell .chat-composer .composer-stop.button.small[data-running='true']:not(:disabled)::after {
+  animation: none;
+  opacity: 0.48;
+}
+
+/* --------------------------------------------------------------------------
+ * 6. Compact Inline Timing & Queue Controls (Running Turns)
+ * -------------------------------------------------------------------------- */
+.message-timing { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.message-timing.is-compact { margin: 0; flex-shrink: 0; }
+
+.composer-timing-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+}
+
+.composer-timing-track > label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  font-weight: var(--weight-medium);
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .composer-timing-track > label:hover:not(.unavailable) { color: var(--color-ink); }
+}
+
+.composer-timing-track > label.selected {
+  background: var(--color-segment-active);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-segment);
+}
+
+.composer-timing-track > label.unavailable { opacity: .45; cursor: not-allowed; }
+.composer-timing-track input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.composer-timing-track > label:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+
+.composer-queue-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  font-weight: var(--weight-medium);
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .composer-queue-toggle:hover:not(:disabled) { background: var(--color-surface-hover); color: var(--color-ink); }
+}
+
+.composer-queue-toggle[aria-pressed='true'] {
+  border-color: color-mix(in oklab, var(--color-live) 34%, transparent);
+  background: var(--color-live-soft);
+  color: var(--color-live-ink);
+}
+
+.composer-queue-toggle:disabled { opacity: .45; cursor: not-allowed; }
+.composer-queue-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+
+/* Smooth follow-up reveal while running as soon as the user starts typing or attaches a file. */
+.chat-composer .composer-input-wrap[data-running='true'] :is(.message-timing.is-compact, .composer-queue-toggle, .composer-send) {
+  animation: composer-followup-in 150ms var(--ease-out) both;
+}
+
+@keyframes composer-followup-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-composer .composer-input-wrap[data-running='true'] :is(.message-timing.is-compact, .composer-queue-toggle, .composer-send) {
+    animation: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .chat-composer .composer-input-wrap[data-running='true'] :is(.message-timing.is-compact, .composer-queue-toggle, .composer-send) {
+  animation: none;
+}
+
+.composer-timing-warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px var(--space-2) 4px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+.composer-timing-warning > .text-button {
+  min-height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-size: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .composer-timing-warning > .text-button:not(:disabled):hover {
+    color: inherit;
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 7. Inline Non-Modal `/` Slash Command & Resource Popover
+ * -------------------------------------------------------------------------- */
+.slash-command-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100%);
+  max-height: min(360px, 48dvh);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 1px 0 var(--color-rim), var(--shadow-floating);
+}
+
+.slash-command-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.slash-command-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--space-2) 4px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 16px;
+}
+
+.slash-command-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.slash-command-option.active { background: var(--color-surface-hover); }
+
+.slash-command-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+}
+
+.slash-command-option.active .slash-command-icon { color: var(--color-ink); background: var(--color-fill); }
+.slash-command-copy { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.slash-command-title-row { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.slash-command-title-row > strong,
+.slash-command-copy > strong { overflow: hidden; font-size: var(--text-ui); font-weight: var(--weight-medium); line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.slash-command-hint {
+  flex-shrink: 0;
+  max-width: 140px;
+  overflow: hidden;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-badge);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slash-command-copy > small { overflow: hidden; color: var(--color-ink-muted); font-size: var(--text-xs); line-height: 17px; text-overflow: ellipsis; white-space: nowrap; }
+
+.slash-command-slug {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+.slash-command-badge {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 16px;
+}
+
+.slash-command-browse {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-line);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.slash-command-empty {
+  padding: 8px var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.slash-command-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px var(--space-3);
+  border-top: 1px solid var(--color-line);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+.composer-queue-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.composer-queue-title {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+}
+
+.composer-queue-subtitle {
+  min-width: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-badge);
+  line-height: 16px;
+}
+
+.composer-queue .queue-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.composer-queue .queue-actions > .queue-send-now {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: auto;
+  height: 24px;
+  padding: 0 8px;
+  border: var(--border-hairline, 1px) solid var(--color-line);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-badge);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.composer-queue .queue-actions > .queue-send-now:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.composer-queue .queue-actions > .queue-send-now:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .composer-queue .queue-actions > .queue-send-now:hover:not(:disabled) {
+    border-color: var(--color-line-strong);
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 760px) {
+  .composer-queue .queue-actions > .queue-send-now {
+    height: auto;
+    min-height: var(--touch-target);
+    padding: 0 10px;
+  }
+  .composer-timing-track > label, .composer-queue-toggle { min-height: var(--touch-target); height: var(--touch-target); }
+  .slash-command-option { min-height: var(--touch-target); }
+  .slash-command-footer { display: none; }
+  .modal.choice-popover.mode-popover .mode-popover-refresh {
+    width: var(--touch-target);
+    height: var(--touch-target);
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-queue .queue-actions > .queue-send-now,
+  .modal.choice-popover.mode-popover .mode-popover-refresh { transition: none; }
+}
+:root[data-reduced-motion='true'] .composer-queue .queue-actions > .queue-send-now,
+:root[data-reduced-motion='true'] .modal.choice-popover.mode-popover .mode-popover-refresh { transition: none; }
+
+/* --------------------------------------------------------------------------
+ * 8. Windows High Contrast (forced-colors: active)
+ * -------------------------------------------------------------------------- */
+@media (forced-colors: active) {
+  .composer-dock-shell:has(> .composer-dock-stack > .composer-dock-stack-inner > *) .composer-dock-stack {
+    border: 1px solid CanvasText;
+    border-bottom: 0;
+    box-shadow: none;
+  }
+
+  .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+
+  .chat-composer .composer-unified-pill,
+  .chat-composer button.composer-effort-pill {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+    color: CanvasText;
+  }
+
+  .chat-composer button.composer-effort-pill[data-tier='peak']::before {
+    display: none;
+  }
+
+  .chat-composer button.composer-effort-pill .effort-glyph {
+    filter: none;
+  }
+
+  .chat-composer .composer-stop.button.small,
+  .workspace-shell .chat-composer .composer-stop.button.small {
+    border: 1px solid ButtonText;
+  }
+
+  .chat-composer .composer-stop.button.small::after,
+  .workspace-shell .chat-composer .composer-stop.button.small::after {
+    display: none;
+  }
+
+  .effort-glyph .effort-glyph-bar { fill: GrayText; opacity: 1; }
+  .effort-glyph .effort-glyph-bar.is-on { fill: CanvasText; }
+  .effort-glyph .effort-glyph-slash { stroke: CanvasText; }
+
+  .composer-context-popover,
+  .composer-context-popover[data-mode='pinned'],
+  .modal.choice-popover.mode-popover,
+  .slash-command-menu {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .slash-command-hint {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .composer-context-ring-btn .context-ring-track { stroke: GrayText; }
+  .composer-context-ring-btn .context-ring-fill { stroke: Highlight; }
+  .composer-context-svg-fill { fill: Highlight; }
+
+  .modal.choice-popover.mode-popover .mode-popover-option.selected,
+  .composer-timing-track > label.selected,
+  .composer-wakeup-option.is-active,
+  .composer-queue-toggle[aria-pressed='true'],
+  .slash-command-option.active {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .composer-wakeup-switch {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+}

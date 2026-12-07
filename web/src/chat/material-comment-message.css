@@ -1,0 +1,11 @@
+.material-comment-message { display: grid; gap: var(--space-3); min-width: 0; }
+.material-comment-message-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+.material-comment-message-heading > strong { font-size: var(--text-ui); font-weight: var(--weight-medium); }
+.material-comment-message-heading > span, .material-comment-message-source { color: var(--color-ink-muted); font-size: var(--text-ui); }
+.material-comment-message .material-comment-message-source, .material-comment-message .material-comment-message-text { margin: 0; }
+.material-comment-message-source { overflow-wrap: anywhere; }
+.material-comment-message-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.material-comment-message-excerpt > summary { width: fit-content; color: var(--color-ink-muted); cursor: pointer; font-size: var(--text-ui); }
+.material-comment-message-excerpt > summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.material-comment-message-excerpt > blockquote { max-height: 18rem; overflow: auto; margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); border-inline-start: 2px solid var(--color-line); background: var(--color-surface-sunken); white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-ui); line-height: var(--lh-prose); }
+.material-comment-message > .button { justify-self: start; }

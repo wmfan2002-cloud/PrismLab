@@ -1,0 +1,16 @@
+{
+ "pack": "rovai",
+ "category": "软件开发",
+ "license": "MIT",
+ "copyright": "Copyright (c) 2026 rovai-ai contributors",
+ "source": "https://github.com/murray17/rovai-ai",
+ "commit": "913b46095cd2",
+ "note": "从来源仓库中挑选的部分技能，只收录文本文件；图片等二进制文件、超过 200 KiB 的文件、上游项目的整份文档转储与自测脚本未收录。各技能的原作者见其 SKILL.md 的 author 字段，自带的 LICENSE 与 NOTICE 一并保留。",
+ "skills": [
+  {
+   "folder": "analyze-agent-codebase",
+   "files": 4,
+   "left_out": 0
+  }
+ ]
+}

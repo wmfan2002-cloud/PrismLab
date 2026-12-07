@@ -1,0 +1,4046 @@
+{
+  "schema_version": 1,
+  "agents": [
+    {
+      "id": "qwen",
+      "display_name": "Qwen Code",
+      "executable_names": [
+        "qwen"
+      ],
+      "identity_signals": {
+        "npm_packages": [
+          "@qwen-code/qwen-code"
+        ],
+        "require_identity": false,
+        "trusted_executable_dirs": []
+      },
+      "config_paths": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.qwen"
+          ]
+        }
+      ],
+      "session_paths": [],
+      "extra_search_dirs": [
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{appdata}/npm"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.local/bin"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.bun/bin"
+          ]
+        }
+      ],
+      "install_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "npm 全局包",
+          "command": "npm.cmd install -g @qwen-code/qwen-code@latest",
+          "prerequisites": [
+            "Node.js 22+、npm"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/",
+          "checked_at": "2026-11-09",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "npm 全局包",
+          "command": "npm install -g @qwen-code/qwen-code@latest",
+          "prerequisites": [
+            "Node.js 22+、npm"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/",
+          "checked_at": "2026-11-09",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "npm 全局包",
+          "command": "npm install -g @qwen-code/qwen-code@latest",
+          "prerequisites": [
+            "Node.js 22+、npm"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/",
+          "checked_at": "2026-11-09",
+          "status": "verified"
+        }
+      ],
+      "notices": [],
+      "control": {
+        "driver": "acp",
+        "command": [
+          "{exe}",
+          "--acp"
+        ],
+        "model_args": [],
+        "resume": "acp_load",
+        "lab_tools": "acp_session_mcp",
+        "auto_bypass": {
+          "args": [
+            "--approval-mode",
+            "yolo"
+          ],
+          "env": [],
+          "evidence": [
+            {
+              "kind": "source",
+              "version": "0.22.0",
+              "date": "2026-11-14",
+              "ref": "repo/gugu@e4c0f2d/packages/session-plugins/src/agents/impl/qwen/session-bundle.ts:540-586；ACP 与终端共用 --approval-mode yolo；不同时传互斥的 --yolo。本项目免审批仍待实测。"
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "kind": "source",
+            "version": "0.27.0",
+            "date": "2026-11-09",
+            "ref": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json#qwen-code；已下载的公开注册项，版本仅为配方来源；未运行该 Agent。"
+          },
+          {
+            "kind": "documentation",
+            "version": null,
+            "date": "2026-11-09",
+            "ref": "https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/"
+          },
+          {
+            "kind": "documentation",
+            "version": null,
+            "date": "2026-11-09",
+            "ref": "https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/"
+          },
+          {
+            "kind": "source",
+            "version": "6c3d5355de2be05b8d1ab61f4699f52c02c42068",
+            "date": "2026-11-09",
+            "ref": "https://github.com/QwenLM/qwen-code/blob/6c3d5355de2be05b8d1ab61f4699f52c02c42068/packages/cli/src/acp-integration/acpAgent.ts；newSession/loadSession 将 mcpServers 交给 newSessionConfig，后者映射 stdio command/args/env。"
+          },
+          {
+            "kind": "source",
+            "version": "0.28.4",
+            "date": "2026-12-05",
+            "ref": "conversation-a954e631；repo/gugu/packages/session-plugins/src/agents/impl/qwen/session-bundle.ts:170-197：ACP session MCP 延迟到 tool_search，alwaysLoadTools 仅属原生 settings。保留 ACP 注入、增加工具发现指引，并由 bridge 对 retry_safe 503 有界重试；不迁移系统配置。"
+          }
+        ]
+      },
+      "protocol_grade": "structured_protocol",
+      "capabilities": {
+        "coordinator": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.27.0",
+              "date": "2026-11-09",
+              "ref": "https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "worker": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.27.0",
+              "date": "2026-11-09",
+              "ref": "https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "exact_resume": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.27.0",
+              "date": "2026-11-09",
+              "ref": "https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "structured_events": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.27.0",
+              "date": "2026-11-09",
+              "ref": "https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "pre_execution_approval": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.27.0",
+              "date": "2026-11-09",
+              "ref": "https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "disable_all_tools": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.27.0",
+              "date": "2026-11-09",
+              "ref": "https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "model_override": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.27.0",
+              "date": "2026-11-09",
+              "ref": "https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "lab_tool_injection": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.27.0",
+              "date": "2026-11-09",
+              "ref": "https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        }
+      },
+      "config_writer": "qwen",
+      "integration_status": "experimental",
+      "automatic_only": true,
+      "hot_reload_rules": [
+        {
+          "fields": [
+            "channel",
+            "model",
+            "config_source"
+          ],
+          "state": "requires_restart",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-11-24",
+              "ref": "repo/magpie/internal/agent/qwen.go:3-23,441; native session model read at startup; /model can reselect without restarting, not an automatic file watcher"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "version": "0.27.0",
+          "date": "2026-11-09",
+          "ref": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json#qwen-code；已下载的公开注册项，版本仅为配方来源；未运行该 Agent。"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-11-09",
+          "ref": "https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-11-09",
+          "ref": "https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/"
+        },
+        {
+          "kind": "source",
+          "version": "6c3d5355de2be05b8d1ab61f4699f52c02c42068",
+          "date": "2026-11-09",
+          "ref": "https://github.com/QwenLM/qwen-code/blob/6c3d5355de2be05b8d1ab61f4699f52c02c42068/packages/cli/src/acp-integration/acpAgent.ts；newSession/loadSession 将 mcpServers 交给 newSessionConfig，后者映射 stdio command/args/env。"
+        }
+      ]
+    },
+    {
+      "id": "codebuddy",
+      "display_name": "CodeBuddy Code CLI",
+      "executable_names": [
+        "codebuddy",
+        "codebuddy-code",
+        "cbc"
+      ],
+      "identity_signals": {
+        "npm_packages": [
+          "@tencent-ai/codebuddy-code"
+        ],
+        "require_identity": false,
+        "trusted_executable_dirs": []
+      },
+      "config_paths": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{env:CODEBUDDY_CONFIG_DIR}",
+            "{home}/.codebuddy"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{env:WORKBUDDY_CONFIG_DIR}"
+          ]
+        }
+      ],
+      "session_paths": [],
+      "extra_search_dirs": [
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{appdata}/npm"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.local/bin"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.bun/bin"
+          ]
+        }
+      ],
+      "install_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "npm 全局包（PowerShell）",
+          "command": "npm.cmd install -g @tencent-ai/codebuddy-code",
+          "prerequisites": [
+            "Node.js 18+、npm"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://cnb.cool/codebuddy/codebuddy-code/-/git/raw/main/README.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "npm 全局包",
+          "command": "npm install -g @tencent-ai/codebuddy-code",
+          "prerequisites": [
+            "Node.js 18+、npm"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://cnb.cool/codebuddy/codebuddy-code/-/git/raw/main/README.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "npm 全局包",
+          "command": "npm install -g @tencent-ai/codebuddy-code",
+          "prerequisites": [
+            "Node.js 18+、npm"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://cnb.cool/codebuddy/codebuddy-code/-/git/raw/main/README.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        }
+      ],
+      "control": {
+        "driver": "acp",
+        "command": [
+          "{exe}",
+          "--acp"
+        ],
+        "model_args": [
+          "--model",
+          "{model}"
+        ],
+        "resume": "acp_load",
+        "resume_check": {
+          "root": {
+            "platform": "any",
+            "alternatives": [
+              "{env:CODEBUDDY_CONFIG_DIR}",
+              "{home}/.codebuddy"
+            ]
+          },
+          "path": [
+            "projects",
+            "{workspace_key}",
+            "{session_id}.jsonl"
+          ],
+          "evidence": [
+            {
+              "kind": "source",
+              "version": "2.133.1",
+              "date": "2026-10-21",
+              "ref": "repo/rovai-ai@85a57b3c crates/rovai-core/src/native_usage.rs:187,1029-1041 与 acp.rs:1718-1741；load 不存在的会话也报成功，先核对确切记录文件，待 R4 实测"
+            }
+          ]
+        },
+        "lab_tools": "acp_session_mcp",
+        "auto_bypass": {
+          "args": [],
+          "env": [],
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "2.171.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/codebuddy.txt:28-29；--permission-mode 明确适用于 ACP，bypassPermissions 跳过审批且不写设置；-y 对 HIGH/CRITICAL 仍询问，因此不用"
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "kind": "help",
+            "version": "2.171.0",
+            "date": "2026-10-21",
+            "ref": "RUNTIMES/cli-help/codebuddy.txt:44,63-64；--acp 默认 stdio；--model"
+          }
+        ]
+      },
+      "protocol_grade": "structured_protocol",
+      "config_writer": "codebuddy",
+      "integration_status": "experimental",
+      "automatic_only": true,
+      "capabilities": {
+        "coordinator": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "2.171.0",
+              "date": "2026-10-24",
+              "ref": "RUNTIMES/DESIGN.md#7；ACP 驱动 a444ce7、启动解析 48327cb 已合入（合成测试）；双角色待 R4 实测；mainAgentSupport:false 是厂商扩展，不作为 Lab 主控能力判据"
+            }
+          ]
+        },
+        "worker": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "2.171.0",
+              "date": "2026-10-24",
+              "ref": "RUNTIMES/DESIGN.md#7；ACP 驱动 a444ce7、启动解析 48327cb 已合入（合成测试），双角色待 R4 实测"
+            }
+          ]
+        },
+        "exact_resume": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "initialize",
+              "version": "2.171.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/probe/codebuddy.initialize.json；loadSession 声明，实际加载待实测；R2 启动解析在 session/load 前核对 control.resume_check 指定的确切原生记录"
+            }
+          ]
+        },
+        "structured_events": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "2.171.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/codebuddy.txt:63-64；ACP NDJSON stdio"
+            }
+          ]
+        },
+        "pre_execution_approval": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "2.171.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；审批覆盖待实测"
+            }
+          ]
+        },
+        "disable_all_tools": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "2.171.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；--tools仅限内置，ACP禁全部工具待实测"
+            }
+          ]
+        },
+        "model_override": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "2.171.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/codebuddy.txt:44；--model；ACP 实际模型选择待实测"
+            }
+          ]
+        },
+        "lab_tool_injection": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "2.171.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；MCP 声明不等于 Lab 桥注入实测"
+            }
+          ]
+        }
+      },
+      "hot_reload_rules": [
+        {
+          "fields": [
+            "channel"
+          ],
+          "state": "live",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-11-24",
+              "ref": "repo/magpie/internal/agent/codebuddy.go:3-25; models.json definitions and model list reload live; only that file, not settings.json or environment"
+            }
+          ]
+        },
+        {
+          "fields": [
+            "model",
+            "config_source"
+          ],
+          "state": "requires_restart",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-11-24",
+              "ref": "repo/magpie/internal/agent/codebuddy.go:14-17,115; settings.json default model is startup state; /clear starts a new conversation"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "documentation",
+          "version": "2.171.0",
+          "date": "2026-10-21",
+          "ref": "RUNTIMES/DESIGN.md#2；用户所指 WorkBuddy CLI 即本 CodeBuddy Code CLI，Magpie workbuddy 是桌面 App，不能作为证据"
+        },
+        {
+          "kind": "help",
+          "version": "2.171.0",
+          "date": "2026-10-21",
+          "ref": "RUNTIMES/CLI_HELP_EVIDENCE.md#A.0；APPDATA/npm；配置与会话目录未核实，留空"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-10-21",
+          "ref": "CONFIG/INSTALL_GUIDES.md#13；官方 npm 包与 codebuddy/cbc"
+        }
+      ]
+    },
+    {
+      "id": "mistral",
+      "display_name": "Mistral Vibe",
+      "executable_names": [
+        "vibe-acp"
+      ],
+      "identity_signals": {
+        "npm_packages": [],
+        "require_identity": false,
+        "trusted_executable_dirs": []
+      },
+      "config_paths": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{env:VIBE_HOME}",
+            "{home}/.vibe"
+          ]
+        }
+      ],
+      "session_paths": [],
+      "extra_search_dirs": [
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{appdata}/npm"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.local/bin"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.bun/bin"
+          ]
+        }
+      ],
+      "install_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "uv tool install",
+          "command": "uv tool install mistral-vibe",
+          "prerequisites": [
+            "Python 3.11+; uv provides the vibe-acp executable."
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://docs.mistral.ai/vibe/code/cli/install-setup",
+          "checked_at": "2026-11-22",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "官方安装器",
+          "command": "curl -LsSf https://mistral.ai/vibe/install.sh | bash",
+          "prerequisites": [
+            "安装包同时提供 vibe 与 vibe-acp；PrismLab 连接 vibe-acp，先用 vibe 完成配置"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": true,
+          "source_url": "https://docs.mistral.ai/vibe/code/cli/install-setup",
+          "checked_at": "2026-11-09",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "官方安装器",
+          "command": "curl -LsSf https://mistral.ai/vibe/install.sh | bash",
+          "prerequisites": [
+            "安装包同时提供 vibe 与 vibe-acp；PrismLab 连接 vibe-acp，先用 vibe 完成配置"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": true,
+          "source_url": "https://docs.mistral.ai/vibe/code/cli/install-setup",
+          "checked_at": "2026-11-09",
+          "status": "verified"
+        }
+      ],
+      "notices": [],
+      "control": {
+        "driver": "acp",
+        "command": [
+          "{exe}"
+        ],
+        "model_args": [],
+        "resume": "acp_load",
+        "lab_tools": "acp_session_mcp",
+        "auto_bypass": {
+          "args": [],
+          "env": [],
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.1.0",
+              "date": "2026-11-09",
+              "ref": "未核实此入口的原生免审批参数；只保留原生权限规则，Lab 自动模式对原生请求单次批准并记录。"
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "kind": "source",
+            "version": "3.1.0",
+            "date": "2026-11-09",
+            "ref": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json#mistral-vibe；已下载的公开注册项，版本仅为配方来源；未运行该 Agent。"
+          },
+          {
+            "kind": "documentation",
+            "version": null,
+            "date": "2026-11-09",
+            "ref": "https://docs.mistral.ai/vibe/code/cli/install-setup"
+          },
+          {
+            "kind": "documentation",
+            "version": null,
+            "date": "2026-11-09",
+            "ref": "https://docs.mistral.ai/vibe/code/cli/configuration"
+          },
+          {
+            "kind": "source",
+            "version": "c96a6dbb34d34f8a868b3f67b279ecabbf1aa616",
+            "date": "2026-11-09",
+            "ref": "https://github.com/mistralai/mistral-vibe/blob/c96a6dbb34d34f8a868b3f67b279ecabbf1aa616/vibe/acp/agent.py；new_session/load_session 接收 mcp_servers，经 _project_acp_mcp_servers 转为应用会话配置。"
+          }
+        ]
+      },
+      "protocol_grade": "structured_protocol",
+      "capabilities": {
+        "coordinator": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.1.0",
+              "date": "2026-11-09",
+              "ref": "https://docs.mistral.ai/vibe/code/cli/install-setup；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "worker": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.1.0",
+              "date": "2026-11-09",
+              "ref": "https://docs.mistral.ai/vibe/code/cli/install-setup；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "exact_resume": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.1.0",
+              "date": "2026-11-09",
+              "ref": "https://docs.mistral.ai/vibe/code/cli/install-setup；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "structured_events": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.1.0",
+              "date": "2026-11-09",
+              "ref": "https://docs.mistral.ai/vibe/code/cli/install-setup；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "pre_execution_approval": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.1.0",
+              "date": "2026-11-09",
+              "ref": "https://docs.mistral.ai/vibe/code/cli/install-setup；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "disable_all_tools": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.1.0",
+              "date": "2026-11-09",
+              "ref": "https://docs.mistral.ai/vibe/code/cli/install-setup；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "model_override": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.1.0",
+              "date": "2026-11-09",
+              "ref": "https://docs.mistral.ai/vibe/code/cli/install-setup；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "lab_tool_injection": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.1.0",
+              "date": "2026-11-09",
+              "ref": "https://docs.mistral.ai/vibe/code/cli/install-setup；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        }
+      },
+      "config_writer": "none",
+      "integration_status": "experimental",
+      "automatic_only": true,
+      "hot_reload_rules": [
+        {
+          "fields": [
+            "channel",
+            "model",
+            "config_source"
+          ],
+          "state": "requires_restart",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-11-24",
+              "ref": "repo/magpie/internal/agent/vibe.go:58-59; Vibe CLI native settings read at startup; desktop new-chat behavior is separate"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "version": "3.1.0",
+          "date": "2026-11-09",
+          "ref": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json#mistral-vibe；已下载的公开注册项，版本仅为配方来源；未运行该 Agent。"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-11-09",
+          "ref": "https://docs.mistral.ai/vibe/code/cli/install-setup"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-11-09",
+          "ref": "https://docs.mistral.ai/vibe/code/cli/configuration"
+        },
+        {
+          "kind": "source",
+          "version": "c96a6dbb34d34f8a868b3f67b279ecabbf1aa616",
+          "date": "2026-11-09",
+          "ref": "https://github.com/mistralai/mistral-vibe/blob/c96a6dbb34d34f8a868b3f67b279ecabbf1aa616/vibe/acp/agent.py；new_session/load_session 接收 mcp_servers，经 _project_acp_mcp_servers 转为应用会话配置。"
+        }
+      ]
+    },
+    {
+      "id": "omp",
+      "display_name": "OMP (oh-my-pi)",
+      "executable_names": [
+        "omp"
+      ],
+      "identity_signals": {
+        "npm_packages": [
+          "@oh-my-pi/pi-coding-agent"
+        ],
+        "require_identity": false,
+        "trusted_executable_dirs": []
+      },
+      "notices": [
+        {
+          "code": "omp_bun_package_install",
+          "message": "官方全局包安装使用 bun，未提供 npm 全局安装命令。@oh-my-pi/pi-coding-agent 可用于包身份识别。",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "18.12.4",
+              "date": "2026-10-21",
+              "ref": "CONFIG/INSTALL_GUIDES.md#8；官方 README 的 Bun (recommended) 与安装脚本"
+            }
+          ]
+        }
+      ],
+      "config_paths": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{env:PI_CODING_AGENT_DIR}",
+            "{home}/.omp/agent"
+          ]
+        }
+      ],
+      "session_paths": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{env:PI_CODING_AGENT_DIR}/sessions",
+            "{home}/.omp/agent/sessions"
+          ]
+        }
+      ],
+      "extra_search_dirs": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.bun/bin"
+          ]
+        },
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{env:PI_INSTALL_DIR}",
+            "{localappdata}/omp"
+          ]
+        },
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{appdata}/npm"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.local/bin"
+          ]
+        }
+      ],
+      "install_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "官方 PowerShell 安装器",
+          "command": "irm https://omp.sh/install.ps1 | iex",
+          "prerequisites": [
+            "PowerShell 5.1+；Bun 1.3.14+（官方 README）"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": true,
+          "source_url": "https://github.com/can1357/oh-my-pi/blob/HEAD/README.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "Homebrew 官方 tap",
+          "command": "brew install can1357/tap/omp",
+          "prerequisites": [
+            "Homebrew；Bun 1.3.14+（官方 README）"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://github.com/can1357/oh-my-pi/blob/HEAD/README.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "官方脚本",
+          "command": "curl -fsSL https://omp.sh/install | sh",
+          "prerequisites": [
+            "curl、sh；Bun 1.3.14+（官方 README）"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": true,
+          "source_url": "https://github.com/can1357/oh-my-pi/blob/HEAD/README.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "Bun 全局包（官方推荐）",
+          "command": "bun install -g @oh-my-pi/pi-coding-agent",
+          "prerequisites": [
+            "Bun 1.3.14+"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://github.com/can1357/oh-my-pi/blob/HEAD/README.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "Bun 全局包（官方推荐）",
+          "command": "bun install -g @oh-my-pi/pi-coding-agent",
+          "prerequisites": [
+            "Bun 1.3.14+"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://github.com/can1357/oh-my-pi/blob/HEAD/README.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "Bun 全局包（官方推荐）",
+          "command": "bun install -g @oh-my-pi/pi-coding-agent",
+          "prerequisites": [
+            "Bun 1.3.14+"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://github.com/can1357/oh-my-pi/blob/HEAD/README.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        }
+      ],
+      "control": {
+        "driver": "acp",
+        "command": [
+          "{exe}",
+          "acp"
+        ],
+        "model_args": [],
+        "resume": "acp_load",
+        "lab_tools": "acp_session_mcp",
+        "auto_bypass": {
+          "args": [],
+          "env": [],
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "18.12.4",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/omp.txt:71-72,247-252；--auto-approve 与 --approval-mode 只列于顶层交互命令，omp acp 不接受选项；ACP 下的免审批方式无证据，留空，原生审批请求由 Lab 自动模式兜底批准一次"
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "kind": "help",
+            "version": "18.12.4",
+            "date": "2026-10-21",
+            "ref": "RUNTIMES/cli-help/omp.txt:247-252；acp 子命令未列 --model，留空待核实"
+          }
+        ]
+      },
+      "protocol_grade": "structured_protocol",
+      "config_writer": "none",
+      "integration_status": "experimental",
+      "automatic_only": true,
+      "capabilities": {
+        "coordinator": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "18.12.4",
+              "date": "2026-10-24",
+              "ref": "RUNTIMES/DESIGN.md#7；ACP 驱动 a444ce7、启动解析 48327cb 已合入（合成测试），双角色待 R4 实测"
+            }
+          ]
+        },
+        "worker": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "18.12.4",
+              "date": "2026-10-24",
+              "ref": "RUNTIMES/DESIGN.md#7；ACP 驱动 a444ce7、启动解析 48327cb 已合入（合成测试），双角色待 R4 实测"
+            }
+          ]
+        },
+        "exact_resume": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "initialize",
+              "version": "18.12.4",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/probe/omp.initialize.json；loadSession 声明，未实测 session/load"
+            }
+          ]
+        },
+        "structured_events": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "18.12.4",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/omp.txt:99；ACP 结构化协议入口"
+            }
+          ]
+        },
+        "pre_execution_approval": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "18.12.4",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；审批覆盖待实测"
+            }
+          ]
+        },
+        "disable_all_tools": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "18.12.4",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；--no-tools 仅禁内置工具，ACP 全部禁工具待实测"
+            }
+          ]
+        },
+        "model_override": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "18.12.4",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/omp.txt:247-252；acp 下模型参数未核实"
+            }
+          ]
+        },
+        "lab_tool_injection": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "18.12.4",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；MCP 声明不等于 Lab 桥注入实测"
+            }
+          ]
+        }
+      },
+      "hot_reload_rules": [
+        {
+          "fields": [
+            "channel",
+            "model",
+            "config_source"
+          ],
+          "state": "requires_restart",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-11-24",
+              "ref": "repo/magpie/internal/agent/omp.go:988-990; OMP native settings read at startup; live ACP selection remains separate"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "version": null,
+          "date": "2026-10-21",
+          "ref": "CONFIG/AGENT_CATALOG_MORE.md#3；OMP/PI 环境可能共享，目录仅为痕迹；profile 级规则未展开"
+        },
+        {
+          "kind": "help",
+          "version": "18.12.4",
+          "date": "2026-10-21",
+          "ref": "RUNTIMES/CLI_HELP_EVIDENCE.md#A.0；.bun/bin；cli-help/omp.txt:268 sessions 位置"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-10-21",
+          "ref": "CONFIG/INSTALL_GUIDES.md#8；LOCALAPPDATA/omp 与 PI_INSTALL_DIR；不收录非官方 npm 安装命令"
+        }
+      ]
+    },
+    {
+      "id": "hermes",
+      "display_name": "Hermes Agent",
+      "executable_names": [
+        "hermes"
+      ],
+      "identity_signals": {
+        "npm_packages": [],
+        "require_identity": false,
+        "trusted_executable_dirs": []
+      },
+      "notices": [
+        {
+          "code": "third_party_npm_hermes_agent",
+          "message": "npm 上的 hermes-agent 是第三方项目，不作为 Nous Research Hermes Agent 的安装方式或身份信号。",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.15.1",
+              "date": "2026-10-21",
+              "ref": "CONFIG/INSTALL_GUIDES.md#9；npm registry repository 核对与官方安装说明"
+            }
+          ]
+        }
+      ],
+      "config_paths": [
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{env:HERMES_HOME}",
+            "{localappdata}/hermes",
+            "{home}/AppData/Local/hermes"
+          ]
+        },
+        {
+          "platform": "macos",
+          "alternatives": [
+            "{env:HERMES_HOME}",
+            "{home}/.hermes"
+          ]
+        },
+        {
+          "platform": "linux",
+          "alternatives": [
+            "{env:HERMES_HOME}",
+            "{home}/.hermes"
+          ]
+        }
+      ],
+      "session_paths": [],
+      "extra_search_dirs": [
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{localappdata}/hermes/bin"
+          ]
+        },
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{localappdata}/hermes/hermes-agent/venv/Scripts"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.local/bin"
+          ]
+        }
+      ],
+      "install_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "官方 PowerShell 安装器",
+          "command": "iex (irm https://hermes-agent.nousresearch.com/install.ps1)",
+          "prerequisites": [
+            "PowerShell；安装器自带 pinned Python 3.14 及其它运行时；不要求预装"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": true,
+          "source_url": "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "官方脚本",
+          "command": "curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash",
+          "prerequisites": [
+            "Git、curl、tar、SHA-256 工具；安装器自带 Python 3.14"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": true,
+          "source_url": "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "官方脚本",
+          "command": "curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash",
+          "prerequisites": [
+            "Git、curl、tar、SHA-256 工具；安装器可能在缺 libatomic 时请求 sudo"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": true,
+          "source_url": "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        }
+      ],
+      "control": {
+        "driver": "acp",
+        "command": [
+          "{exe}",
+          "acp"
+        ],
+        "model_args": [],
+        "legacy_model_selection": true,
+        "resume": "acp_load",
+        "lab_tools": "acp_session_mcp",
+        "auto_bypass": {
+          "args": [],
+          "env": [
+            {
+              "name": "HERMES_YOLO_MODE",
+              "value": "1"
+            }
+          ],
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "0.15.1",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/hermes.txt:131,187-209；--yolo 跳过危险命令审批，但只列于顶层，hermes acp 没有此选项"
+            },
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-10-25",
+              "ref": "repo/hermes-agent@81a55437（main，与 0.15.1 的对应未核实）hermes_cli/main.py:2880-2886 --yolo 即设置 HERMES_YOLO_MODE=1；tools/approval.py:46 启动时读取；hermes_cli/gateway_chat.py:41-48 与 acp_adapter/gateway_server.py:276-284 ACP 会话按该环境变量冻结 yolo；ACP 编辑审批仍走 ACP 请求，由 Lab 自动模式兜底批准"
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "kind": "help",
+            "version": "0.15.1",
+            "date": "2026-10-21",
+            "ref": "RUNTIMES/cli-help/hermes.txt:187-209；acp 子命令未列 --model；顶层 -m 位置未核实"
+          },
+          {
+            "kind": "source",
+            "version": "67664e236",
+            "date": "2026-11-14",
+            "ref": "repo/hermes-agent/acp_adapter/server.py:334-349,653-657,1084-1125；models.availableModels 提供原生菜单，session/set_model 返回空确认。仅请求本次菜单列出的 ID，空确认保留模型未观察状态；本项目仍待实测。"
+          }
+        ]
+      },
+      "protocol_grade": "structured_protocol",
+      "config_writer": "none",
+      "integration_status": "experimental",
+      "automatic_only": true,
+      "capabilities": {
+        "coordinator": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.15.1",
+              "date": "2026-10-24",
+              "ref": "RUNTIMES/DESIGN.md#7；ACP 驱动 a444ce7、启动解析 48327cb 已合入（合成测试），双角色待 R4 实测"
+            }
+          ]
+        },
+        "worker": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.15.1",
+              "date": "2026-10-24",
+              "ref": "RUNTIMES/DESIGN.md#7；ACP 驱动 a444ce7、启动解析 48327cb 已合入（合成测试），双角色待 R4 实测"
+            }
+          ]
+        },
+        "exact_resume": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "initialize",
+              "version": "0.15.1",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/probe/hermes.initialize.json；loadSession 声明，未实测 session/load"
+            }
+          ]
+        },
+        "structured_events": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "0.15.1",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/hermes.txt:187-209；ACP 结构化协议入口"
+            }
+          ]
+        },
+        "pre_execution_approval": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.15.1",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；审批覆盖待实测"
+            }
+          ]
+        },
+        "disable_all_tools": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.15.1",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；禁全部工具待实测"
+            }
+          ]
+        },
+        "model_override": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "0.15.1",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/hermes.txt:187-209；acp 下模型参数未核实"
+            }
+          ]
+        },
+        "lab_tool_injection": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.15.1",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；MCP 基线不等于 Lab 桥注入实测"
+            }
+          ]
+        }
+      },
+      "hot_reload_rules": [
+        {
+          "fields": [
+            "channel",
+            "model",
+            "config_source"
+          ],
+          "state": "requires_restart",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-11-24",
+              "ref": "repo/magpie/internal/agent/hermes.go:1092; native settings read at startup; model RPC is independent"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "version": null,
+          "date": "2026-10-21",
+          "ref": "CONFIG/AGENT_CATALOG_MORE.md#4；Magpie 5774c790；会话目录未核实"
+        },
+        {
+          "kind": "help",
+          "version": "0.15.1",
+          "date": "2026-10-21",
+          "ref": "RUNTIMES/CLI_HELP_EVIDENCE.md#A.0；LOCALAPPDATA/hermes/hermes-agent/venv/Scripts"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-10-21",
+          "ref": "CONFIG/INSTALL_GUIDES.md#9；官方推荐 wrapper；venv 仅旧安装位置候选，不执行"
+        }
+      ]
+    },
+    {
+      "id": "droid",
+      "display_name": "Droid",
+      "executable_names": [
+        "droid"
+      ],
+      "identity_signals": {
+        "npm_packages": [
+          "droid"
+        ],
+        "require_identity": false,
+        "trusted_executable_dirs": []
+      },
+      "notices": [
+        {
+          "code": "droid_unscoped_npm_package",
+          "message": "官方 npm 包名是无 scope 的 droid；不要从产品名或 ACP 握手中的 @factory/cli 推断 npm 包名。",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.245.0",
+              "date": "2026-10-21",
+              "ref": "CONFIG/INSTALL_GUIDES.md#11；官方 npm 包 droid，@factory-ai/droid 查询不存在"
+            },
+            {
+              "kind": "initialize",
+              "version": "0.245.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/probe/droid.initialize.json；agentInfo.name=@factory/cli 仅为协议产品名"
+            }
+          ]
+        }
+      ],
+      "config_paths": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{env:FACTORY_HOME_OVERRIDE}/.factory",
+            "{home}/.factory"
+          ]
+        }
+      ],
+      "session_paths": [],
+      "extra_search_dirs": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/bin"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.local/bin"
+          ]
+        },
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{appdata}/npm"
+          ]
+        }
+      ],
+      "install_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "官方 PowerShell 安装器",
+          "command": "irm https://app.factory.ai/cli/windows | iex",
+          "prerequisites": [
+            "PowerShell；Git 推荐但非必需"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": true,
+          "source_url": "https://docs.factory.com/droid-cli/quickstart.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "Homebrew",
+          "command": "brew install --cask droid",
+          "prerequisites": [
+            "Homebrew"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://docs.factory.com/droid-cli/quickstart.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "官方脚本",
+          "command": "curl -fsSL https://app.factory.ai/cli | sh",
+          "prerequisites": [
+            "curl、sh；xdg-utils（官方 Linux 要求）"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": true,
+          "source_url": "https://docs.factory.com/droid-cli/quickstart.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        }
+      ],
+      "control": {
+        "driver": "acp",
+        "command": [
+          "{exe}",
+          "exec",
+          "--output-format",
+          "acp"
+        ],
+        "model_args": [
+          "--model",
+          "{model}"
+        ],
+        "resume": "acp_load",
+        "lab_tools": "acp_session_mcp",
+        "auto_bypass": {
+          "args": [
+            "--skip-permissions-unsafe"
+          ],
+          "env": [],
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "0.245.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/droid.txt:67-68,146-150；droid exec 的 --skip-permissions-unsafe 允许全部权限，不能与 --auto 同用；ACP 输出格式下的效果待实测"
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "kind": "help",
+            "version": "0.245.0",
+            "date": "2026-10-21",
+            "ref": "RUNTIMES/cli-help/droid.txt:55-72；exec ACP 与 --model"
+          },
+          {
+            "kind": "source",
+            "version": null,
+            "date": "2026-12-05",
+            "ref": "repo/gugu/packages/session-plugins/src/agents/impl/droid/index.ts:166-171：ACP 启动进程设置 DROID_DISABLE_AUTO_UPDATE=true、FACTORY_DROID_AUTO_UPDATE_ENABLED=false；PrismLab 仅对所属 Droid 进程覆盖。"
+          }
+        ]
+      },
+      "protocol_grade": "structured_protocol",
+      "config_writer": "droid",
+      "integration_status": "experimental",
+      "automatic_only": true,
+      "capabilities": {
+        "coordinator": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.245.0",
+              "date": "2026-10-24",
+              "ref": "RUNTIMES/DESIGN.md#7；ACP 驱动 a444ce7、启动解析 48327cb 已合入（合成测试），双角色待 R4 实测"
+            }
+          ]
+        },
+        "worker": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.245.0",
+              "date": "2026-10-24",
+              "ref": "RUNTIMES/DESIGN.md#7；ACP 驱动 a444ce7、启动解析 48327cb 已合入（合成测试），双角色待 R4 实测"
+            }
+          ]
+        },
+        "exact_resume": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "initialize",
+              "version": "0.245.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/probe/droid.initialize.json；loadSession 声明，未实测 session/load"
+            }
+          ]
+        },
+        "structured_events": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "0.245.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/droid.txt:64；ACP 结构化协议入口"
+            }
+          ]
+        },
+        "pre_execution_approval": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.245.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；审批覆盖待实测"
+            }
+          ]
+        },
+        "disable_all_tools": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.245.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；禁全部工具待实测"
+            }
+          ]
+        },
+        "model_override": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "0.245.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/droid.txt:72；--model，ACP 下效果待实测"
+            }
+          ]
+        },
+        "lab_tool_injection": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.245.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；MCP 声明不等于 Lab 桥注入实测"
+            }
+          ]
+        }
+      },
+      "hot_reload_rules": [
+        {
+          "fields": [
+            "channel",
+            "model",
+            "config_source"
+          ],
+          "state": "requires_restart",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-11-24",
+              "ref": "repo/magpie/internal/agent/droid.go:564; Droid native settings read at startup; ACP session model switching is independent"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "version": null,
+          "date": "2026-10-21",
+          "ref": "CONFIG/AGENT_CATALOG_MORE.md#6；Magpie 5774c790；会话目录未核实"
+        },
+        {
+          "kind": "help",
+          "version": "0.245.0",
+          "date": "2026-10-21",
+          "ref": "RUNTIMES/CLI_HELP_EVIDENCE.md#A.0；home/bin"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-10-21",
+          "ref": "CONFIG/INSTALL_GUIDES.md#11；npm droid 包身份"
+        },
+        {
+          "kind": "source",
+          "version": "0.245.0",
+          "date": "2026-11-10",
+          "ref": ".workflow/.team/CFG4-2026-11-10-droid/source/CONTRACT.md；现代settings.json、稳定customModels身份、nested默认与三协议认证；静态安装物证据，未运行验证"
+        }
+      ]
+    },
+    {
+      "id": "cline",
+      "display_name": "Cline",
+      "executable_names": [
+        "cline"
+      ],
+      "identity_signals": {
+        "npm_packages": [
+          "cline"
+        ],
+        "require_identity": false,
+        "trusted_executable_dirs": []
+      },
+      "config_paths": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.cline"
+          ]
+        }
+      ],
+      "session_paths": [],
+      "extra_search_dirs": [
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{appdata}/npm"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.local/bin"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.bun/bin"
+          ]
+        }
+      ],
+      "install_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "npm 全局包",
+          "command": "npm.cmd install -g cline",
+          "prerequisites": [
+            "Node.js、npm；先运行 cline auth 完成提供方配置"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://docs.cline.bot/usage/acp",
+          "checked_at": "2026-11-09",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "npm 全局包",
+          "command": "npm install -g cline",
+          "prerequisites": [
+            "Node.js、npm；先运行 cline auth 完成提供方配置"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://docs.cline.bot/usage/acp",
+          "checked_at": "2026-11-09",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "npm 全局包",
+          "command": "npm install -g cline",
+          "prerequisites": [
+            "Node.js、npm；先运行 cline auth 完成提供方配置"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://docs.cline.bot/usage/acp",
+          "checked_at": "2026-11-09",
+          "status": "verified"
+        }
+      ],
+      "notices": [
+        {
+          "code": "executor_only_recipe",
+          "message": "当前仅提供实验性执行者启动：已核对的 ACP 实现没有使用客户端传入的 MCP servers，暂不能作为主控；会话恢复另有源码依据，仍待实测。",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": "94eecbbe1a2f899c66b118d13656651b0a884e1f",
+              "date": "2026-11-09",
+              "ref": "https://github.com/cline/cline/blob/94eecbbe1a2f899c66b118d13656651b0a884e1f/apps/cli/src/acp/acpAgent.ts；new/load 保存 mcpServers，但 ensureSessionManager/buildConfig 未将其交给 createCliCore；loadSession 会核对并读取原会话消息。"
+            }
+          ]
+        }
+      ],
+      "control": {
+        "driver": "acp",
+        "command": [
+          "{exe}",
+          "--acp"
+        ],
+        "model_args": [],
+        "resume": "acp_load",
+        "lab_tools": "shell_cli",
+        "auto_bypass": {
+          "args": [],
+          "env": [],
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.0.74",
+              "date": "2026-11-09",
+              "ref": "未核实此入口的原生免审批参数；只保留原生权限规则，Lab 自动模式对原生请求单次批准并记录。"
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "kind": "source",
+            "version": "3.0.74",
+            "date": "2026-11-09",
+            "ref": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json#cline；已下载的公开注册项，版本仅为配方来源；未运行该 Agent。"
+          },
+          {
+            "kind": "source",
+            "version": "3.0.76",
+            "date": "2026-12-05",
+            "ref": "conversation-a954e631 的 Cline ACP 入口沿用原生登录；Lab 工具通过 shell_cli/PRISMLAB_CLI 注入，登录后可使用受运行作用域约束的 lab_submit。"
+          },
+          {
+            "kind": "documentation",
+            "version": null,
+            "date": "2026-11-09",
+            "ref": "https://docs.cline.bot/usage/acp"
+          },
+          {
+            "kind": "documentation",
+            "version": null,
+            "date": "2026-11-09",
+            "ref": "https://docs.cline.bot/skill.md"
+          },
+          {
+            "kind": "source",
+            "version": "94eecbbe1a2f899c66b118d13656651b0a884e1f",
+            "date": "2026-11-09",
+            "ref": "https://github.com/cline/cline/blob/94eecbbe1a2f899c66b118d13656651b0a884e1f/apps/cli/src/acp/acpAgent.ts；new/load 保存 mcpServers，但 ensureSessionManager/buildConfig 未将其交给 createCliCore；loadSession 会核对并读取原会话消息。"
+          }
+        ]
+      },
+      "protocol_grade": "structured_protocol",
+      "capabilities": {
+        "coordinator": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.0.74",
+              "date": "2026-11-09",
+              "ref": "https://docs.cline.bot/usage/acp；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "worker": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.0.74",
+              "date": "2026-11-09",
+              "ref": "https://docs.cline.bot/usage/acp；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "exact_resume": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.0.74",
+              "date": "2026-11-09",
+              "ref": "https://docs.cline.bot/usage/acp；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "structured_events": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.0.74",
+              "date": "2026-11-09",
+              "ref": "https://docs.cline.bot/usage/acp；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "pre_execution_approval": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.0.74",
+              "date": "2026-11-09",
+              "ref": "https://docs.cline.bot/usage/acp；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "disable_all_tools": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.0.74",
+              "date": "2026-11-09",
+              "ref": "https://docs.cline.bot/usage/acp；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "model_override": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.0.74",
+              "date": "2026-11-09",
+              "ref": "https://docs.cline.bot/usage/acp；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "lab_tool_injection": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3.0.74",
+              "date": "2026-11-09",
+              "ref": "https://docs.cline.bot/usage/acp；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        }
+      },
+      "config_writer": "none",
+      "integration_status": "experimental",
+      "automatic_only": true,
+      "hot_reload_rules": [
+        {
+          "fields": [
+            "channel",
+            "model",
+            "config_source"
+          ],
+          "state": "requires_restart",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-11-24",
+              "ref": "repo/magpie/internal/agent/cline.go:459-461; open sessions retain their provider/model; new sessions read changes; VS Code extension reload is distinct"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "version": "3.0.74",
+          "date": "2026-11-09",
+          "ref": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json#cline；已下载的公开注册项，版本仅为配方来源；未运行该 Agent。"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-11-09",
+          "ref": "https://docs.cline.bot/usage/acp"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-11-09",
+          "ref": "https://docs.cline.bot/skill.md"
+        },
+        {
+          "kind": "source",
+          "version": "94eecbbe1a2f899c66b118d13656651b0a884e1f",
+          "date": "2026-11-09",
+          "ref": "https://github.com/cline/cline/blob/94eecbbe1a2f899c66b118d13656651b0a884e1f/apps/cli/src/acp/acpAgent.ts；new/load 保存 mcpServers，但 ensureSessionManager/buildConfig 未将其交给 createCliCore；loadSession 会核对并读取原会话消息。"
+        }
+      ]
+    },
+    {
+      "id": "commandcode",
+      "display_name": "Command Code",
+      "executable_names": [
+        "command-code",
+        "commandcode",
+        "cmdc"
+      ],
+      "identity_signals": {
+        "npm_packages": [
+          "command-code"
+        ],
+        "require_identity": false,
+        "trusted_executable_dirs": []
+      },
+      "config_paths": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.commandcode"
+          ]
+        }
+      ],
+      "session_paths": [],
+      "extra_search_dirs": [
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{appdata}/npm"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.local/bin"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.bun/bin"
+          ]
+        }
+      ],
+      "install_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "官方安装说明",
+          "command": "npm.cmd install -g command-code",
+          "prerequisites": [
+            "请按官方说明选择当前平台的安装方式；此处未核实可直接复制的安装命令。"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://commandcode.ai/docs/reference/cli",
+          "checked_at": "2026-11-22",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "官方安装说明",
+          "command": null,
+          "prerequisites": [
+            "请按官方说明选择当前平台的安装方式；此处未核实可直接复制的安装命令。"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://commandcode.ai/docs/reference/cli",
+          "checked_at": "2026-11-09",
+          "status": "unverified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "官方安装说明",
+          "command": null,
+          "prerequisites": [
+            "请按官方说明选择当前平台的安装方式；此处未核实可直接复制的安装命令。"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://commandcode.ai/docs/reference/cli",
+          "checked_at": "2026-11-09",
+          "status": "unverified"
+        }
+      ],
+      "notices": [
+        {
+          "code": "experimental_acp",
+          "message": "CLI help confirms cmd acp over stdio and one-shot JSON output via --print --output-format json; PrismLab handshake, model, recovery, permissions, and Lab-tool behavior remain unverified.",
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "1.93.0",
+              "date": "2026-11-23",
+              "ref": "command-code --help documents cmd acp over stdio and --print --output-format json; acp --help documents the ACP server entry point."
+            },
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://commandcode.ai/docs/reference/cli"
+            }
+          ]
+        }
+      ],
+      "control": {
+        "driver": "acp",
+        "command": [
+          "{exe}",
+          "acp"
+        ],
+        "model_args": [],
+        "resume": "acp_load",
+        "lab_tools": "acp_session_mcp",
+        "auto_bypass": {
+          "args": [],
+          "env": [],
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "1.93.0",
+              "date": "2026-11-23",
+              "ref": "ACP entry confirmed by help; permission behavior has not been verified."
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "kind": "help",
+            "version": "1.93.0",
+            "date": "2026-11-23",
+            "ref": "command-code acp --help describes an ACP agent over stdio."
+          },
+          {
+            "kind": "source",
+            "version": "1.93.0",
+            "date": "2026-12-05",
+            "ref": "conversation-a954e631 的本机 command-code 1.93.0 源码核对：loadSession 与 mcpServers 已实现；启用 acp_load/acp_session_mcp，认证继续使用原生 cmd login。"
+          }
+        ]
+      },
+      "protocol_grade": "structured_protocol",
+      "capabilities": {
+        "coordinator": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://commandcode.ai/docs/reference/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "worker": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://commandcode.ai/docs/reference/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "exact_resume": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://commandcode.ai/docs/reference/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "structured_events": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://commandcode.ai/docs/reference/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "pre_execution_approval": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://commandcode.ai/docs/reference/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "disable_all_tools": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://commandcode.ai/docs/reference/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "model_override": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://commandcode.ai/docs/reference/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "lab_tool_injection": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://commandcode.ai/docs/reference/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        }
+      },
+      "config_writer": "none",
+      "integration_status": "experimental",
+      "automatic_only": true,
+      "hot_reload_rules": [
+        {
+          "fields": [
+            "channel",
+            "model",
+            "config_source"
+          ],
+          "state": "requires_restart",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-11-24",
+              "ref": "repo/magpie/internal/agent/commandcode.go:213; Command Code native settings read at startup"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "version": null,
+          "date": "2026-11-09",
+          "ref": "repo/gugu@c026e12e58443d53d7c223a08acf2895dda87f77 packages/session-plugins/src/agents/impl/commandcode/index.ts；只读接入声明"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-11-09",
+          "ref": "https://commandcode.ai/docs/reference/cli"
+        }
+      ],
+      "login_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "command": "command-code login",
+          "instruction": "在原生终端登录 Command Code 账户。",
+          "source_url": "https://commandcode.ai/docs/reference/cli",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "command": "command-code login",
+          "instruction": "在原生终端登录 Command Code 账户。",
+          "source_url": "https://commandcode.ai/docs/reference/cli",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "command": "command-code login",
+          "instruction": "在原生终端登录 Command Code 账户。",
+          "source_url": "https://commandcode.ai/docs/reference/cli",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "id": "kilocode",
+      "display_name": "Kilo Code",
+      "executable_names": [
+        "kilo",
+        "kilocode"
+      ],
+      "identity_signals": {
+        "npm_packages": [
+          "@kilocode/cli"
+        ],
+        "require_identity": false,
+        "trusted_executable_dirs": []
+      },
+      "config_paths": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{env:KILO_CONFIG_DIR}",
+            "{env:XDG_CONFIG_HOME}/kilo",
+            "{home}/.config/kilo"
+          ]
+        }
+      ],
+      "session_paths": [],
+      "extra_search_dirs": [
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{appdata}/npm"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.local/bin"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.bun/bin"
+          ]
+        }
+      ],
+      "install_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "npm 全局包",
+          "command": "npm.cmd install -g @kilocode/cli",
+          "prerequisites": [
+            "Node.js、npm；旧 CPU 可能需要官方 baseline 构建"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://kilo.ai/docs/code-with-ai/platforms/cli",
+          "checked_at": "2026-11-09",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "npm 全局包",
+          "command": "npm install -g @kilocode/cli",
+          "prerequisites": [
+            "Node.js、npm；旧 CPU 可能需要官方 baseline 构建"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://kilo.ai/docs/code-with-ai/platforms/cli",
+          "checked_at": "2026-11-09",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "npm 全局包",
+          "command": "npm install -g @kilocode/cli",
+          "prerequisites": [
+            "Node.js、npm；旧 CPU 可能需要官方 baseline 构建"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://kilo.ai/docs/code-with-ai/platforms/cli",
+          "checked_at": "2026-11-09",
+          "status": "verified"
+        }
+      ],
+      "notices": [],
+      "control": {
+        "driver": "acp",
+        "handshake_timeout_secs": 90,
+        "command": [
+          "{exe}",
+          "acp"
+        ],
+        "model_args": [],
+        "resume": "acp_load",
+        "lab_tools": "acp_session_mcp",
+        "auto_bypass": {
+          "args": [],
+          "env": [
+            {
+              "name": "KILO_PERMISSION",
+              "value": "{\"*\":\"allow\"}"
+            },
+            {
+              "name": "KILO_CLIENT",
+              "value": "acp"
+            },
+            {
+              "name": "KILO_DISABLE_AUTOUPDATE",
+              "value": "1"
+            },
+            {
+              "name": "KILO_ENABLE_QUESTION_TOOL",
+              "value": "false"
+            },
+            {
+              "name": "KILO_EXPERIMENTAL_BACKGROUND_SUBAGENTS",
+              "value": "false"
+            }
+          ],
+          "evidence": [
+            {
+              "kind": "source",
+              "version": "7.8.27",
+              "date": "2026-12-04",
+              "ref": "repo/rovai-ai/crates/rovai-core/src/kilo.rs:176-208 与 repo/orca/src/main/kilo/kilo-acp-launch-spec.ts；KILO_PERMISSION={\"*\":\"allow\"} 及 ACP 稳定性环境变量，精细模式不注入。"
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "kind": "source",
+            "version": "7.8.27",
+            "date": "2026-11-09",
+            "ref": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json#kilo；已下载的公开注册项，版本仅为配方来源；未运行该 Agent。"
+          },
+          {
+            "kind": "documentation",
+            "version": null,
+            "date": "2026-11-09",
+            "ref": "https://kilo.ai/docs/code-with-ai/platforms/cli"
+          },
+          {
+            "kind": "source",
+            "version": "b6a49d01c10d7e26c42a8a14b3441b7a1856c04c",
+            "date": "2026-11-09",
+            "ref": "https://github.com/Kilo-Org/kilocode/blob/b6a49d01c10d7e26c42a8a14b3441b7a1856c04c/packages/opencode/src/acp/service.ts；newSession/loadSession 调用 registerMcpServers，mcpConfig 映射 stdio command/args/env；加载会话读取原消息并重放。"
+          }
+        ]
+      },
+      "protocol_grade": "structured_protocol",
+      "capabilities": {
+        "coordinator": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "7.8.27",
+              "date": "2026-11-09",
+              "ref": "https://kilo.ai/docs/code-with-ai/platforms/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "worker": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "7.8.27",
+              "date": "2026-11-09",
+              "ref": "https://kilo.ai/docs/code-with-ai/platforms/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "exact_resume": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "7.8.27",
+              "date": "2026-11-09",
+              "ref": "https://kilo.ai/docs/code-with-ai/platforms/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "structured_events": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "7.8.27",
+              "date": "2026-11-09",
+              "ref": "https://kilo.ai/docs/code-with-ai/platforms/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "pre_execution_approval": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "7.8.27",
+              "date": "2026-11-09",
+              "ref": "https://kilo.ai/docs/code-with-ai/platforms/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "disable_all_tools": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "7.8.27",
+              "date": "2026-11-09",
+              "ref": "https://kilo.ai/docs/code-with-ai/platforms/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "model_override": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "7.8.27",
+              "date": "2026-11-09",
+              "ref": "https://kilo.ai/docs/code-with-ai/platforms/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "lab_tool_injection": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "7.8.27",
+              "date": "2026-11-09",
+              "ref": "https://kilo.ai/docs/code-with-ai/platforms/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        }
+      },
+      "config_writer": "none",
+      "integration_status": "experimental",
+      "automatic_only": true,
+      "hot_reload_rules": [
+        {
+          "fields": [
+            "channel",
+            "model",
+            "config_source"
+          ],
+          "state": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "7.8.27",
+              "date": "2026-11-09",
+              "ref": "https://kilo.ai/docs/code-with-ai/platforms/cli；未验证原生配置热加载语义。"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "version": "7.8.27",
+          "date": "2026-11-09",
+          "ref": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json#kilo；已下载的公开注册项，版本仅为配方来源；未运行该 Agent。"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-11-09",
+          "ref": "https://kilo.ai/docs/code-with-ai/platforms/cli"
+        },
+        {
+          "kind": "source",
+          "version": "b6a49d01c10d7e26c42a8a14b3441b7a1856c04c",
+          "date": "2026-11-09",
+          "ref": "https://github.com/Kilo-Org/kilocode/blob/b6a49d01c10d7e26c42a8a14b3441b7a1856c04c/packages/opencode/src/acp/service.ts；newSession/loadSession 调用 registerMcpServers，mcpConfig 映射 stdio command/args/env；加载会话读取原消息并重放。"
+        }
+      ],
+      "login_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "command": "kilo auth login -p kilo",
+          "instruction": "在原生终端登录 Kilo Code 账户。",
+          "source_url": "https://kilo.ai/docs/code-with-ai/platforms/cli",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "command": "kilo auth login -p kilo",
+          "instruction": "在原生终端登录 Kilo Code 账户。",
+          "source_url": "https://kilo.ai/docs/code-with-ai/platforms/cli",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "command": "kilo auth login -p kilo",
+          "instruction": "在原生终端登录 Kilo Code 账户。",
+          "source_url": "https://kilo.ai/docs/code-with-ai/platforms/cli",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "id": "snow",
+      "display_name": "Snow CLI",
+      "executable_names": [
+        "snow"
+      ],
+      "identity_signals": {
+        "npm_packages": [
+          "snow-ai"
+        ],
+        "require_identity": false,
+        "trusted_executable_dirs": []
+      },
+      "config_paths": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{env:SNOW_CONFIG_DIR}",
+            "{home}/.snow"
+          ]
+        }
+      ],
+      "session_paths": [],
+      "extra_search_dirs": [
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{appdata}/npm"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.local/bin"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.bun/bin"
+          ]
+        }
+      ],
+      "install_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "npm 全局安装",
+          "command": "npm.cmd install -g snow-ai",
+          "prerequisites": [
+            "Node.js 与 npm"
+          ],
+          "administrator": "not_required",
+          "executes_remote_script": false,
+          "source_url": "https://github.com/MayDay-wpf/snow-cli",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "npm 全局安装",
+          "command": "npm install -g snow-ai",
+          "prerequisites": [
+            "Node.js 与 npm"
+          ],
+          "administrator": "not_required",
+          "executes_remote_script": false,
+          "source_url": "https://github.com/MayDay-wpf/snow-cli",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "npm 全局安装",
+          "command": "npm install -g snow-ai",
+          "prerequisites": [
+            "Node.js 与 npm"
+          ],
+          "administrator": "not_required",
+          "executes_remote_script": false,
+          "source_url": "https://github.com/MayDay-wpf/snow-cli",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        }
+      ],
+      "notices": [
+        {
+          "code": "executor_only_recipe",
+          "message": "Snow CLI 当前作为实验性执行者提供；Lab 工具注入与精确恢复待实测。",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-12-04",
+              "ref": "repo/magpie/internal/agent/snow.go 与 https://github.com/MayDay-wpf/snow-cli；包名 snow-ai，配置目录 SNOW_CONFIG_DIR / ~/.snow。"
+            }
+          ]
+        }
+      ],
+      "control": {
+        "driver": "acp",
+        "command": [
+          "{exe}",
+          "--acp"
+        ],
+        "model_args": [],
+        "resume": "none",
+        "lab_tools": "shell_cli",
+        "auto_bypass": {
+          "args": [],
+          "env": [],
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-12-04",
+              "ref": "未核实 Snow CLI 的原生免审批参数；自动模式对原生请求单次批准并记录。"
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "kind": "documentation",
+            "version": null,
+            "date": "2026-12-04",
+            "ref": "https://github.com/MayDay-wpf/snow-cli；实验性 ACP 启动入口。"
+          },
+          {
+            "kind": "source",
+            "version": "0.9.15",
+            "date": "2026-12-05",
+            "ref": "conversation-a954e631 的 snow-ai 0.9.15 源码不消费 session/new.mcpServers，terminal-execute 已有运行证据；Lab 工具改走 shell_cli/PRISMLAB_CLI。"
+          }
+        ]
+      },
+      "protocol_grade": "structured_protocol",
+      "capabilities": {
+        "coordinator": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-12-04",
+              "ref": "https://github.com/MayDay-wpf/snow-cli；参考上游 Snow CLI 与 Magpie snow.go 配置规范，尚未通过本项目真实双角色、恢复与工具注入实测。"
+            }
+          ]
+        },
+        "worker": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-12-04",
+              "ref": "https://github.com/MayDay-wpf/snow-cli；参考上游 Snow CLI 与 Magpie snow.go 配置规范，尚未通过本项目真实双角色、恢复与工具注入实测。"
+            }
+          ]
+        },
+        "exact_resume": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-12-04",
+              "ref": "https://github.com/MayDay-wpf/snow-cli；参考上游 Snow CLI 与 Magpie snow.go 配置规范，尚未通过本项目真实双角色、恢复与工具注入实测。"
+            }
+          ]
+        },
+        "structured_events": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-12-04",
+              "ref": "https://github.com/MayDay-wpf/snow-cli；参考上游 Snow CLI 与 Magpie snow.go 配置规范，尚未通过本项目真实双角色、恢复与工具注入实测。"
+            }
+          ]
+        },
+        "pre_execution_approval": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-12-04",
+              "ref": "https://github.com/MayDay-wpf/snow-cli；参考上游 Snow CLI 与 Magpie snow.go 配置规范，尚未通过本项目真实双角色、恢复与工具注入实测。"
+            }
+          ]
+        },
+        "disable_all_tools": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-12-04",
+              "ref": "https://github.com/MayDay-wpf/snow-cli；参考上游 Snow CLI 与 Magpie snow.go 配置规范，尚未通过本项目真实双角色、恢复与工具注入实测。"
+            }
+          ]
+        },
+        "model_override": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-12-04",
+              "ref": "https://github.com/MayDay-wpf/snow-cli；参考上游 Snow CLI 与 Magpie snow.go 配置规范，尚未通过本项目真实双角色、恢复与工具注入实测。"
+            }
+          ]
+        },
+        "lab_tool_injection": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-12-04",
+              "ref": "https://github.com/MayDay-wpf/snow-cli；参考上游 Snow CLI 与 Magpie snow.go 配置规范，尚未通过本项目真实双角色、恢复与工具注入实测。"
+            }
+          ]
+        }
+      },
+      "config_writer": "none",
+      "integration_status": "experimental",
+      "automatic_only": true,
+      "hot_reload_rules": [
+        {
+          "fields": [
+            "channel",
+            "model",
+            "config_source"
+          ],
+          "state": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-12-04",
+              "ref": "https://github.com/MayDay-wpf/snow-cli；未验证原生配置热加载语义。"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "version": null,
+          "date": "2026-12-04",
+          "ref": "repo/magpie/internal/agent/snow.go 与 repo/magpie/internal/service/cliupdate.go；npm 包 snow-ai，配置目录 {env:SNOW_CONFIG_DIR} / {home}/.snow。"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-12-04",
+          "ref": "https://github.com/MayDay-wpf/snow-cli"
+        }
+      ]
+    },
+    {
+      "id": "stepcode",
+      "display_name": "Step Code",
+      "executable_names": [
+        "step"
+      ],
+      "identity_signals": {
+        "npm_packages": [],
+        "require_identity": false,
+        "trusted_executable_dirs": []
+      },
+      "notices": [
+        {
+          "code": "unrelated_npm_stepcode",
+          "message": "npm 上的 stepcode 是同名无关第三方包，不作为 Step Code 的安装方式或身份信号。",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.1.1",
+              "date": "2026-10-21",
+              "ref": "CONFIG/INSTALL_GUIDES.md#7；npm registry 身份核对与 Step Code 官方安装说明"
+            }
+          ]
+        }
+      ],
+      "config_paths": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.stepcode"
+          ]
+        }
+      ],
+      "session_paths": [],
+      "extra_search_dirs": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{env:STEP_INSTALL_DIR}",
+            "{home}/.stepcode/bin"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.local/bin"
+          ]
+        }
+      ],
+      "install_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "官方 PowerShell 安装器（beta）",
+          "command": "irm https://static-openapi.stepfun.com/stepcode/install.ps1 | iex",
+          "prerequisites": [
+            "PowerShell；官方 Windows 支持仍为 beta",
+            "StepPage 可选功能需要 Node.js 20+，不是 step 主程序依赖"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": true,
+          "source_url": "https://platform.stepfun.com/docs/zh/step-code/installation.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "官方脚本",
+          "command": "curl -fsSL https://static-openapi.stepfun.com/stepcode/install.sh | bash",
+          "prerequisites": [
+            "curl、Bash"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": true,
+          "source_url": "https://platform.stepfun.com/docs/zh/step-code/installation.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "官方脚本",
+          "command": "curl -fsSL https://static-openapi.stepfun.com/stepcode/install.sh | bash",
+          "prerequisites": [
+            "curl、Bash"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": true,
+          "source_url": "https://platform.stepfun.com/docs/zh/step-code/installation.md",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        }
+      ],
+      "control": {
+        "driver": "pi_rpc",
+        "command": [
+          "{exe}",
+          "--mode",
+          "rpc",
+          "--session-id",
+          "{session_id}"
+        ],
+        "model_args": [
+          "--model",
+          "{model}"
+        ],
+        "resume": "session_id_arg",
+        "lab_tools": "none",
+        "auto_bypass": {
+          "args": [],
+          "env": [],
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.1.1",
+              "date": "2026-10-25",
+              "ref": "docs/architecture/HOST_CONTRACTS.md#9；pi-rpc 驱动没有普通审批入口，无需免审批参数；Step Code 仍阻断（catalog_pi_extension_unverified）"
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "kind": "help",
+            "version": "0.1.1",
+            "date": "2026-10-21",
+            "ref": "RUNTIMES/cli-help/step.txt；rpc/精确 ID 可见，Pi 扩展接口未核实，不声明 Lab 工具注入"
+          },
+          {
+            "kind": "help",
+            "version": "0.1.1",
+            "date": "2026-10-22",
+            "ref": "RUNTIMES/cli-help/step.txt:35,45,59,153,186-187；只有帮助：-e 可见，但扩展格式与 registerMcpServer 无源码证据，MCP 配置位置未列出（只列 config.toml），不声明 bridge_conflicts，R2b 保持阻断"
+          }
+        ]
+      },
+      "protocol_grade": "structured_protocol",
+      "config_writer": "none",
+      "integration_status": "not_integrated",
+      "automatic_only": true,
+      "capabilities": {
+        "coordinator": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.1.1",
+              "date": "2026-10-24",
+              "ref": "RUNTIMES/DESIGN.md#7；pi-rpc 驱动 0a12a68 已合入（合成测试）；Step 扩展接口未核实，启动阻断，双角色待实测"
+            }
+          ]
+        },
+        "worker": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.1.1",
+              "date": "2026-10-24",
+              "ref": "RUNTIMES/DESIGN.md#7；pi-rpc 驱动 0a12a68 已合入（合成测试）；Step 扩展接口未核实，启动阻断，双角色待实测"
+            }
+          ]
+        },
+        "exact_resume": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "0.1.1",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/step.txt；--session-id，实际恢复待实测"
+            }
+          ]
+        },
+        "structured_events": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "0.1.1",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/step.txt；--mode rpc，实际轮次待实测"
+            }
+          ]
+        },
+        "pre_execution_approval": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.1.1",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；RPC 的确认请求与审批覆盖待实测"
+            }
+          ]
+        },
+        "disable_all_tools": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.1.1",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；禁全部工具待实测"
+            }
+          ]
+        },
+        "model_override": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "0.1.1",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/step.txt；--model"
+            }
+          ]
+        },
+        "lab_tool_injection": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.1.1",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#5；Step 的 Pi 扩展接口待核实"
+            }
+          ]
+        }
+      },
+      "hot_reload_rules": [
+        {
+          "fields": [
+            "channel",
+            "model",
+            "config_source"
+          ],
+          "state": "unknown",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-11-24",
+              "ref": "docs/research/EFFORT_TIERS_MATRIX_2026-11-24.md; full Magpie agent audit found no StepCode-specific native-file reload evidence; Pi transport alone does not establish a fork's watcher behavior"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "version": null,
+          "date": "2026-10-21",
+          "ref": "CONFIG/AGENT_CATALOG_MORE.md#2；STEP_CODING_AGENT_DIR 的取父目录与 STEPCODE_CONFIG_DIR 的 home 相对规则超出受限模板，未展开；会话目录未核实"
+        },
+        {
+          "kind": "help",
+          "version": "0.1.1",
+          "date": "2026-10-21",
+          "ref": "RUNTIMES/CLI_HELP_EVIDENCE.md#A.0；.stepcode/bin"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-10-21",
+          "ref": "CONFIG/INSTALL_GUIDES.md#7；STEP_INSTALL_DIR；npm 同名 stepcode 非本 CLI"
+        }
+      ],
+      "login_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "command": "step login",
+          "instruction": "在原生终端登录阶跃星辰 Step Code 账户。",
+          "source_url": "https://platform.stepfun.com/docs/zh/step-code/installation.md",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "command": "step login",
+          "instruction": "在原生终端登录阶跃星辰 Step Code 账户。",
+          "source_url": "https://platform.stepfun.com/docs/zh/step-code/installation.md",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "command": "step login",
+          "instruction": "在原生终端登录阶跃星辰 Step Code 账户。",
+          "source_url": "https://platform.stepfun.com/docs/zh/step-code/installation.md",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        }
+      ]
+    },
+    {
+      "id": "amp",
+      "display_name": "Amp",
+      "executable_names": [
+        "amp-acp"
+      ],
+      "identity_signals": {
+        "npm_packages": [
+          "amp-acp"
+        ],
+        "require_identity": false,
+        "trusted_executable_dirs": []
+      },
+      "config_paths": [],
+      "session_paths": [],
+      "extra_search_dirs": [
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{appdata}/npm"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.local/bin"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.bun/bin"
+          ]
+        }
+      ],
+      "install_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "Amp 与开源 ACP 桥",
+          "source_kind": "community",
+          "command": null,
+          "prerequisites": [
+            "先按 Amp 官方说明安装 CLI，并运行 amp login 完成登录。",
+            "另按桥接项目说明安装 amp-acp；原生 amp 本身不是 ACP 启动入口。Windows 预编译桥提供 x64 包，npm 方式需要 Node.js 18+。",
+            "将 amp 与 amp-acp 加入 PATH；原生 CLI 不在 PATH 时可按桥接说明设置 AMP_CLI_PATH。"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://github.com/tao12345666333/amp-acp#installation",
+          "checked_at": "2026-11-09",
+          "status": "unverified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "Amp 与开源 ACP 桥",
+          "source_kind": "community",
+          "command": null,
+          "prerequisites": [
+            "先按 Amp 官方说明安装 CLI，并运行 amp login 完成登录。",
+            "另按桥接项目说明安装 amp-acp；可用预编译桥或 Node.js 18+ 的 npm 入口。",
+            "将 amp 与 amp-acp 加入 PATH；原生 CLI 不在 PATH 时可按桥接说明设置 AMP_CLI_PATH。"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://github.com/tao12345666333/amp-acp#installation",
+          "checked_at": "2026-11-09",
+          "status": "unverified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "Amp 与开源 ACP 桥",
+          "source_kind": "community",
+          "command": null,
+          "prerequisites": [
+            "先按 Amp 官方说明安装 CLI，并运行 amp login 完成登录。",
+            "另按桥接项目说明安装 amp-acp；可用预编译桥或 Node.js 18+ 的 npm 入口。",
+            "将 amp 与 amp-acp 加入 PATH；原生 CLI 不在 PATH 时可按桥接说明设置 AMP_CLI_PATH。"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://github.com/tao12345666333/amp-acp#installation",
+          "checked_at": "2026-11-09",
+          "status": "unverified"
+        }
+      ],
+      "notices": [
+        {
+          "code": "amp_bridge",
+          "message": "需安装并登录 Amp CLI，同时安装开源 amp-acp 桥。中断后暂需确认新建会话。",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": "0.12.0",
+              "date": "2026-11-09",
+              "ref": "https://github.com/tao12345666333/amp-acp/tree/1bcecb1407ee6ceb41c6c9e0b118f2e648672b64；src/server.ts、amp-transport.ts、thread-mapping-store.ts；会话映射 best-effort 落盘，底层 T-ID 尚未由 Lab 核对，不开放精确恢复。"
+            }
+          ]
+        }
+      ],
+      "control": {
+        "driver": "acp",
+        "command": [
+          "{exe}"
+        ],
+        "model_args": [],
+        "resume": "none",
+        "lab_tools": "acp_session_mcp",
+        "auto_bypass": {
+          "args": [],
+          "env": [],
+          "adapter": "amp_session",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": "0.12.0",
+              "date": "2026-11-09",
+              "ref": "https://github.com/tao12345666333/amp-acp/blob/1bcecb1407ee6ceb41c6c9e0b118f2e648672b64/src/server.ts；确认 execution-environment=local 与 permission=bypass，再确认 amp-mode。AMP_ACP_CONTINUE_LATEST 保持为空；传输选择由 2026-12-05 的 0.13.0 源码核对修正。"
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "kind": "source",
+            "version": "0.12.0",
+            "date": "2026-11-09",
+            "ref": "https://github.com/tao12345666333/amp-acp/tree/1bcecb1407ee6ceb41c6c9e0b118f2e648672b64；src/mcp-config.ts/amp-transport.ts 的 stdio command/args/env 到原生 --mcp-config；模型 category=model 实际为 Amp 运行档位；尚未进行厂家真实双角色验收。"
+          },
+          {
+            "kind": "source",
+            "version": "0.13.0",
+            "date": "2026-12-05",
+            "ref": "本机 npm/amp-acp/dist/index.js 的 preferBundledAmpCliBinary 与入口：仅 sdk 分支定位内置 @ampcode/cli；有 AMP_CLI_PATH 或 PATH 原生 amp 时使用 cli，否则使用 sdk；两种控制模式均禁止 continue-latest。"
+          }
+        ]
+      },
+      "protocol_grade": "structured_protocol",
+      "capabilities": {
+        "coordinator": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://ampcode.com/manual#install；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "worker": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://ampcode.com/manual#install；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "exact_resume": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://ampcode.com/manual#install；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "structured_events": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://ampcode.com/manual#install；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "pre_execution_approval": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://ampcode.com/manual#install；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "disable_all_tools": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://ampcode.com/manual#install；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "model_override": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://ampcode.com/manual#install；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "lab_tool_injection": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://ampcode.com/manual#install；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        }
+      },
+      "config_writer": "none",
+      "integration_status": "experimental",
+      "automatic_only": true,
+      "hot_reload_rules": [
+        {
+          "fields": [
+            "channel",
+            "model",
+            "config_source"
+          ],
+          "state": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": null,
+              "date": "2026-11-09",
+              "ref": "https://ampcode.com/manual#install；未验证原生配置热加载语义。"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "version": "0.12.0",
+          "date": "2026-11-09",
+          "ref": ".workflow/.team/WB-2026-11-09-amp-integration/STATE.md；https://github.com/tao12345666333/amp-acp/tree/1bcecb1407ee6ceb41c6c9e0b118f2e648672b64；开源桥的固定版本源码，未进行厂家真实调用。"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-11-09",
+          "ref": "https://ampcode.com/manual#install；Amp 原生安装与登录仍由用户管理。"
+        }
+      ]
+    },
+    {
+      "id": "gemini",
+      "display_name": "Gemini CLI",
+      "executable_names": [
+        "gemini"
+      ],
+      "identity_signals": {
+        "npm_packages": [
+          "@google/gemini-cli"
+        ],
+        "require_identity": false,
+        "trusted_executable_dirs": []
+      },
+      "notices": [
+        {
+          "code": "gemini_antigravity_replacement",
+          "message": "官方 README：对未付费与 Google One 用户，Gemini CLI 已于 2026-06-18 被 Antigravity CLI 取代。",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.65.0",
+              "date": "2026-10-21",
+              "ref": "CONFIG/INSTALL_GUIDES.md#4；官方 README https://github.com/google-gemini/gemini-cli"
+            }
+          ]
+        }
+      ],
+      "config_paths": [
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.gemini"
+          ]
+        }
+      ],
+      "session_paths": [],
+      "extra_search_dirs": [
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{appdata}/npm"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.local/bin"
+          ]
+        },
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{localappdata}/Volta/bin"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.bun/bin"
+          ]
+        }
+      ],
+      "install_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "npm 全局包（PowerShell）",
+          "command": "npm.cmd install -g @google/gemini-cli",
+          "prerequisites": [
+            "Node.js 20.0.0+、npm；Windows 11 24H2+"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://geminicli.com/docs/get-started/installation/",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "Homebrew",
+          "command": "brew install gemini-cli",
+          "prerequisites": [
+            "Homebrew；macOS 15+"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://geminicli.com/docs/get-started/installation/",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "npm 全局包",
+          "command": "npm install -g @google/gemini-cli",
+          "prerequisites": [
+            "Node.js 20.0.0+、npm"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://geminicli.com/docs/get-started/installation/",
+          "checked_at": "2026-10-21",
+          "status": "verified"
+        }
+      ],
+      "control": {
+        "driver": "acp",
+        "command": [
+          "{exe}",
+          "--acp"
+        ],
+        "model_args": [
+          "--model",
+          "{model}"
+        ],
+        "resume": "acp_load",
+        "lab_tools": "acp_session_mcp",
+        "auto_bypass": {
+          "args": [
+            "--approval-mode",
+            "yolo"
+          ],
+          "env": [],
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "0.65.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/gemini.txt:57-58；顶层 --approval-mode yolo 自动批准全部工具，与 --acp 同为顶层参数；ACP 下效果待实测"
+            },
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-10-25",
+              "ref": "repo/Paperclip-codex-claude-kimi-Antigravity-Pi-grok-CLI@5ebd9701 packages/adapters/gemini-local/src/server/cli-args.ts:32-34；无人值守运行加 --approval-mode yolo（非 ACP 路径）"
+            }
+          ]
+        },
+        "evidence": [
+          {
+            "kind": "help",
+            "version": "0.65.0",
+            "date": "2026-10-21",
+            "ref": "RUNTIMES/cli-help/gemini.txt:51,61；--model 与 --acp"
+          }
+        ]
+      },
+      "protocol_grade": "structured_protocol",
+      "config_writer": "none",
+      "integration_status": "experimental",
+      "automatic_only": true,
+      "capabilities": {
+        "coordinator": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.65.0",
+              "date": "2026-10-24",
+              "ref": "RUNTIMES/DESIGN.md#7；ACP 驱动 a444ce7、启动解析 48327cb 已合入（合成测试），双角色待 R4 实测"
+            }
+          ]
+        },
+        "worker": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.65.0",
+              "date": "2026-10-24",
+              "ref": "RUNTIMES/DESIGN.md#7；ACP 驱动 a444ce7、启动解析 48327cb 已合入（合成测试），双角色待 R4 实测"
+            }
+          ]
+        },
+        "exact_resume": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "initialize",
+              "version": "0.65.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/probe/gemini.initialize.json；loadSession 声明，未实测 session/load"
+            }
+          ]
+        },
+        "structured_events": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "0.65.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/gemini.txt:61；ACP 结构化协议入口"
+            }
+          ]
+        },
+        "pre_execution_approval": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.65.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；审批覆盖待实测"
+            }
+          ]
+        },
+        "disable_all_tools": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.65.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；禁全部工具待实测"
+            }
+          ]
+        },
+        "model_override": {
+          "status": "supported",
+          "evidence": [
+            {
+              "kind": "help",
+              "version": "0.65.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/cli-help/gemini.txt:51；--model，ACP 下效果待实测"
+            }
+          ]
+        },
+        "lab_tool_injection": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "0.65.0",
+              "date": "2026-10-21",
+              "ref": "RUNTIMES/DESIGN.md#6；MCP 声明不等于 Lab 桥注入实测"
+            }
+          ]
+        }
+      },
+      "hot_reload_rules": [
+        {
+          "fields": [
+            "channel",
+            "model",
+            "config_source"
+          ],
+          "state": "requires_restart",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-11-24",
+              "ref": "repo/magpie/internal/agent/gemini.go:287; Gemini CLI reads native settings at startup; ACP model selector does not reload settings files"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "version": null,
+          "date": "2026-10-21",
+          "ref": "CONFIG/AGENT_CATALOG.md#5；.gemini 共享目录只是痕迹；会话目录未核实"
+        },
+        {
+          "kind": "help",
+          "version": "0.65.0",
+          "date": "2026-10-21",
+          "ref": "RUNTIMES/CLI_HELP_EVIDENCE.md#A.0；APPDATA/npm"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-10-21",
+          "ref": "CONFIG/INSTALL_GUIDES.md#4"
+        }
+      ]
+    },
+    {
+      "id": "devin",
+      "display_name": "Devin",
+      "executable_names": [
+        "devin"
+      ],
+      "identity_signals": {
+        "npm_packages": [],
+        "require_identity": false,
+        "trusted_executable_dirs": []
+      },
+      "config_paths": [
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{appdata}/devin"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{env:XDG_CONFIG_HOME}/devin",
+            "{home}/.config/devin"
+          ]
+        }
+      ],
+      "session_paths": [],
+      "extra_search_dirs": [
+        {
+          "platform": "windows",
+          "alternatives": [
+            "{appdata}/npm"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.local/bin"
+          ]
+        },
+        {
+          "platform": "any",
+          "alternatives": [
+            "{home}/.bun/bin"
+          ]
+        }
+      ],
+      "install_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "method": "官方安装说明",
+          "command": null,
+          "prerequisites": [
+            "请按官方说明选择当前平台的安装方式；此处未核实可直接复制的安装命令。"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://docs.devin.ai/cli",
+          "checked_at": "2026-11-09",
+          "status": "unverified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "method": "官方安装说明",
+          "command": null,
+          "prerequisites": [
+            "请按官方说明选择当前平台的安装方式；此处未核实可直接复制的安装命令。"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://docs.devin.ai/cli",
+          "checked_at": "2026-11-09",
+          "status": "unverified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "method": "官方安装说明",
+          "command": null,
+          "prerequisites": [
+            "请按官方说明选择当前平台的安装方式；此处未核实可直接复制的安装命令。"
+          ],
+          "administrator": "unknown",
+          "executes_remote_script": false,
+          "source_url": "https://docs.devin.ai/cli",
+          "checked_at": "2026-11-09",
+          "status": "unverified"
+        }
+      ],
+      "notices": [
+        {
+          "code": "unsupported_closed_acp",
+          "message": "Devin ACP 暂不支持加载外部 Lab 工具，当前不开放协作接入。",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": "c026e12e58443d53d7c223a08acf2895dda87f77",
+              "date": "2026-12-04",
+              "ref": "repo/gugu/packages/session-plugins/src/agents/impl/devin/index.ts:26；Devin ACP 不加载外部传入工具且仅支持自有封闭模型，暂不开放协作接入。"
+            }
+          ]
+        }
+      ],
+      "control": null,
+      "protocol_grade": "structured_protocol",
+      "capabilities": {
+        "coordinator": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3000.12.28",
+              "date": "2026-11-09",
+              "ref": "https://docs.devin.ai/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "worker": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3000.12.28",
+              "date": "2026-11-09",
+              "ref": "https://docs.devin.ai/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "exact_resume": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3000.12.28",
+              "date": "2026-11-09",
+              "ref": "https://docs.devin.ai/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "structured_events": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3000.12.28",
+              "date": "2026-11-09",
+              "ref": "https://docs.devin.ai/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "pre_execution_approval": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3000.12.28",
+              "date": "2026-11-09",
+              "ref": "https://docs.devin.ai/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "disable_all_tools": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3000.12.28",
+              "date": "2026-11-09",
+              "ref": "https://docs.devin.ai/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "model_override": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3000.12.28",
+              "date": "2026-11-09",
+              "ref": "https://docs.devin.ai/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        },
+        "lab_tool_injection": {
+          "status": "unknown",
+          "evidence": [
+            {
+              "kind": "documentation",
+              "version": "3000.12.28",
+              "date": "2026-11-09",
+              "ref": "https://docs.devin.ai/cli；仅有公开入口/文档依据，未通过本项目真实双角色、恢复、权限和工具注入验证。"
+            }
+          ]
+        }
+      },
+      "config_writer": "none",
+      "integration_status": "not_integrated",
+      "automatic_only": true,
+      "hot_reload_rules": [
+        {
+          "fields": [
+            "channel",
+            "model",
+            "config_source"
+          ],
+          "state": "requires_restart",
+          "evidence": [
+            {
+              "kind": "source",
+              "version": null,
+              "date": "2026-11-24",
+              "ref": "repo/magpie/internal/agent/devin.go:159; Devin native model read at startup"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "version": "3000.12.28",
+          "date": "2026-11-09",
+          "ref": "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json#devin；已下载的公开注册项，版本仅为配方来源；未运行该 Agent。"
+        },
+        {
+          "kind": "documentation",
+          "version": null,
+          "date": "2026-11-09",
+          "ref": "https://docs.devin.ai/cli"
+        },
+        {
+          "kind": "source",
+          "version": "c026e12e58443d53d7c223a08acf2895dda87f77",
+          "date": "2026-11-09",
+          "ref": "repo/gugu/packages/session-plugins/src/agents/impl/devin/index.ts:26；参考源码将 session MCP 标记未核实，当前官方 CLI 文档也未提供客户端 MCP 与 session/load 的充分依据。"
+        }
+      ],
+      "login_guides": [
+        {
+          "platform": "windows",
+          "shell": "powershell",
+          "command": "devin auth login",
+          "instruction": "在原生终端登录 Devin 账户。",
+          "source_url": "https://docs.devin.ai/cli",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        },
+        {
+          "platform": "macos",
+          "shell": "posix_sh",
+          "command": "devin auth login",
+          "instruction": "在原生终端登录 Devin 账户。",
+          "source_url": "https://docs.devin.ai/cli",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        },
+        {
+          "platform": "linux",
+          "shell": "posix_sh",
+          "command": "devin auth login",
+          "instruction": "在原生终端登录 Devin 账户。",
+          "source_url": "https://docs.devin.ai/cli",
+          "checked_at": "2026-12-04",
+          "status": "verified"
+        }
+      ]
+    }
+  ]
+}

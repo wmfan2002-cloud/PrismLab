@@ -1,0 +1,319 @@
+/*
+ * Optional recorded-experiment metrics strip (codex-host / t3code hairline surface). It is mounted only by a surface
+ * that already holds structured experiment results; ordinary tasks never see an empty shell. Every number carries
+ * its Run, Task and material version. Strict CSP: no inline styles; colours, spacing and motion are tokens.
+ */
+
+.experiment-metrics-strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 9%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+:root[data-light='off'] .experiment-metrics-strip {
+  box-shadow: none;
+}
+
+.experiment-metrics-strip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.experiment-metrics-strip-kicker {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.04em;
+}
+
+.experiment-metrics-strip-count {
+  flex: 0 0 auto;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.experiment-metrics-strip-list {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  list-style: none;
+}
+
+.experiment-metrics-strip-list::-webkit-scrollbar {
+  height: 5px;
+}
+
+.experiment-metrics-strip-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.experiment-metrics-strip-list::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-full);
+  background: transparent;
+}
+
+.experiment-metrics-strip-list:focus-within::-webkit-scrollbar-thumb {
+  background: var(--color-scrollbar);
+}
+
+@media (hover: hover) {
+  .experiment-metrics-strip-list:hover::-webkit-scrollbar-thumb {
+    background: var(--color-scrollbar);
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .experiment-metrics-strip-list {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
+}
+
+.experiment-metrics-strip-item {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 172px;
+  padding: 0 var(--space-4);
+  border-left: var(--border-hairline, 1px) solid var(--color-line-subtle, var(--color-line));
+}
+
+.experiment-metrics-strip-item:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.experiment-metrics-strip-item:last-child {
+  padding-right: var(--space-2);
+}
+
+.experiment-metrics-strip-reading {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-2);
+}
+
+.experiment-metrics-strip-key {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-caption);
+}
+
+.experiment-metrics-strip-direction {
+  flex: 0 0 auto;
+  color: var(--color-ink-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+
+.experiment-metrics-strip-number {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  min-width: 0;
+}
+
+.experiment-metrics-strip-value {
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-ui);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-ui);
+  white-space: nowrap;
+}
+
+.experiment-metrics-strip-unit {
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.experiment-metrics-strip-delta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.experiment-metrics-strip-delta[data-trend='better'] {
+  color: var(--color-success-ink);
+}
+
+.experiment-metrics-strip-delta[data-trend='worse'] {
+  color: var(--color-danger-ink);
+}
+
+.experiment-metrics-strip-delta[data-trend='flat'] {
+  color: var(--color-ink-muted);
+}
+
+.experiment-metrics-strip-delta[data-trend='unknown'] {
+  color: var(--color-ink-muted);
+}
+
+.experiment-metrics-strip-delta-arrow,
+.experiment-metrics-strip-delta-meaning {
+  font-family: var(--font-sans);
+}
+
+.experiment-metrics-strip-provenance {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  align-items: center;
+  gap: 2px var(--space-2);
+  max-width: 100%;
+  margin: 0;
+  padding: 3px var(--space-2);
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 10%, transparent);
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-caption);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .experiment-metrics-strip-provenance:hover {
+    border-color: color-mix(in oklab, var(--color-ink) 18%, transparent);
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+
+.experiment-metrics-strip-provenance:active {
+  background: var(--color-surface-press);
+}
+
+.experiment-metrics-strip-provenance:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.experiment-metrics-strip-provenance--static {
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .experiment-metrics-strip-provenance--static:hover {
+    border-color: color-mix(in oklab, var(--color-ink) 10%, transparent);
+    background: transparent;
+    color: var(--color-ink-muted);
+  }
+}
+
+.experiment-metrics-strip-provenance-icon {
+  flex: 0 0 auto;
+  color: var(--color-ink-faint);
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .experiment-metrics-strip-provenance:hover .experiment-metrics-strip-provenance-icon {
+    color: var(--color-ink-secondary);
+  }
+}
+
+.experiment-metrics-strip-prov {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.experiment-metrics-strip-prov + .experiment-metrics-strip-prov::before {
+  content: '·' / '';
+  color: var(--color-ink-faint);
+}
+
+@media (max-width: 480px) {
+  .experiment-metrics-strip {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .experiment-metrics-strip-item {
+    min-width: 156px;
+    padding: 0 var(--space-3);
+  }
+}
+
+@media (pointer: coarse), (hover: none) {
+  button.experiment-metrics-strip-provenance {
+    min-height: var(--touch-target, 44px);
+    padding: var(--space-2) var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .experiment-metrics-strip-provenance,
+  .experiment-metrics-strip-provenance-icon {
+    transition: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .experiment-metrics-strip-provenance,
+:root[data-reduced-motion='true'] .experiment-metrics-strip-provenance-icon {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .experiment-metrics-strip {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .experiment-metrics-strip-item {
+    border-left-color: CanvasText;
+  }
+
+  .experiment-metrics-strip-provenance {
+    border: 1px solid ButtonText;
+  }
+
+  .experiment-metrics-strip-provenance--static {
+    border-color: CanvasText;
+  }
+
+  .experiment-metrics-strip-provenance:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

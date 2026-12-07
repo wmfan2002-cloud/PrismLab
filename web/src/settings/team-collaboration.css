@@ -1,0 +1,621 @@
+/*
+ * Team roster: Settings → 协作团队 and the per-conversation team drawer (ConversationTeamDrawer) share this markup.
+ * Imported into layer(components). Modelled on the t3code grouped settings list: one bordered group with hairline row
+ * dividers (repo/t3code/apps/web/src/components/settings/SettingsGroup.tsx:19-24), list rows that carry name, version
+ * and a 6px status dot over a muted caption, with only a switch on the right
+ * (repo/t3code/apps/web/src/components/settings/ProviderInstanceCard.tsx:1160-1235).
+ * The older .team-collab-* / .conv-team-* rules in preferences.css (layer overrides) no longer match this markup.
+ */
+
+.team-roster-page {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  max-width: 880px;
+}
+
+.team-roster-heading .preference-save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.team-roster-heading .preference-save-state[data-state='saved'],
+.team-roster-save[data-state='saved'] {
+  color: var(--color-success-ink);
+}
+
+.team-roster-heading .preference-save-state[data-state='error'],
+.team-roster-save[data-state='error'] {
+  color: var(--color-danger-ink);
+}
+
+/* Search and the segmented filter share one line; the filter keeps 「已接入」 as the temporary 只看已选 view. */
+.team-roster-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.team-roster-search {
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+
+.team-roster-filter {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-0);
+  margin-left: auto;
+  padding: var(--space-0);
+  border-radius: var(--radius-md);
+  background: var(--color-fill);
+}
+
+.team-roster-filter-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font: inherit;
+  font-size: var(--text-ui);
+  font-weight: var(--weight-regular);
+  line-height: var(--lh-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .team-roster-filter-option:hover {
+    color: var(--color-ink);
+  }
+}
+
+.team-roster-filter-option[aria-selected='true'] {
+  background: var(--color-segment-active);
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+  box-shadow: var(--shadow-segment);
+}
+
+.team-roster-filter-option:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.team-roster-filter-count {
+  color: var(--color-ink-faint);
+  font-size: var(--text-badge);
+  font-weight: var(--weight-regular);
+  line-height: var(--lh-badge);
+}
+
+.team-roster-filter-option[aria-selected='true'] .team-roster-filter-count {
+  color: var(--color-ink-muted);
+}
+
+/* One bordered group: a caption row with the counts and bulk actions, then hairline-divided rows. */
+.team-roster {
+  min-width: 0;
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+:root[data-theme='dark'] .team-roster {
+  border-color: color-mix(in oklab, var(--color-ink) 11%, transparent);
+  background: var(--color-surface-raised);
+}
+
+.team-roster-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--space-10);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-bottom: var(--border-hairline) solid var(--color-line-subtle);
+}
+
+.team-roster-summary {
+  min-width: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+.team-roster-bulk {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.team-roster-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-roster-item {
+  min-width: 0;
+}
+
+.team-roster-item + .team-roster-item {
+  border-top: var(--border-hairline) solid var(--color-line-subtle);
+}
+
+.team-roster-card {
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .team-roster-card:hover {
+    background: var(--color-hover-subtle);
+  }
+}
+
+.team-roster-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--space-12);
+  padding: var(--space-2) var(--space-4);
+}
+
+.team-roster-avatar {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.team-roster-identity {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-width: 0;
+}
+
+.team-roster-name {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-roster-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-width: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.team-roster-meta > * + *::before {
+  content: '·';
+  margin-right: var(--space-2);
+  color: var(--color-ink-faint);
+}
+
+/* The status carries its own colored dot, so it needs no separator in front of it. */
+.team-roster-meta > .team-roster-status::before {
+  content: none;
+}
+
+.team-roster-id {
+  font-size: var(--text-xs);
+  font-variant-ligatures: none;
+}
+
+/* Integration status: a colored dot over muted text, so 20+ experimental rows do not turn the list amber. */
+.team-roster-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: var(--radius-xs);
+  white-space: nowrap;
+}
+
+.team-roster-status-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-ink-faint);
+}
+
+.team-roster-status[data-tone='integrated'] .team-roster-status-dot {
+  background: var(--color-success-ink);
+}
+
+.team-roster-status[data-tone='experimental'] {
+  cursor: help;
+}
+
+.team-roster-status[data-tone='experimental'] .team-roster-status-dot {
+  background: var(--color-warning-dot);
+}
+
+.team-roster-status:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.team-roster-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  cursor: pointer;
+}
+
+.team-roster-switch:has(input:disabled) {
+  cursor: default;
+}
+
+.team-roster-switch-note {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  white-space: nowrap;
+}
+
+/* The member's own model and role, aligned under the name column. */
+.team-roster-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-4);
+  padding: 0 var(--space-4) var(--space-3) calc(var(--space-4) + 20px + var(--space-3));
+}
+
+.team-roster-field {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.team-roster-field-label {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  line-height: var(--lh-caption);
+}
+
+.team-roster-select,
+.team-roster-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.team-roster-mono {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+
+.team-roster-role,
+.team-roster-custom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.team-roster-role > .input,
+.team-roster-custom > .input {
+  flex: 1 1 auto;
+}
+
+.team-roster-custom > .button {
+  flex-shrink: 0;
+}
+
+.team-roster-field-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+.team-roster-field-meta .text-button {
+  min-height: var(--control-height-sm);
+  font-size: var(--text-xs);
+}
+
+/* Loading: skeleton rows of the final shape instead of one centered line (W4-4A F-28). */
+.team-roster-switch-pending,
+.team-roster-skeleton-avatar,
+.team-roster-skeleton-bar {
+  flex-shrink: 0;
+  background: var(--color-fill);
+  animation: pulse 1.6s var(--ease-standard) infinite;
+}
+
+.team-roster-switch-pending {
+  width: 34px;
+  height: 20px;
+  border-radius: var(--radius-full);
+}
+
+.team-roster-skeleton-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-xs);
+}
+
+.team-roster-skeleton-bar {
+  flex: 0 1 220px;
+  height: 12px;
+  margin-right: auto;
+  border-radius: var(--radius-xs);
+}
+
+.team-roster-skeleton .team-roster-item:nth-child(2n) .team-roster-skeleton-bar {
+  flex-basis: 160px;
+}
+
+.team-roster-skeleton .team-roster-item:nth-child(3n) .team-roster-skeleton-bar {
+  flex-basis: 260px;
+}
+
+.team-roster > .empty-state {
+  padding: var(--space-8) var(--space-4);
+}
+
+.team-roster-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* Catalog entries that are not installed here: one quiet disclosure under the group. */
+.team-roster-more {
+  min-width: 0;
+}
+
+.team-roster-more > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-md);
+  color: var(--color-ink-muted);
+  font-size: var(--text-ui);
+  line-height: var(--lh-ui);
+  list-style: none;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.team-roster-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (hover: hover) {
+  .team-roster-more > summary:hover {
+    color: var(--color-ink);
+  }
+}
+
+.team-roster-more > summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.team-roster-more-chevron {
+  flex-shrink: 0;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.team-roster-more[open] .team-roster-more-chevron {
+  transform: rotate(90deg);
+}
+
+.team-roster-more-count {
+  color: var(--color-ink-faint);
+  font-size: var(--text-badge);
+  line-height: var(--lh-badge);
+}
+
+.team-roster-more-link {
+  min-height: var(--control-height-sm);
+  margin-left: auto;
+  font-size: var(--text-xs);
+}
+
+.team-roster-more > .team-roster-list {
+  margin-top: var(--space-2);
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+:root[data-theme='dark'] .team-roster-more > .team-roster-list {
+  border-color: color-mix(in oklab, var(--color-ink) 11%, transparent);
+  background: var(--color-surface-raised);
+}
+
+.team-roster-card[data-installed='false'] .team-roster-avatar {
+  filter: grayscale(0.8);
+  opacity: 0.72;
+}
+
+.team-roster-card[data-installed='false'] .team-roster-name {
+  color: var(--color-ink-secondary);
+  font-weight: var(--weight-regular);
+}
+
+/* Per-conversation drawer: which scope is in force, and the way back to the global default. */
+.team-roster-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Inside the height-limited dialog body the group must keep its full height and let the body scroll; as a
+   shrinkable item with overflow:hidden it would otherwise be clipped to whatever height is left. */
+.team-roster-drawer > * {
+  flex-shrink: 0;
+}
+
+.team-roster-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-fill);
+}
+
+.team-roster-scope-info {
+  display: flex;
+  flex: 1 1 260px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+.team-roster-scope-pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: var(--space-6);
+  padding: 0 var(--space-2);
+  border: var(--border-hairline) solid var(--color-line);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-caption);
+  white-space: nowrap;
+}
+
+.team-roster-scope-pill[data-scope='custom'] {
+  border-color: var(--color-accent-line);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+
+.team-roster-scope-actions {
+  display: inline-flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.team-roster-drawer .team-roster-search {
+  max-width: none;
+}
+
+@media (max-width: 760px) {
+  .team-roster-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .team-roster-filter {
+    margin-left: 0;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .team-roster-filter::-webkit-scrollbar {
+    display: none;
+  }
+  .team-roster-filter-option {
+    height: var(--control-height);
+  }
+  .team-roster-row {
+    padding-inline: var(--space-3);
+  }
+  .team-roster-head {
+    padding-left: var(--space-3);
+  }
+  .team-roster-detail {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 var(--space-3) var(--space-3);
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .team-roster-filter-option,
+  .team-roster-switch,
+  .team-roster-more > summary {
+    min-height: var(--touch-target);
+  }
+}
+
+:root[data-light='off'] .team-roster,
+:root[data-light='off'] .team-roster-more > .team-roster-list {
+  border-color: var(--color-line-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team-roster-card,
+  .team-roster-filter-option,
+  .team-roster-more > summary,
+  .team-roster-more-chevron {
+    transition: none;
+  }
+  .team-roster-switch-pending,
+  .team-roster-skeleton-avatar,
+  .team-roster-skeleton-bar {
+    animation: none;
+  }
+}
+
+:root[data-reduced-motion='true'] :is(.team-roster-card, .team-roster-filter-option, .team-roster-more > summary, .team-roster-more-chevron) {
+  transition: none;
+}
+
+:root[data-reduced-motion='true'] :is(.team-roster-switch-pending, .team-roster-skeleton-avatar, .team-roster-skeleton-bar) {
+  animation: none;
+}
+
+@media (forced-colors: active) {
+  .team-roster,
+  .team-roster-more > .team-roster-list,
+  .team-roster-scope-pill {
+    border-color: CanvasText;
+  }
+  .team-roster-filter-option[aria-selected='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .team-roster-status-dot {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

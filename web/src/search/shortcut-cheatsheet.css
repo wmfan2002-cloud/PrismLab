@@ -1,0 +1,437 @@
+/*
+ * Keyboard Shortcut Cheatsheet (Ctrl+/ & ?), W4-3. Same floating material and placement as the command palette:
+ * opaque --color-surface-raised + rim + --shadow-floating, 16px radius, anchored near the top so the filter field
+ * does not move while results shrink; 760px and below an 8px gutter on every side. Keycaps match the palette's
+ * flat 11/16 caps. Tokens only, zero inline styles.
+ */
+
+.modal-backdrop:has(> .modal.shortcut-cheatsheet) {
+  align-items: flex-start;
+  padding-top: clamp(44px, 11vh, 128px);
+}
+
+.shortcut-cheatsheet {
+  width: min(840px, 100%);
+  max-height: min(680px, calc(100dvh - clamp(44px, 11vh, 128px) - var(--space-6)));
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 1px 0 var(--color-rim), var(--shadow-floating);
+  overflow: hidden;
+}
+
+.shortcut-cheatsheet .modal-header {
+  min-height: 48px;
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-5);
+  border-bottom: 0;
+  background: transparent;
+}
+
+.shortcut-cheatsheet .modal-header h2 {
+  font-weight: var(--weight-medium);
+}
+
+/* The filter field owns focus while the sheet is open; the caret is the cue, the dividers stay neutral. */
+.shortcut-cheatsheet-search {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5);
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+  background: color-mix(in oklab, var(--color-ink) 2%, transparent);
+}
+
+.shortcut-cheatsheet-search > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-muted);
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.shortcut-cheatsheet-search:focus-within > svg {
+  color: var(--color-ink-secondary);
+}
+
+.shortcut-cheatsheet-search > input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-ink);
+  font: var(--weight-regular) var(--text-ui)/var(--lh-ui) var(--font-sans);
+}
+
+.shortcut-cheatsheet-search > input::placeholder {
+  color: var(--color-placeholder);
+}
+
+.shortcut-cheatsheet-search > input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.shortcut-search-count {
+  flex-shrink: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.shortcut-cheatsheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+/* Same sticky fade as the palette list: cards below the fold dissolve into the sheet instead of being sliced by the
+   footer; at the end of the list it occupies the bottom padding. */
+.shortcut-cheatsheet-body::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  display: block;
+  height: var(--space-4);
+  background: linear-gradient(to bottom, transparent, var(--color-surface-raised));
+  pointer-events: none;
+}
+
+.shortcut-cheatsheet-body > .empty-state {
+  padding-block: var(--space-6);
+}
+
+/* 2-column responsive categorized grid. */
+.shortcut-group-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.shortcut-group-grid[data-group-count='1'] .shortcut-group,
+.shortcut-group-grid[data-group-count='3'] .shortcut-group:last-child {
+  grid-column: 1 / -1;
+}
+
+.shortcut-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.shortcut-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-line-subtle, var(--color-line));
+  background: var(--color-surface-sunken);
+}
+
+.shortcut-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--color-ink);
+}
+
+.shortcut-group-title > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-muted);
+}
+
+.shortcut-group-title > h3 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-ui);
+}
+
+.shortcut-group-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-muted);
+  font-size: var(--text-badge);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-badge);
+  font-variant-numeric: tabular-nums;
+}
+
+.shortcut-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.shortcut-row + .shortcut-row {
+  border-top: 1px solid var(--color-line-subtle, var(--color-line));
+}
+
+/* Full-width category card lays out rows in 2 balanced columns on desktop (unless only 1 item matched). */
+@media (min-width: 641px) {
+  .shortcut-group-grid[data-group-count='1'] .shortcut-list:not([data-single-item]),
+  .shortcut-group-grid[data-group-count='3'] .shortcut-group:last-child .shortcut-list:not([data-single-item]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shortcut-group-grid[data-group-count='1'] .shortcut-list:not([data-single-item]) .shortcut-row + .shortcut-row,
+  .shortcut-group-grid[data-group-count='3'] .shortcut-group:last-child .shortcut-list:not([data-single-item]) .shortcut-row + .shortcut-row {
+    border-top: 0;
+  }
+
+  .shortcut-group-grid[data-group-count='1'] .shortcut-list:not([data-single-item]) .shortcut-row:nth-child(n + 3),
+  .shortcut-group-grid[data-group-count='3'] .shortcut-group:last-child .shortcut-list:not([data-single-item]) .shortcut-row:nth-child(n + 3) {
+    border-top: 1px solid var(--color-line-subtle, var(--color-line));
+  }
+
+  .shortcut-group-grid[data-group-count='1'] .shortcut-list:not([data-single-item]) .shortcut-row:nth-child(2n),
+  .shortcut-group-grid[data-group-count='3'] .shortcut-group:last-child .shortcut-list:not([data-single-item]) .shortcut-row:nth-child(2n) {
+    border-left: 1px solid var(--color-line-subtle, var(--color-line));
+  }
+}
+
+.shortcut-row-info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-0);
+  min-width: 0;
+}
+
+.shortcut-row-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.shortcut-name {
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-regular);
+  line-height: var(--lh-ui);
+}
+
+.shortcut-context-pill {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 18px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  font-size: var(--text-badge);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-badge);
+  white-space: nowrap;
+}
+
+.shortcut-desc {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  overflow-wrap: anywhere;
+}
+
+.shortcut-keys {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.shortcut-combo-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.shortcut-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.shortcut-combo-sep {
+  color: var(--color-ink-faint);
+  font-size: var(--text-badge);
+  line-height: var(--lh-badge);
+  user-select: none;
+}
+
+/* Flat keycaps shared with the command palette (search.css .command-palette-kbd): 20px, hairline, fill, 11/16 mono. */
+.shortcut-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-xs);
+  background: var(--color-fill);
+  box-shadow: none;
+  color: var(--color-ink-secondary);
+  font: var(--weight-medium) var(--text-badge)/var(--lh-badge) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.shortcut-keycap-inline {
+  min-width: 18px;
+  height: 18px;
+}
+
+:root[data-theme='dark'] .shortcut-keycap {
+  border-color: var(--color-line-strong);
+}
+
+.shortcut-cheatsheet-footer {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5);
+  border-top: 1px solid var(--color-line);
+  background: color-mix(in oklab, var(--color-ink) 2%, transparent);
+}
+
+@media (hover: hover) {
+  .shortcut-row:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .shortcut-cheatsheet-search,
+  .shortcut-palette-trigger {
+    min-height: var(--touch-target);
+  }
+}
+
+/* 760px and below: the palette's narrow layout (top-anchored, 8px gutter, full radius). */
+@media (max-width: 760px) {
+  .modal-backdrop:has(> .modal.shortcut-cheatsheet) {
+    align-items: flex-start;
+    padding: var(--space-2);
+  }
+
+  .shortcut-cheatsheet {
+    width: 100%;
+    max-height: calc(100dvh - 2 * var(--space-2));
+    border-radius: var(--radius-xl);
+    animation-name: dialog-in;
+  }
+}
+
+@media (max-width: 640px) {
+  .shortcut-cheatsheet .modal-header,
+  .shortcut-cheatsheet-search {
+    padding-inline: var(--space-4) var(--space-3);
+  }
+
+  .shortcut-cheatsheet-body {
+    padding: var(--space-3) var(--space-3) 0;
+  }
+
+  .shortcut-group-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
+
+  .shortcut-cheatsheet-footer {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .shortcut-palette-trigger {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shortcut-cheatsheet-search > svg,
+  .shortcut-row {
+    transition: none;
+  }
+}
+
+:root[data-reduced-motion='true'] :is(.shortcut-cheatsheet-search > svg, .shortcut-row) {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .shortcut-cheatsheet {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .shortcut-cheatsheet-body::after {
+    display: none;
+  }
+
+  .shortcut-cheatsheet-search,
+  .shortcut-cheatsheet-footer,
+  .shortcut-group-header {
+    background: Canvas;
+  }
+
+  .shortcut-group,
+  .shortcut-keycap,
+  .shortcut-context-pill {
+    border: 1px solid ButtonText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  .shortcut-cheatsheet-search:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

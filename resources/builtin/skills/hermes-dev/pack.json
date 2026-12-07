@@ -1,0 +1,66 @@
+{
+ "pack": "hermes-dev",
+ "category": "软件开发",
+ "license": "MIT",
+ "copyright": "Copyright (c) 2025 Nous Research",
+ "source": "https://github.com/NousResearch/hermes-agent",
+ "commit": "e782db3f00b3",
+ "note": "从来源仓库中挑选的部分技能，只收录文本文件；图片等二进制文件、超过 200 KiB 的文件、上游项目的整份文档转储与自测脚本未收录。各技能的原作者见其 SKILL.md 的 author 字段，自带的 LICENSE 与 NOTICE 一并保留。",
+ "skills": [
+  {
+   "folder": "codebase-inspection",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "github",
+   "files": 17,
+   "left_out": 0
+  },
+  {
+   "folder": "requesting-code-review",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "simplify-code",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "systematic-debugging",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "test-driven-development",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "ast-grep",
+   "files": 11,
+   "left_out": 1
+  },
+  {
+   "folder": "pr-lens",
+   "files": 5,
+   "left_out": 0
+  },
+  {
+   "folder": "grill-me",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "docker-management",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "architecture-diagram",
+   "files": 2,
+   "left_out": 0
+  }
+ ]
+}

@@ -1,0 +1,408 @@
+/*
+ * Local Backups & Restore Section — studio craft pass.
+ * OKLab hairlines, concentric radii, dark-mode top specular rims (--color-rim),
+ * calm typography (<= 500 chrome weight, tabular counts/sizes/dates/schemas),
+ * zero bare `monospace` tail, Blink scrollbar guard, 44px coarse targets,
+ * [data-light='off'], reduced motion, and forced-colors.
+ */
+.local-backups {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 58rem;
+  width: 100%;
+}
+.local-backups-heading,
+.local-backup-restore > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.local-backups h2,
+.local-backups h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+}
+.local-backups h2 {
+  font-size: var(--text-lg);
+  line-height: var(--lh-prose);
+  letter-spacing: 0;
+}
+.local-backups h3 {
+  font-size: var(--text-ui);
+  line-height: var(--lh-ui);
+}
+.local-backups p {
+  margin: var(--space-1) 0;
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  color: var(--color-ink-muted);
+}
+
+.local-backup-location {
+  display: grid;
+  gap: var(--space-1);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+.local-backup-location > span {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+.local-backup-new,
+.local-backup-history,
+.local-backup-last {
+  display: grid;
+  gap: var(--space-3);
+}
+.local-backup-new > .button { justify-self: start; }
+
+.local-backup-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.local-backup-choices label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  cursor: pointer;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 12%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+:root[data-theme='dark'] .local-backup-choices label {
+  background: var(--color-surface-raised);
+  border-color: color-mix(in oklab, var(--color-ink) 12%, transparent);
+  box-shadow: inset 0 1px 0 var(--color-rim), var(--shadow-xs);
+}
+@media (hover: hover) {
+  .local-backup-choices label:not(:has(input:disabled)):hover {
+    border-color: color-mix(in oklab, var(--color-ink) 20%, transparent);
+    background: color-mix(in oklab, var(--color-ink) 3%, var(--color-surface));
+  }
+  :root[data-theme='dark'] .local-backup-choices label:not(:has(input:disabled)):hover {
+    background: color-mix(in oklab, var(--color-ink) 4.5%, var(--color-surface-raised));
+  }
+}
+.local-backup-choices label:has(input:checked) {
+  border-color: color-mix(in oklab, var(--color-ink) 24%, transparent);
+  background: var(--color-surface-selected);
+  box-shadow: inset 0 1px 0 var(--color-rim);
+}
+.local-backup-choices label:has(input:focus-visible) {
+  outline: 1.5px solid var(--color-focus);
+  outline-offset: 1px;
+  box-shadow: var(--shadow-focus-halo);
+}
+.local-backup-choices label:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.local-backup-choices input { margin-top: 3px; flex-shrink: 0; }
+.local-backup-choices span { display: grid; gap: var(--space-1); }
+.local-backup-choices strong {
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  line-height: var(--lh-ui);
+  font-weight: var(--weight-medium);
+}
+.local-backup-choices small {
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  color: var(--color-ink-muted);
+}
+
+.local-backup-preview,
+.local-backup-restore {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 9%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  box-shadow: inset 0 1px 0 var(--color-rim);
+}
+:root[data-theme='dark'] .local-backup-preview,
+:root[data-theme='dark'] .local-backup-restore {
+  background: var(--color-surface-raised);
+  border-color: color-mix(in oklab, var(--color-ink) 11%, transparent);
+  box-shadow: inset 0 1px 0 var(--color-rim), var(--shadow-xs);
+}
+.local-backup-preview > p,
+.local-backup-restore > p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.local-backup-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.local-backups details > summary {
+  cursor: pointer;
+  width: fit-content;
+  min-height: var(--control-height-sm);
+  padding: var(--space-1) var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  border-radius: var(--radius-md);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  .local-backups details > summary:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+.local-backups details > summary:focus-visible {
+  outline: 1.5px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.local-backups ul {
+  list-style: none;
+  margin: var(--space-1) 0;
+  padding: 0;
+}
+
+.local-backup-history > ul > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) 0;
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+.local-backup-history li > div:first-child {
+  display: flex;
+  gap: var(--space-1) var(--space-3);
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.local-backup-history li > div:first-child > strong {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+}
+.local-backup-history time,
+.local-backup-history li > div > span {
+  font-size: var(--text-ui);
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.local-backup-history li > .config-path {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.local-backup-history h3 > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.local-backup-command {
+  display: grid;
+  gap: var(--space-2);
+}
+.local-backup-command > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.local-backup-command > header strong {
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+}
+.local-backup-command textarea {
+  width: 100%;
+  min-height: 5rem;
+  padding: var(--space-3);
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 10%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--color-code-bg);
+  color: var(--color-code-ink);
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  line-height: var(--lh-code);
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+.local-backup-command textarea:focus {
+  border-color: var(--color-focus);
+  outline: 2px solid transparent;
+  box-shadow: var(--shadow-focus-halo);
+}
+.local-backup-command > span {
+  font-size: var(--text-ui);
+  color: var(--color-ink-muted);
+}
+
+.local-backup-config-summary > p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.local-backup-config-summary li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+.local-backup-config-summary li > strong {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+}
+.local-backup-config-summary li > span {
+  font-size: var(--text-ui);
+  color: var(--color-ink-muted);
+}
+.local-backup-config-summary code {
+  width: fit-content;
+  padding: 1px 6px;
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  border-radius: var(--radius-xs);
+  background: var(--color-code-chip-bg);
+  color: var(--color-code-chip-ink);
+  font-size: var(--text-xs);
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+.local-backup-targets {
+  max-height: 24rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.local-backup-targets li,
+.local-backup-preview details li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+.local-backup-targets li > strong,
+.local-backup-preview details li > strong {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+}
+.local-backup-targets li > span,
+.local-backup-preview details li > span {
+  font-size: var(--text-ui);
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.local-backup-restore ol {
+  margin: var(--space-1) 0;
+  padding-left: 1.4rem;
+  line-height: var(--lh-ui-prose);
+  color: var(--color-ink-secondary);
+}
+
+/* Flat lighting tier ----------------------------------------------------- */
+:root[data-light='off'] .local-backup-choices label,
+:root[data-light='off'] .local-backup-choices label:has(input:checked),
+:root[data-light='off'] .local-backup-preview,
+:root[data-light='off'] .local-backup-restore {
+  border-color: var(--color-line-strong);
+  box-shadow: none;
+}
+
+/* Blink-safe scrollbar guard --------------------------------------------- */
+@supports not selector(::-webkit-scrollbar) {
+  .local-backup-targets,
+  .local-backup-command textarea {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
+}
+
+@media (max-width: 620px) {
+  .local-backup-choices { grid-template-columns: 1fr; gap: var(--space-2); }
+  .local-backups-heading { gap: var(--space-3); }
+  .local-backup-preview, .local-backup-restore { padding: var(--space-4); }
+  .local-backup-history > ul > li { gap: var(--space-2); }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .local-backup-choices label,
+  .local-backups details > summary,
+  .local-backup-new > .button,
+  .local-backup-actions > .button,
+  .local-backup-history button,
+  .local-backup-restore > header button,
+  .local-backup-command button {
+    min-height: var(--touch-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .local-backup-choices label,
+  .local-backups details > summary,
+  .local-backup-command textarea {
+    transition: none !important;
+  }
+}
+:root[data-reduced-motion='true'] .local-backup-choices label,
+:root[data-reduced-motion='true'] .local-backups details > summary,
+:root[data-reduced-motion='true'] .local-backup-command textarea {
+  transition: none !important;
+}
+
+@media (forced-colors: active) {
+  .local-backup-choices label,
+  .local-backup-preview,
+  .local-backup-restore,
+  .local-backup-command textarea,
+  .local-backup-config-summary code,
+  .local-backup-location,
+  .local-backup-history > ul > li {
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+  .local-backup-choices label:has(input:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -1px;
+  }
+  .local-backups :is(button, summary, textarea, input):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}

@@ -1,0 +1,972 @@
+/*
+ * Optional Five-Tab Research Artifact Inspector (`C5-3`).
+ * Calm desktop studio surface: tokens from styles/tokens.css only, font-weight <= 500,
+ * every :hover guarded by @media (hover: hover), scrollbar-width guarded by @supports,
+ * native <progress> and pure SVG sparkline styling (zero inline styles / strict CSP).
+ */
+
+.artifact-inspector {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+/* Header ----------------------------------------------------------------- */
+.ainsp-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--topbar-height, 44px);
+  padding: 6px var(--space-3);
+  border-bottom: var(--border-hairline, 1px) solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.ainsp-heading {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.ainsp-title {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-ui);
+  letter-spacing: var(--tracking-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ainsp-subtitle {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ainsp-icon-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: var(--border-hairline, 1px) solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.ainsp-icon-btn:active {
+  background: var(--color-surface-press);
+}
+
+.ainsp-icon-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* Segmented 5-Tab Bar ---------------------------------------------------- */
+.ainsp-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  margin: var(--space-2) var(--space-3) 0;
+  padding: 2px;
+  border: var(--border-hairline, 1px) solid var(--color-line-subtle, var(--color-line));
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.ainsp-tab {
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 var(--space-2);
+  border: var(--border-hairline, 1px) solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.ainsp-tab[data-active='true'] {
+  border-color: var(--color-line);
+  background: var(--color-segment-active, var(--color-surface));
+  color: var(--color-ink);
+  box-shadow: var(--shadow-segment, var(--shadow-xs));
+}
+
+:root[data-light='off'] .ainsp-tab[data-active='true'] {
+  box-shadow: none;
+}
+
+.ainsp-tab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.ainsp-tab-icon {
+  flex: 0 0 auto;
+  color: var(--color-ink-faint);
+}
+
+.ainsp-tab[data-active='true'] .ainsp-tab-icon {
+  color: var(--color-ink-secondary);
+}
+
+.ainsp-tab-count {
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Body & Scrollbar ------------------------------------------------------- */
+.ainsp-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: var(--space-3);
+}
+
+.ainsp-body:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.ainsp-body::-webkit-scrollbar,
+.ainsp-tabs::-webkit-scrollbar,
+.ainsp-code-snippet::-webkit-scrollbar,
+.ainsp-log-list::-webkit-scrollbar,
+.ainsp-table-wrap::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.ainsp-body::-webkit-scrollbar-track,
+.ainsp-tabs::-webkit-scrollbar-track,
+.ainsp-code-snippet::-webkit-scrollbar-track,
+.ainsp-log-list::-webkit-scrollbar-track,
+.ainsp-table-wrap::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ainsp-body::-webkit-scrollbar-thumb,
+.ainsp-tabs::-webkit-scrollbar-thumb,
+.ainsp-code-snippet::-webkit-scrollbar-thumb,
+.ainsp-log-list::-webkit-scrollbar-thumb,
+.ainsp-table-wrap::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-full);
+  background: transparent;
+}
+
+.ainsp-body:focus-within::-webkit-scrollbar-thumb,
+.ainsp-code-snippet:focus-within::-webkit-scrollbar-thumb,
+.ainsp-log-list:focus-within::-webkit-scrollbar-thumb {
+  background: var(--color-scrollbar);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .ainsp-body,
+  .ainsp-tabs,
+  .ainsp-code-snippet,
+  .ainsp-log-list,
+  .ainsp-table-wrap {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
+}
+
+.ainsp-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ainsp-empty {
+  margin: 0;
+  padding: var(--space-4) var(--space-3);
+  border: var(--border-hairline, 1px) dashed var(--color-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.ainsp-caption {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+}
+
+.ainsp-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-autospace: no-autospace;
+}
+
+.ainsp-muted {
+  color: var(--color-ink-muted);
+}
+
+/* Cards & Lists ---------------------------------------------------------- */
+.ainsp-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ainsp-card,
+.ainsp-orx-card,
+.ainsp-log-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--border-hairline, 1px) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+}
+
+:root[data-light='off'] .ainsp-card,
+:root[data-light='off'] .ainsp-orx-card,
+:root[data-light='off'] .ainsp-log-section {
+  box-shadow: none;
+}
+
+.ainsp-section-head,
+.ainsp-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ainsp-section-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ainsp-live-icon {
+  flex: 0 0 auto;
+  color: var(--color-live);
+}
+
+.ainsp-kicker {
+  margin: 0;
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.03em;
+}
+
+.ainsp-subkicker {
+  display: block;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+/* Pills & Actions -------------------------------------------------------- */
+.ainsp-pill,
+.ainsp-path-pill,
+.ainsp-severity-pill {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 20px;
+  padding: 0 7px;
+  border: var(--border-hairline, 1px) solid var(--color-line);
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ainsp-path-pill {
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--color-code-chip-bg);
+  color: var(--color-code-chip-ink);
+  font-family: var(--font-mono);
+  text-autospace: no-autospace;
+  text-overflow: ellipsis;
+}
+
+.ainsp-pill[data-tone='live'] {
+  border-color: color-mix(in oklab, var(--color-live) 28%, var(--color-line));
+  background: var(--color-live-soft);
+  color: var(--color-live-ink);
+}
+
+.ainsp-pill[data-tone='success'] {
+  border-color: color-mix(in oklab, var(--color-success-ink) 26%, var(--color-line));
+  background: var(--color-success-soft);
+  color: var(--color-success-ink);
+}
+
+.ainsp-pill[data-tone='warning'] {
+  border-color: color-mix(in oklab, var(--color-warning-dot) 28%, var(--color-line));
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+}
+
+.ainsp-pill[data-tone='danger'] {
+  border-color: color-mix(in oklab, var(--color-danger-dot) 30%, var(--color-line));
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+}
+
+.ainsp-card-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ainsp-action,
+.ainsp-anchor-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: var(--border-hairline, 1px) solid var(--color-line-strong);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  color: var(--color-ink-secondary);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.ainsp-anchor-btn {
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  color: var(--color-link);
+  text-autospace: no-autospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ainsp-action:active,
+.ainsp-anchor-btn:active {
+  background: var(--color-surface-press);
+}
+
+.ainsp-action:focus-visible,
+.ainsp-anchor-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* Code Tab --------------------------------------------------------------- */
+.ainsp-code-meta {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ainsp-diff-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.ainsp-diff-add {
+  color: var(--color-diff-add-ink);
+}
+
+.ainsp-diff-del {
+  color: var(--color-diff-del-ink);
+}
+
+.ainsp-card-summary {
+  margin: 0;
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+}
+
+.ainsp-code-snippet {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline, 1px) solid var(--color-code-line);
+  border-radius: var(--radius-xs);
+  background: var(--color-code-bg);
+  color: var(--color-code-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 18px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Log & ::orx:: Tab ------------------------------------------------------ */
+.ainsp-status-note {
+  margin: 0;
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.ainsp-progress-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-2);
+  border: var(--border-hairline, 1px) solid var(--color-line-subtle, var(--color-line));
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+}
+
+.ainsp-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.ainsp-progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  overflow: hidden;
+  appearance: none;
+}
+
+.ainsp-progress::-webkit-progress-bar {
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+}
+
+.ainsp-progress::-webkit-progress-value {
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  transition: width var(--duration-fast) var(--ease-standard);
+}
+
+.ainsp-progress::-moz-progress-bar {
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+.ainsp-eta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px var(--space-3);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+}
+
+.ainsp-eta-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.ainsp-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.ainsp-metric-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.ainsp-metric-table th {
+  padding: 5px 6px;
+  border-bottom: var(--border-hairline, 1px) solid var(--color-line);
+  color: var(--color-ink-muted);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ainsp-metric-table td {
+  padding: 6px;
+  border-bottom: var(--border-hairline, 1px) solid var(--color-line-subtle, var(--color-line));
+  vertical-align: middle;
+}
+
+.ainsp-metric-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ainsp-metric-name {
+  max-width: 132px;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ainsp-sparkline-cell {
+  width: 120px;
+}
+
+.ainsp-sparkline {
+  display: block;
+  width: 120px;
+  height: 28px;
+  overflow: visible;
+}
+
+.ainsp-sparkline-line {
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ainsp-artifact-list,
+.ainsp-manifest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ainsp-artifact-row,
+.ainsp-manifest-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px var(--space-2);
+  border: var(--border-hairline, 1px) solid var(--color-line-subtle, var(--color-line));
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-sunken);
+  min-width: 0;
+}
+
+.ainsp-artifact-info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ainsp-log-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 280px;
+  margin: 0;
+  padding: var(--space-2);
+  border: var(--border-hairline, 1px) solid var(--color-code-line);
+  border-radius: var(--radius-xs);
+  background: var(--color-code-bg);
+  overflow: auto;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.ainsp-log-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.ainsp-log-line[data-orx='true'] {
+  background: var(--color-live-soft);
+}
+
+.ainsp-log-line[data-stream='stderr'] .ainsp-log-text {
+  color: var(--color-danger-ink);
+}
+
+.ainsp-log-num {
+  flex: 0 0 24px;
+  color: var(--color-ink-faint);
+  text-align: right;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.ainsp-log-time {
+  flex: 0 0 auto;
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ainsp-log-text {
+  min-width: 0;
+  color: var(--color-code-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Messages Tab ----------------------------------------------------------- */
+.ainsp-message-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ainsp-message-route {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ainsp-actor {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+}
+
+.ainsp-route-arrow {
+  flex: 0 0 auto;
+  color: var(--color-ink-faint);
+}
+
+.ainsp-message-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ainsp-meta-time {
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.ainsp-message-text {
+  margin: 0;
+  color: var(--color-ink-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Environment & ContextManifest Tab -------------------------------------- */
+.ainsp-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+.ainsp-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-bottom: 5px;
+  border-bottom: var(--border-hairline, 1px) solid var(--color-line-subtle, var(--color-line));
+}
+
+.ainsp-facts dt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+}
+
+.ainsp-facts dd {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-autospace: no-autospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ainsp-manifest-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.ainsp-manifest-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ainsp-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: var(--space-2);
+  border-top: var(--border-hairline, 1px) solid var(--color-line-subtle, var(--color-line));
+}
+
+.ainsp-manifest-skill-info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.ainsp-manifest-primary {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.ainsp-manifest-skill-meta {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Review Tab ------------------------------------------------------------- */
+.ainsp-review-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ainsp-severity-pill[data-severity='blocker'] {
+  border-color: color-mix(in oklab, var(--color-danger-dot) 32%, var(--color-line));
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+}
+
+.ainsp-severity-pill[data-severity='major'] {
+  border-color: color-mix(in oklab, var(--color-warning-dot) 30%, var(--color-line));
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+}
+
+.ainsp-severity-pill[data-severity='minor'] {
+  border-color: color-mix(in oklab, var(--color-accent) 26%, var(--color-line));
+  background: var(--color-info-soft);
+  color: var(--color-info-ink);
+}
+
+.ainsp-severity-pill[data-severity='note'] {
+  border-color: var(--color-line);
+  background: var(--color-fill);
+  color: var(--color-ink-muted);
+}
+
+.ainsp-review-card[data-severity='blocker'] {
+  box-shadow: inset 2.5px 0 0 var(--color-danger-dot), var(--shadow-xs);
+}
+
+.ainsp-review-card[data-severity='major'] {
+  box-shadow: inset 2.5px 0 0 var(--color-warning-dot), var(--shadow-xs);
+}
+
+.ainsp-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ainsp-review-reviewer {
+  color: var(--color-ink-secondary);
+  font-weight: var(--weight-medium);
+}
+
+.ainsp-review-summary-text {
+  margin: 0;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.ainsp-review-evidence,
+.ainsp-review-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
+.ainsp-review-label {
+  flex: 0 0 auto;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+/* Hover states strictly guarded by @media (hover: hover) ----------------- */
+@media (hover: hover) {
+  .ainsp-icon-btn:hover {
+    border-color: var(--color-line);
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+
+  .ainsp-tab:hover:not([data-active='true']) {
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+
+  .ainsp-action:hover,
+  .ainsp-anchor-btn:hover {
+    border-color: var(--color-line-strong);
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+
+  .ainsp-body:hover::-webkit-scrollbar-thumb,
+  .ainsp-tabs:hover::-webkit-scrollbar-thumb,
+  .ainsp-code-snippet:hover::-webkit-scrollbar-thumb,
+  .ainsp-log-list:hover::-webkit-scrollbar-thumb,
+  .ainsp-table-wrap:hover::-webkit-scrollbar-thumb {
+    background: var(--color-scrollbar);
+  }
+}
+
+/* Touch targets, Reduced Motion & Forced Colors -------------------------- */
+@media (hover: none), (pointer: coarse) {
+  .ainsp-icon-btn {
+    width: var(--touch-target, 44px);
+    height: var(--touch-target, 44px);
+  }
+
+  .ainsp-tab,
+  .ainsp-action,
+  .ainsp-anchor-btn {
+    min-height: var(--touch-target, 44px);
+    height: auto;
+    padding: var(--space-1) var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ainsp-icon-btn,
+  .ainsp-tab,
+  .ainsp-action,
+  .ainsp-anchor-btn,
+  .ainsp-progress::-webkit-progress-value {
+    transition: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .ainsp-icon-btn,
+:root[data-reduced-motion='true'] .ainsp-tab,
+:root[data-reduced-motion='true'] .ainsp-action,
+:root[data-reduced-motion='true'] .ainsp-anchor-btn,
+:root[data-reduced-motion='true'] .ainsp-progress::-webkit-progress-value {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .ainsp-card,
+  .ainsp-orx-card,
+  .ainsp-log-section,
+  .ainsp-tabs,
+  .ainsp-action,
+  .ainsp-anchor-btn {
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+
+  .ainsp-tab[data-active='true'] {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .ainsp-sparkline-line {
+    stroke: CanvasText;
+  }
+}

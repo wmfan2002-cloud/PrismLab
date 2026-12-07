@@ -1,0 +1,1360 @@
+//! Authenticated, process-local desktop update status, changelog, SHA-256 verified
+//! download, and release-manifest checks.
+
+use std::{
+    cmp::Ordering,
+    fs::{self, File},
+    io::{Read, Write},
+    path::{Path, PathBuf},
+    process::{Child, Command, Stdio},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering as AtomicOrdering},
+    },
+    thread,
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
+
+use axum::{
+    Json, Router,
+    http::StatusCode,
+    routing::{get, post},
+};
+use hyper::Uri;
+use ring::digest::{Context as DigestContext, SHA256};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+
+use crate::error::ApiError;
+
+const DEFAULT_MANIFEST_URL: &str = "https://prismlab.wmxs.tech/updates/latest.json";
+const DEFAULT_CHANGELOG_URL: &str = "https://prismlab.wmxs.tech/updates/changelog.json";
+const DEFAULT_RELEASE_PAGE_URL: &str = "https://github.com/wmfan2002-cloud/PrismLab/releases";
+const LOCAL_MANIFEST_SOURCE: &str = "file://local-manifest";
+const MANIFEST_LIMIT: usize = 256 * 1024;
+const INSTALLER_LIMIT: u64 = 256 * 1024 * 1024;
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
+const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
+const MAX_CHANGELOG_ENTRIES: usize = 24;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+struct ChangelogEntry {
+    version: String,
+    #[serde(default)]
+    date: Option<String>,
+    #[serde(default)]
+    title: Option<String>,
+    notes: String,
+    #[serde(default)]
+    release_page_url: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum DownloadPhase {
+    Idle,
+    Downloading,
+    Verifying,
+    Ready,
+    Installing,
+    Error,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+struct AppUpdateDownloadState {
+    phase: DownloadPhase,
+    version: Option<String>,
+    downloaded_bytes: u64,
+    total_bytes: Option<u64>,
+    progress_percent: Option<u8>,
+    verified_sha256: Option<String>,
+    file_name: Option<String>,
+    error: Option<String>,
+}
+
+impl Default for AppUpdateDownloadState {
+    fn default() -> Self {
+        Self {
+            phase: DownloadPhase::Idle,
+            version: None,
+            downloaded_bytes: 0,
+            total_bytes: None,
+            progress_percent: None,
+            verified_sha256: None,
+            file_name: None,
+            error: None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+struct AppUpdateView {
+    current_version: String,
+    status: UpdateStatus,
+    latest_version: Option<String>,
+    release_notes: Option<String>,
+    release_date: Option<String>,
+    download_url: Option<String>,
+    download_sha256: Option<String>,
+    can_in_app_install: bool,
+    release_page_url: Option<String>,
+    changelog_url: Option<String>,
+    changelog: Vec<ChangelogEntry>,
+    download: AppUpdateDownloadState,
+    manifest_url: String,
+    configured: bool,
+    checked_at_ms: Option<u64>,
+    error: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum UpdateStatus {
+    Idle,
+    Checking,
+    UpToDate,
+    Available,
+    Unconfigured,
+    Error,
+}
+
+#[derive(Clone, Debug)]
+struct VerifiedInstaller {
+    version: String,
+    sha256: String,
+    path: PathBuf,
+    file_name: String,
+}
+
+#[derive(Clone)]
+struct AppUpdateState {
+    view: Arc<Mutex<AppUpdateView>>,
+    verified_installer: Arc<Mutex<Option<VerifiedInstaller>>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Manifest {
+    version: String,
+    #[serde(default)]
+    pub_date: Option<String>,
+    #[serde(default)]
+    notes: Option<String>,
+    #[serde(default)]
+    release_page_url: Option<String>,
+    #[serde(default)]
+    changelog_url: Option<String>,
+    #[serde(default)]
+    changelog: Option<Vec<ChangelogEntry>>,
+    #[serde(default)]
+    platforms: Option<std::collections::HashMap<String, Platform>>,
+    #[serde(default)]
+    download_url: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Platform {
+    url: String,
+    #[serde(default)]
+    sha256: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum ChangelogPayload {
+    List(Vec<ChangelogEntry>),
+    Wrapped { entries: Vec<ChangelogEntry> },
+}
+
+pub(crate) fn routes() -> Router {
+    let state = AppUpdateState {
+        view: Arc::new(Mutex::new(initial_view())),
+        verified_installer: Arc::new(Mutex::new(None)),
+    };
+    Router::new()
+        .route("/api/v1/app/update", get(get_update))
+        .route("/api/v1/app/update/check", post(check_update))
+        .route("/api/v1/app/update/download", post(start_download))
+        .route("/api/v1/app/update/install", post(install_update))
+        .route("/api/v1/app/update/open-download", post(open_download))
+        .with_state(state)
+}
+
+fn bundled_changelog() -> Vec<ChangelogEntry> {
+    vec![ChangelogEntry {
+        version: env!("CARGO_PKG_VERSION").to_owned(),
+        date: Some("2026-12-07".to_owned()),
+        title: Some("多 Agent 协作升级、渐进光谱思考滑块与工作区零污染".to_owned()),
+        notes: [
+            "### 核心亮点",
+            "- **全量 Agent 思考等级适配**：支持读取上游模型元数据与自定义思考档位；现代 Claude Code 全模型放开 `ultracode` 与 Fast 模式。",
+            "- **DeepSeek Harness & Grok Build 接入**：补齐自定义 API 渠道、本地模型发现与 ACP 双角色协作。",
+            "- **工作区零污染锁迁移**：工作区独占锁迁移至私有应用数据目录，打开桌面或项目文件夹不再生成 `.prismlab-owner.*`。",
+            "- **内置工具与应用内更新**：设置页新增「内置浏览器与工具」面板、渐进光谱思考滑块、可选界面视觉特效及 SHA-256 校验的应用内更新。",
+        ]
+        .join("\n"),
+        release_page_url: Some(format!(
+            "{DEFAULT_RELEASE_PAGE_URL}/tag/v{}",
+            env!("CARGO_PKG_VERSION")
+        )),
+    }]
+}
+
+fn resolved_manifest_url() -> String {
+    std::env::var("PRISMLAB_UPDATE_MANIFEST_URL")
+        .unwrap_or_else(|_| DEFAULT_MANIFEST_URL.to_owned())
+        .trim()
+        .to_owned()
+}
+
+fn initial_view() -> AppUpdateView {
+    let manifest_url = resolved_manifest_url();
+    let configured = !is_placeholder_url(&manifest_url) && safe_web_url(&manifest_url).is_some();
+    let changelog = bundled_changelog();
+    AppUpdateView {
+        current_version: env!("CARGO_PKG_VERSION").to_owned(),
+        status: UpdateStatus::Idle,
+        latest_version: None,
+        release_notes: changelog.first().map(|entry| entry.notes.clone()),
+        release_date: changelog.first().and_then(|entry| entry.date.clone()),
+        download_url: None,
+        download_sha256: None,
+        can_in_app_install: false,
+        release_page_url: Some(DEFAULT_RELEASE_PAGE_URL.to_owned()),
+        changelog_url: Some(DEFAULT_CHANGELOG_URL.to_owned()),
+        changelog,
+        download: AppUpdateDownloadState::default(),
+        manifest_url: manifest_label(&manifest_url),
+        configured,
+        checked_at_ms: None,
+        error: None,
+    }
+}
+
+async fn get_update(
+    axum::extract::State(state): axum::extract::State<AppUpdateState>,
+) -> Result<Json<AppUpdateView>, ApiError> {
+    state
+        .view
+        .lock()
+        .map(|view| Json(view.clone()))
+        .map_err(|_| ApiError::storage())
+}
+
+async fn check_update(
+    axum::extract::State(state): axum::extract::State<AppUpdateState>,
+) -> Result<Json<AppUpdateView>, ApiError> {
+    {
+        let mut view = state.view.lock().map_err(|_| ApiError::storage())?;
+        view.status = UpdateStatus::Checking;
+        view.error = None;
+    }
+
+    let mut next = resolve_update().await;
+    let mut view = state.view.lock().map_err(|_| ApiError::storage())?;
+    let same_target = view.download.phase != DownloadPhase::Idle
+        && view.download.version.as_deref() == next.latest_version.as_deref()
+        && view.download_sha256.as_deref() == next.download_sha256.as_deref();
+    if same_target {
+        next.download = view.download.clone();
+    } else if matches!(
+        view.download.phase,
+        DownloadPhase::Downloading | DownloadPhase::Verifying
+    ) {
+        next.download = view.download.clone();
+    } else {
+        if let Ok(mut verified) = state.verified_installer.lock() {
+            *verified = None;
+        }
+    }
+    *view = next.clone();
+    Ok(Json(next))
+}
+
+async fn resolve_update() -> AppUpdateView {
+    let local_file =
+        std::env::var_os("PRISMLAB_UPDATE_MANIFEST_FILE").filter(|value| !value.is_empty());
+    if let Some(path) = local_file {
+        let path = PathBuf::from(path);
+        let raw = tokio::task::spawn_blocking(move || read_bounded_file(&path)).await;
+        return match raw {
+            Ok(Ok(bytes)) => manifest_view(&bytes, LOCAL_MANIFEST_SOURCE, true, now_ms()),
+            _ => error_view(LOCAL_MANIFEST_SOURCE, true, "无法读取本机更新清单。"),
+        };
+    }
+
+    let configured_url = resolved_manifest_url();
+    let manifest_url = configured_url.as_str();
+    if is_placeholder_url(manifest_url) {
+        return unconfigured_view(manifest_url);
+    }
+
+    if safe_web_url(manifest_url).is_none() {
+        return error_view(
+            manifest_url,
+            true,
+            "更新清单地址须使用 HTTPS，或本机回环 HTTP。",
+        );
+    }
+
+    let url = manifest_url.to_owned();
+    let fetched = tokio::task::spawn_blocking(move || fetch_bounded(&url)).await;
+    let mut view = match fetched {
+        Ok(Ok(bytes)) => manifest_view(&bytes, manifest_url, true, now_ms()),
+        _ => return error_view(manifest_url, true, "无法在 10 秒内取得有效更新清单。"),
+    };
+
+    if view.status != UpdateStatus::Error && view.changelog.len() <= 1 {
+        let changelog_url = view
+            .changelog_url
+            .clone()
+            .or_else(|| derive_sibling_changelog_url(manifest_url));
+        if let Some(remote_changelog_url) = changelog_url
+            && safe_web_url(&remote_changelog_url).is_some()
+        {
+            let fetch_url = remote_changelog_url.clone();
+            if let Ok(Ok(bytes)) = tokio::task::spawn_blocking(move || fetch_bounded(&fetch_url)).await
+                && let Some(entries) = parse_changelog_bytes(&bytes)
+            {
+                view.changelog = entries;
+                view.changelog_url = Some(remote_changelog_url);
+            }
+        }
+    }
+    view
+}
+
+fn derive_sibling_changelog_url(manifest_url: &str) -> Option<String> {
+    let parsed = safe_web_url(manifest_url)?;
+    let scheme = parsed.scheme_str()?;
+    let authority = parsed.authority()?.as_str();
+    let path = parsed.path();
+    let prefix = path.rsplit_once('/').map_or("", |(dir, _)| dir);
+    let candidate = format!("{scheme}://{authority}{prefix}/changelog.json");
+    safe_web_url(&candidate).map(|_| candidate)
+}
+
+fn sanitize_changelog(entries: Vec<ChangelogEntry>) -> Vec<ChangelogEntry> {
+    entries
+        .into_iter()
+        .filter(|entry| !entry.version.trim().is_empty() && !entry.notes.trim().is_empty())
+        .take(MAX_CHANGELOG_ENTRIES)
+        .map(|mut entry| {
+            entry.version = entry.version.trim().trim_start_matches('v').to_owned();
+            entry.release_page_url = entry
+                .release_page_url
+                .as_deref()
+                .filter(|url| safe_web_url(url).is_some())
+                .map(str::to_owned);
+            entry
+        })
+        .collect()
+}
+
+fn parse_changelog_bytes(bytes: &[u8]) -> Option<Vec<ChangelogEntry>> {
+    if bytes.len() > MANIFEST_LIMIT {
+        return None;
+    }
+    let payload = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+    let parsed = serde_json::from_slice::<ChangelogPayload>(payload).ok()?;
+    let entries = match parsed {
+        ChangelogPayload::List(entries) => entries,
+        ChangelogPayload::Wrapped { entries } => entries,
+    };
+    let clean = sanitize_changelog(entries);
+    (!clean.is_empty()).then_some(clean)
+}
+
+fn manifest_view(
+    bytes: &[u8],
+    manifest_url: &str,
+    configured: bool,
+    checked_at_ms: u64,
+) -> AppUpdateView {
+    let mut view = initial_view();
+    view.manifest_url = manifest_label(manifest_url);
+    view.configured = configured;
+    view.checked_at_ms = Some(checked_at_ms);
+
+    if bytes.len() > MANIFEST_LIMIT {
+        return fail_view(view, "更新清单超过 256 KiB。".to_owned());
+    }
+    let payload = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+    let Ok(manifest) = serde_json::from_slice::<Manifest>(payload) else {
+        return fail_view(view, "更新清单格式无效。".to_owned());
+    };
+    let Some(version_order) = compare_versions(&manifest.version, &view.current_version) else {
+        return fail_view(view, "更新清单中的版本号无效。".to_owned());
+    };
+
+    let platform_entry = manifest
+        .platforms
+        .as_ref()
+        .and_then(|platforms| platforms.get("windows-x86_64"))
+        .filter(|platform| platform.sha256.as_deref().is_some_and(valid_sha256))
+        .filter(|platform| safe_web_url(&platform.url).is_some());
+    let platform_download = platform_entry.map(|platform| platform.url.clone());
+    let download_sha256 = platform_entry
+        .and_then(|platform| platform.sha256.as_deref())
+        .map(str::to_ascii_lowercase);
+    let fallback_download = if manifest.platforms.is_none() {
+        manifest
+            .download_url
+            .as_deref()
+            .filter(|url| safe_web_url(url).is_some())
+            .map(str::to_owned)
+    } else {
+        None
+    };
+    let release_page_url = manifest
+        .release_page_url
+        .as_deref()
+        .filter(|url| safe_web_url(url).is_some())
+        .map(str::to_owned)
+        .or_else(|| Some(DEFAULT_RELEASE_PAGE_URL.to_owned()));
+    let changelog_url = manifest
+        .changelog_url
+        .as_deref()
+        .filter(|url| safe_web_url(url).is_some())
+        .map(str::to_owned)
+        .or_else(|| derive_sibling_changelog_url(manifest_url));
+
+    let download_url = platform_download.or(fallback_download);
+    view.status = if version_order == Ordering::Greater {
+        UpdateStatus::Available
+    } else {
+        UpdateStatus::UpToDate
+    };
+    view.latest_version = Some(manifest.version.clone());
+    view.release_notes = manifest.notes.clone();
+    view.release_date = manifest.pub_date.clone();
+    view.download_url = download_url.clone();
+    view.download_sha256 = download_sha256.clone();
+    view.can_in_app_install = cfg!(windows) && download_url.is_some() && download_sha256.is_some();
+    view.release_page_url = release_page_url.clone();
+    view.changelog_url = changelog_url;
+
+    if let Some(entries) = manifest.changelog {
+        let clean = sanitize_changelog(entries);
+        if !clean.is_empty() {
+            view.changelog = clean;
+        }
+    } else if let Some(notes) = manifest.notes.filter(|text| !text.trim().is_empty()) {
+        let clean_ver = manifest.version.trim().trim_start_matches('v').to_owned();
+        if !view.changelog.iter().any(|item| item.version == clean_ver) {
+            view.changelog.insert(
+                0,
+                ChangelogEntry {
+                    version: clean_ver,
+                    date: manifest.pub_date,
+                    title: None,
+                    notes,
+                    release_page_url,
+                },
+            );
+            view.changelog.truncate(MAX_CHANGELOG_ENTRIES);
+        }
+    }
+    view
+}
+
+async fn start_download(
+    axum::extract::State(state): axum::extract::State<AppUpdateState>,
+) -> Result<Json<AppUpdateView>, ApiError> {
+    if !cfg!(windows) {
+        return Err(ApiError {
+            status: StatusCode::CONFLICT,
+            code: "app_update_in_app_unsupported",
+            message: "当前平台暂不支持应用内安装，请使用浏览器下载更新。",
+        });
+    }
+
+    let (version, url, expected_sha256, file_name) = {
+        let mut view = state.view.lock().map_err(|_| ApiError::storage())?;
+        if matches!(
+            view.download.phase,
+            DownloadPhase::Downloading | DownloadPhase::Verifying
+        ) {
+            return Ok(Json(view.clone()));
+        }
+        if view.status != UpdateStatus::Available {
+            return Err(ApiError {
+                status: StatusCode::CONFLICT,
+                code: "app_update_not_available",
+                message: "当前没有可下载的新版本，请先检查更新。",
+            });
+        }
+        let version = view
+            .latest_version
+            .clone()
+            .and_then(|v| sanitize_version_for_filename(&v))
+            .ok_or(ApiError {
+                status: StatusCode::CONFLICT,
+                code: "app_update_download_unavailable",
+                message: "更新清单版本号无效，无法在应用内下载。",
+            })?;
+        let url = view
+            .download_url
+            .as_deref()
+            .filter(|raw| safe_web_url(raw).is_some())
+            .map(str::to_owned)
+            .ok_or(ApiError {
+                status: StatusCode::CONFLICT,
+                code: "app_update_download_unavailable",
+                message: "尚无可验证的更新下载地址，请先检查更新。",
+            })?;
+        let expected_sha256 = view
+            .download_sha256
+            .as_deref()
+            .filter(|hash| valid_sha256(hash))
+            .map(str::to_ascii_lowercase)
+            .ok_or(ApiError {
+                status: StatusCode::CONFLICT,
+                code: "app_update_sha256_missing",
+                message: "该版本缺少 SHA-256 校验值，请改用浏览器下载。",
+            })?;
+
+        if view.download.phase == DownloadPhase::Ready
+            && view.download.version.as_deref() == Some(version.as_str())
+            && view.download.verified_sha256.as_deref() == Some(expected_sha256.as_str())
+            && state
+                .verified_installer
+                .lock()
+                .ok()
+                .and_then(|guard| guard.as_ref().map(|item| item.path.is_file()))
+                .unwrap_or(false)
+        {
+            return Ok(Json(view.clone()));
+        }
+
+        let file_name = format!("PrismLab_{version}_x64-setup.exe");
+        view.download = AppUpdateDownloadState {
+            phase: DownloadPhase::Downloading,
+            version: Some(version.clone()),
+            downloaded_bytes: 0,
+            total_bytes: None,
+            progress_percent: Some(0),
+            verified_sha256: None,
+            file_name: Some(file_name.clone()),
+            error: None,
+        };
+        (version, url, expected_sha256, file_name)
+    };
+
+    let worker_state = state.clone();
+    let worker_version = version.clone();
+    let worker_file_name = file_name.clone();
+    let spawn_result = thread::Builder::new()
+        .name("prismlab-update-download".to_owned())
+        .spawn(move || {
+            run_verified_download(
+                worker_state,
+                worker_version,
+                url,
+                expected_sha256,
+                worker_file_name,
+            );
+        });
+    if spawn_result.is_err() {
+        let mut view = state.view.lock().map_err(|_| ApiError::storage())?;
+        view.download.phase = DownloadPhase::Error;
+        view.download.error = Some("无法启动更新下载任务，请稍后重试。".to_owned());
+        return Err(ApiError::storage());
+    }
+
+    let snapshot = state
+        .view
+        .lock()
+        .map(|view| view.clone())
+        .map_err(|_| ApiError::storage())?;
+    Ok(Json(snapshot))
+}
+
+fn run_verified_download(
+    state: AppUpdateState,
+    version: String,
+    url: String,
+    expected_sha256: String,
+    file_name: String,
+) {
+    let dir = match ensure_updates_directory() {
+        Ok(dir) => dir,
+        Err(message) => {
+            set_download_error(&state, message);
+            return;
+        }
+    };
+    let final_path = dir.join(&file_name);
+    let part_path = dir.join(format!("{file_name}.part"));
+    let headers_path = dir.join(format!("{file_name}.headers"));
+
+    let _ = fs::remove_file(&part_path);
+    let _ = fs::remove_file(&headers_path);
+
+    let outcome = stream_download_and_verify(
+        &state,
+        &url,
+        &part_path,
+        &headers_path,
+        &final_path,
+        &expected_sha256,
+    );
+    let _ = fs::remove_file(&headers_path);
+
+    match outcome {
+        Ok((bytes_written, verified_hash)) => {
+            if let Ok(mut verified) = state.verified_installer.lock() {
+                *verified = Some(VerifiedInstaller {
+                    version: version.clone(),
+                    sha256: verified_hash.clone(),
+                    path: final_path,
+                    file_name: file_name.clone(),
+                });
+            }
+            if let Ok(mut view) = state.view.lock() {
+                view.download = AppUpdateDownloadState {
+                    phase: DownloadPhase::Ready,
+                    version: Some(version),
+                    downloaded_bytes: bytes_written,
+                    total_bytes: Some(bytes_written),
+                    progress_percent: Some(100),
+                    verified_sha256: Some(verified_hash),
+                    file_name: Some(file_name),
+                    error: None,
+                };
+            }
+        }
+        Err(message) => {
+            let _ = fs::remove_file(&part_path);
+            set_download_error(&state, message);
+        }
+    }
+}
+
+fn set_download_error(state: &AppUpdateState, message: String) {
+    if let Ok(mut view) = state.view.lock() {
+        view.download.phase = DownloadPhase::Error;
+        view.download.error = Some(message);
+    }
+}
+
+fn stream_download_and_verify(
+    state: &AppUpdateState,
+    url: &str,
+    part_path: &Path,
+    headers_path: &Path,
+    final_path: &Path,
+    expected_sha256: &str,
+) -> Result<(u64, String), String> {
+    let mut part_file = File::create(part_path)
+        .map_err(|_| "无法在本地更新目录创建临时安装包文件。".to_owned())?;
+    let mut command = curl_command();
+    let mut child = command
+        .args([
+            "--disable",
+            "--fail",
+            "--silent",
+            "--show-error",
+            "--location",
+            "--max-redirs",
+            "5",
+            "--proto",
+            "=http,https",
+            "--proto-redir",
+            "=https",
+            "--max-time",
+            "600",
+            "--max-filesize",
+            "268435456",
+            "--dump-header",
+        ])
+        .arg(headers_path)
+        .args(["--url", url])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|_| "无法启动系统下载工具，请改用浏览器下载。".to_owned())?;
+
+    let mut stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| "无法读取下载流，请改用浏览器下载。".to_owned())?;
+
+    let mut digest = DigestContext::new(&SHA256);
+    let mut buffer = [0u8; 64 * 1024];
+    let mut downloaded: u64 = 0;
+    let mut last_reported: u64 = 0;
+    let mut total_bytes: Option<u64> = None;
+    let deadline = Instant::now() + DOWNLOAD_TIMEOUT;
+
+    loop {
+        if Instant::now() >= deadline {
+            stop_child(&mut child);
+            return Err("下载超时，请重试或改用浏览器下载。".to_owned());
+        }
+        let read = stdout.read(&mut buffer).map_err(|_| {
+            stop_child(&mut child);
+            "下载连接中断，请重试。".to_owned()
+        })?;
+        if read == 0 {
+            break;
+        }
+        downloaded = downloaded.saturating_add(read as u64);
+        if downloaded > INSTALLER_LIMIT {
+            stop_child(&mut child);
+            return Err("安装包体积超出安全上限（256 MiB）。".to_owned());
+        }
+        part_file.write_all(&buffer[..read]).map_err(|_| {
+            stop_child(&mut child);
+            "写入安装包文件失败，请检查磁盘空间。".to_owned()
+        })?;
+        digest.update(&buffer[..read]);
+
+        if total_bytes.is_none() {
+            total_bytes = parse_last_content_length(headers_path);
+        }
+        if downloaded.saturating_sub(last_reported) >= 128 * 1024 {
+            last_reported = downloaded;
+            let pct = total_bytes
+                .filter(|total| *total > 0)
+                .map(|total| ((downloaded.saturating_mul(100)) / total).min(99) as u8);
+            if let Ok(mut view) = state.view.lock() {
+                view.download.downloaded_bytes = downloaded;
+                view.download.total_bytes = total_bytes;
+                view.download.progress_percent = pct;
+            }
+        }
+    }
+
+    let status = child
+        .wait()
+        .map_err(|_| "下载进程异常终止，请重试。".to_owned())?;
+    if !status.success() {
+        return Err("无法从更新服务器下载安装包，请稍后重试或改用浏览器下载。".to_owned());
+    }
+    if downloaded == 0 {
+        return Err("下载到的安装包为空，请稍后重试。".to_owned());
+    }
+
+    if let Ok(mut view) = state.view.lock() {
+        view.download.phase = DownloadPhase::Verifying;
+        view.download.downloaded_bytes = downloaded;
+        view.download.total_bytes = total_bytes.or(Some(downloaded));
+        view.download.progress_percent = Some(99);
+    }
+
+    part_file
+        .sync_all()
+        .map_err(|_| "刷新安装包缓存失败，请重试。".to_owned())?;
+    drop(part_file);
+
+    let actual_sha256 = hex_digest(digest.finish().as_ref());
+    if actual_sha256 != expected_sha256 {
+        return Err(
+            "安装包 SHA-256 校验未通过，已自动删除损坏文件，请重试或改用浏览器下载。".to_owned(),
+        );
+    }
+
+    if final_path.exists() {
+        let _ = fs::remove_file(final_path);
+    }
+    fs::rename(part_path, final_path).map_err(|_| "无法保存已校验的安装包文件。".to_owned())?;
+    Ok((downloaded, actual_sha256))
+}
+
+async fn install_update(
+    axum::extract::State(state): axum::extract::State<AppUpdateState>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    if !cfg!(windows) {
+        return Err(ApiError {
+            status: StatusCode::CONFLICT,
+            code: "app_update_in_app_unsupported",
+            message: "当前平台暂不支持应用内安装，请使用浏览器下载更新。",
+        });
+    }
+
+    let verified = state
+        .verified_installer
+        .lock()
+        .map_err(|_| ApiError::storage())?
+        .clone()
+        .ok_or(ApiError {
+            status: StatusCode::CONFLICT,
+            code: "app_update_installer_not_ready",
+            message: "请先完成安装包下载与 SHA-256 校验。",
+        })?;
+
+    let launch_item = verified.clone();
+    tokio::task::spawn_blocking(move || verify_and_launch_installer(&launch_item))
+        .await
+        .map_err(|_| ApiError::storage())?
+        .map_err(|message| ApiError {
+            status: StatusCode::CONFLICT,
+            code: "app_update_install_failed",
+            message,
+        })?;
+
+    if let Ok(mut view) = state.view.lock() {
+        view.download.phase = DownloadPhase::Installing;
+        view.download.error = None;
+    }
+
+    Ok(Json(json!({
+        "launched": true,
+        "version": verified.version,
+        "file_name": verified.file_name,
+    })))
+}
+
+fn verify_and_launch_installer(item: &VerifiedInstaller) -> Result<(), &'static str> {
+    let dir = ensure_updates_directory().map_err(|_| "更新目录不可用，请重新下载。")?;
+    let canonical_dir = fs::canonicalize(&dir).map_err(|_| "更新目录不可用，请重新下载。")?;
+    let metadata =
+        fs::symlink_metadata(&item.path).map_err(|_| "未找到已下载的安装包，请重新下载。")?;
+    if metadata.file_type().is_symlink() || !metadata.is_file() {
+        return Err("安装包文件类型异常，已拒绝执行。");
+    }
+    let canonical_file =
+        fs::canonicalize(&item.path).map_err(|_| "未找到已下载的安装包，请重新下载。")?;
+    if !canonical_file.starts_with(&canonical_dir) {
+        return Err("安装包路径不在私有更新目录内，已拒绝执行。");
+    }
+    let actual_hash =
+        sha256_file(&canonical_file).map_err(|_| "无法重新校验安装包完整性，请重新下载。")?;
+    if actual_hash != item.sha256 {
+        let _ = fs::remove_file(&canonical_file);
+        return Err("安装包完整性校验失败，已拒绝执行，请重新下载。");
+    }
+
+    let mut command = Command::new(&canonical_file);
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    command
+        .spawn()
+        .map_err(|_| "无法启动安装程序，请尝试在浏览器中手动下载安装。")?;
+    Ok(())
+}
+
+fn ensure_updates_directory() -> Result<PathBuf, String> {
+    let base = default_updates_root();
+    fs::create_dir_all(&base).map_err(|_| "无法创建本地更新缓存目录。".to_owned())?;
+    let metadata = fs::symlink_metadata(&base).map_err(|_| "无法读取本地更新目录状态。".to_owned())?;
+    if metadata.file_type().is_symlink() || !metadata.is_dir() {
+        return Err("本地更新目录路径不安全。".to_owned());
+    }
+    Ok(base)
+}
+
+fn default_updates_root() -> PathBuf {
+    #[cfg(windows)]
+    {
+        if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA")
+            && !local_app_data.is_empty()
+        {
+            let path = PathBuf::from(local_app_data);
+            if path.is_absolute() {
+                return path.join("PrismLab").join("updates");
+            }
+        }
+    }
+    std::env::temp_dir().join("prismlab-updates")
+}
+
+fn parse_last_content_length(headers_path: &Path) -> Option<u64> {
+    let raw = fs::read_to_string(headers_path).ok()?;
+    let mut found = None;
+    for line in raw.lines() {
+        if let Some((name, value)) = line.split_once(':')
+            && name.trim().eq_ignore_ascii_case("content-length")
+            && let Ok(parsed) = value.trim().parse::<u64>()
+            && parsed > 0
+            && parsed <= INSTALLER_LIMIT
+        {
+            found = Some(parsed);
+        }
+    }
+    found
+}
+
+fn sanitize_version_for_filename(raw: &str) -> Option<String> {
+    let trimmed = raw.trim().trim_start_matches('v');
+    let mut parts = trimmed.split('.');
+    for _ in 0..3 {
+        let segment = parts.next()?;
+        if segment.is_empty() || !segment.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+    }
+    if parts.next().is_some() {
+        return None;
+    }
+    Some(trimmed.to_owned())
+}
+
+fn sha256_file(path: &Path) -> std::io::Result<String> {
+    let mut file = File::open(path)?;
+    let mut context = DigestContext::new(&SHA256);
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        context.update(&buffer[..read]);
+    }
+    Ok(hex_digest(context.finish().as_ref()))
+}
+
+fn hex_digest(bytes: &[u8]) -> String {
+    let mut hex = String::with_capacity(bytes.len() * 2);
+    use std::fmt::Write as _;
+    for byte in bytes {
+        let _ = write!(hex, "{byte:02x}");
+    }
+    hex
+}
+
+fn fail_view(mut view: AppUpdateView, message: String) -> AppUpdateView {
+    view.status = UpdateStatus::Error;
+    view.checked_at_ms = Some(now_ms());
+    view.error = Some(message);
+    view
+}
+
+fn error_view(manifest_url: &str, configured: bool, message: &str) -> AppUpdateView {
+    let mut view = initial_view();
+    view.manifest_url = manifest_label(manifest_url);
+    view.configured = configured;
+    fail_view(view, message.to_owned())
+}
+
+fn unconfigured_view(manifest_url: &str) -> AppUpdateView {
+    let mut view = initial_view();
+    view.manifest_url = manifest_label(manifest_url);
+    view.configured = false;
+    view.status = UpdateStatus::Unconfigured;
+    view.checked_at_ms = Some(now_ms());
+    view
+}
+
+fn manifest_label(raw: &str) -> String {
+    if raw == LOCAL_MANIFEST_SOURCE {
+        return LOCAL_MANIFEST_SOURCE.to_owned();
+    }
+    if raw.trim().is_empty() {
+        return String::new();
+    }
+    let Some(uri) = safe_web_url(raw) else {
+        return "invalid update URL".to_owned();
+    };
+    let scheme = uri.scheme_str().unwrap_or_default();
+    let Some(authority) = uri.authority() else {
+        return "invalid update URL".to_owned();
+    };
+    // Query parameters may contain signed or otherwise private values.
+    format!("{scheme}://{}{path}", authority.as_str(), path = uri.path())
+}
+
+fn is_placeholder_url(raw: &str) -> bool {
+    if raw.trim().is_empty() {
+        return true;
+    }
+    let raw = raw.trim();
+    let host = raw
+        .parse::<Uri>()
+        .ok()
+        .and_then(|uri| uri.authority().map(|authority| authority.host().to_owned()))
+        .or_else(|| {
+            let authority = raw
+                .split_once("://")
+                .map_or(raw, |(_, authority)| authority)
+                .split(['/', '?', '#'])
+                .next()?;
+            let host = authority.rsplit('@').next()?.split(':').next()?;
+            (!host.is_empty()).then(|| host.to_owned())
+        });
+    let Some(host) = host else {
+        return false;
+    };
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    host == "updates.prismlab.local" || host.ends_with(".local")
+}
+
+fn safe_web_url(raw: &str) -> Option<Uri> {
+    if raw.is_empty()
+        || raw.len() > 8192
+        || raw
+            .bytes()
+            .any(|byte| byte.is_ascii_whitespace() || byte.is_ascii_control())
+        || raw.contains('#')
+    {
+        return None;
+    }
+    let uri = raw.parse::<Uri>().ok()?;
+    let scheme = uri.scheme_str()?.to_ascii_lowercase();
+    let authority = uri.authority()?;
+    if authority.as_str().contains('@')
+        || authority
+            .port()
+            .is_some_and(|_| authority.port_u16().is_none())
+    {
+        return None;
+    }
+    let host = authority
+        .host()
+        .trim_matches(['[', ']'])
+        .to_ascii_lowercase();
+    if host.is_empty() {
+        return None;
+    }
+    match scheme.as_str() {
+        "https" => Some(uri),
+        "http" if matches!(host.as_str(), "127.0.0.1" | "localhost") => Some(uri),
+        _ => None,
+    }
+}
+
+fn compare_versions(left: &str, right: &str) -> Option<Ordering> {
+    fn components(version: &str) -> Option<[u64; 3]> {
+        let version = version.strip_prefix('v').unwrap_or(version);
+        let mut parts = version.split('.');
+        let mut values = [0; 3];
+        for value in &mut values {
+            let raw = parts.next()?;
+            if raw.is_empty()
+                || (raw.len() > 1 && raw.starts_with('0'))
+                || !raw.bytes().all(|byte| byte.is_ascii_digit())
+            {
+                return None;
+            }
+            *value = raw.parse().ok()?;
+        }
+        if parts.next().is_some() {
+            return None;
+        }
+        Some(values)
+    }
+    Some(components(left)?.cmp(&components(right)?))
+}
+
+fn valid_sha256(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+fn read_bounded_file(path: &Path) -> std::io::Result<Vec<u8>> {
+    let file = File::open(path)?;
+    let mut bytes = Vec::with_capacity(MANIFEST_LIMIT.min(8192));
+    file.take((MANIFEST_LIMIT + 1) as u64)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > MANIFEST_LIMIT {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "manifest too large",
+        ));
+    }
+    Ok(bytes)
+}
+
+fn fetch_bounded(url: &str) -> std::io::Result<Vec<u8>> {
+    const TOO_LARGE: &str = "manifest too large";
+    let mut command = curl_command();
+    let mut child = command
+        .args([
+            "--disable",
+            "--fail",
+            "--silent",
+            "--show-error",
+            "--location",
+            "--max-redirs",
+            "5",
+            "--max-time",
+            "10",
+            "--max-filesize",
+            "262144",
+            "--proto",
+            "=http,https",
+            "--proto-redir",
+            "=https",
+            "--url",
+            url,
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| std::io::Error::other("manifest transport unavailable"))?;
+    let too_large = Arc::new(AtomicBool::new(false));
+    let reader_too_large = too_large.clone();
+    let (send, receive) = std::sync::mpsc::channel();
+    thread::spawn(move || {
+        let mut bytes = Vec::with_capacity(MANIFEST_LIMIT.min(8192));
+        let result = stdout
+            .take((MANIFEST_LIMIT + 1) as u64)
+            .read_to_end(&mut bytes);
+        if bytes.len() > MANIFEST_LIMIT {
+            reader_too_large.store(true, AtomicOrdering::Release);
+        }
+        let _ = send.send((result, bytes));
+    });
+
+    let deadline = Instant::now() + REQUEST_TIMEOUT;
+    let status = loop {
+        if too_large.load(AtomicOrdering::Acquire) {
+            stop_child(&mut child);
+            let _ = receive.recv_timeout(Duration::from_secs(1));
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                TOO_LARGE,
+            ));
+        }
+        let polled = match child.try_wait() {
+            Ok(status) => status,
+            Err(error) => {
+                stop_child(&mut child);
+                return Err(error);
+            }
+        };
+        if let Some(status) = polled {
+            break status;
+        }
+        if Instant::now() >= deadline {
+            stop_child(&mut child);
+            let _ = receive.recv_timeout(Duration::from_secs(1));
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                "manifest request timed out",
+            ));
+        }
+        thread::sleep(Duration::from_millis(10));
+    };
+    let (read_result, bytes) = receive.recv_timeout(Duration::from_secs(1)).map_err(|_| {
+        std::io::Error::new(std::io::ErrorKind::InvalidData, "manifest body unavailable")
+    })?;
+    read_result?;
+    if bytes.len() > MANIFEST_LIMIT {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            TOO_LARGE,
+        ));
+    }
+    if !status.success() {
+        return Err(std::io::Error::other("manifest request failed"));
+    }
+    Ok(bytes)
+}
+
+#[cfg(windows)]
+fn curl_command() -> Command {
+    let windows = std::env::var_os("WINDIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("C:\\Windows"));
+    let bundled = windows.join("System32").join("curl.exe");
+    let mut command = Command::new(if bundled.is_file() {
+        bundled
+    } else {
+        PathBuf::from("curl.exe")
+    });
+    use std::os::windows::process::CommandExt;
+    command.creation_flags(0x0800_0000);
+    command
+}
+
+#[cfg(not(windows))]
+fn curl_command() -> Command {
+    Command::new("curl")
+}
+
+fn stop_child(child: &mut Child) {
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis().min(u64::MAX as u128) as u64)
+        .unwrap_or(0)
+}
+
+async fn open_download(
+    axum::extract::State(state): axum::extract::State<AppUpdateState>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let url = {
+        let view = state.view.lock().map_err(|_| ApiError::storage())?;
+        view.download_url
+            .as_deref()
+            .filter(|url| safe_web_url(url).is_some())
+            .or_else(|| {
+                view.release_page_url
+                    .as_deref()
+                    .filter(|url| safe_web_url(url).is_some())
+            })
+            .map(str::to_owned)
+    }
+    .ok_or(ApiError {
+        status: StatusCode::CONFLICT,
+        code: "app_update_download_unavailable",
+        message: "尚无可验证的更新下载地址，请先检查更新。",
+    })?;
+
+    let open_url = url.clone();
+    tokio::task::spawn_blocking(move || open_in_system_browser(&open_url))
+        .await
+        .map_err(|_| ApiError::storage())?
+        .map_err(|_| ApiError {
+            status: StatusCode::BAD_GATEWAY,
+            code: "app_update_browser_open_failed",
+            message: "无法打开系统浏览器，请稍后重试。",
+        })?;
+    Ok(Json(json!({"opened": true, "url": url})))
+}
+
+fn open_in_system_browser(url: &str) -> std::io::Result<()> {
+    #[cfg(windows)]
+    let mut command = {
+        let windows = std::env::var_os("WINDIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("C:\\Windows"));
+        let mut command = Command::new(windows.join("System32").join("rundll32.exe"));
+        command.arg("url.dll,FileProtocolHandler").arg(url);
+        command
+    };
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut command = Command::new("open");
+        command.arg(url);
+        command
+    };
+    #[cfg(all(not(windows), not(target_os = "macos")))]
+    let mut command = {
+        let mut command = Command::new("xdg-open");
+        command.arg(url);
+        command
+    };
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let _ = thread::Builder::new()
+        .name("prismlab-update-browser-reaper".to_owned())
+        .spawn(move || {
+            let _ = child.wait();
+        });
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        DEFAULT_MANIFEST_URL, UpdateStatus, compare_versions, derive_sibling_changelog_url,
+        initial_view, is_placeholder_url, manifest_view, parse_changelog_bytes, safe_web_url,
+        sanitize_version_for_filename, unconfigured_view,
+    };
+
+    #[test]
+    fn compares_numeric_semver_components_and_optional_v_prefix() {
+        assert_eq!(
+            compare_versions("v0.1.32", "0.1.31"),
+            Some(std::cmp::Ordering::Greater)
+        );
+        assert_eq!(
+            compare_versions("0.10.0", "0.9.99"),
+            Some(std::cmp::Ordering::Greater)
+        );
+        assert_eq!(
+            compare_versions("0.1.31", "v0.1.31"),
+            Some(std::cmp::Ordering::Equal)
+        );
+        assert_eq!(compare_versions("1.0", "0.9.9"), None);
+    }
+
+    #[test]
+    fn default_production_manifest_is_configured_while_local_placeholders_stay_unconfigured() {
+        assert!(!is_placeholder_url(DEFAULT_MANIFEST_URL));
+        assert!(is_placeholder_url(
+            "https://releases.example.local/latest.json"
+        ));
+        assert!(is_placeholder_url("updates.prismlab.local"));
+        assert!(is_placeholder_url(""));
+
+        let initial = initial_view();
+        assert_eq!(initial.status, UpdateStatus::Idle);
+        assert!(initial.configured);
+        assert!(!initial.changelog.is_empty());
+
+        let view = unconfigured_view("https://updates.prismlab.local/latest.json");
+        assert_eq!(view.status, UpdateStatus::Unconfigured);
+        assert!(!view.configured);
+        assert!(view.checked_at_ms.is_some());
+        assert!(view.error.is_none());
+    }
+
+    #[test]
+    fn parses_available_and_up_to_date_manifests_with_sha256_and_changelog() {
+        let available = br###"{"version":"9.9.9","pub_date":"2026-11-26T00:00:00Z","notes":"## Fixes","platforms":{"windows-x86_64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_x64-setup.exe","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}}}"###;
+        let view = manifest_view(
+            available,
+            "https://prismlab.wmxs.tech/updates/latest.json",
+            true,
+            7,
+        );
+        assert_eq!(view.status, UpdateStatus::Available);
+        assert_eq!(view.latest_version.as_deref(), Some("9.9.9"));
+        assert_eq!(view.release_notes.as_deref(), Some("## Fixes"));
+        assert!(view.download_url.is_some());
+        assert_eq!(
+            view.download_sha256.as_deref(),
+            Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+        );
+        assert_eq!(view.can_in_app_install, cfg!(windows));
+        assert_eq!(
+            view.changelog_url.as_deref(),
+            Some("https://prismlab.wmxs.tech/updates/changelog.json")
+        );
+
+        let current =
+            br#"{"version":"v0.1.0","download_url":"https://updates.example/installer.exe"}"#;
+        let view = manifest_view(current, "https://updates.example/latest.json", true, 8);
+        assert_eq!(view.status, UpdateStatus::UpToDate);
+        assert_eq!(
+            view.download_url.as_deref(),
+            Some("https://updates.example/installer.exe")
+        );
+        assert!(!view.can_in_app_install);
+    }
+
+    #[test]
+    fn parses_changelog_payloads_and_sibling_urls() {
+        assert_eq!(
+            derive_sibling_changelog_url("https://prismlab.wmxs.tech/updates/latest.json")
+                .as_deref(),
+            Some("https://prismlab.wmxs.tech/updates/changelog.json")
+        );
+        let wrapped = br#"{"entries":[{"version":"v0.2.11","date":"2026-12-07","title":"Public Release","notes":"- Added updater","release_page_url":"https://github.com/wmfan2002-cloud/PrismLab/releases/tag/v0.2.11"}]}"#;
+        let parsed = parse_changelog_bytes(wrapped).expect("wrapped changelog");
+        assert_eq!(parsed.len(), 1);
+        assert_eq!(parsed[0].version, "0.2.11");
+        assert_eq!(sanitize_version_for_filename("v0.2.11").as_deref(), Some("0.2.11"));
+        assert_eq!(sanitize_version_for_filename("../evil"), None);
+    }
+
+    #[test]
+    fn validates_external_and_staging_urls() {
+        assert!(safe_web_url("https://updates.example/latest.json").is_some());
+        assert!(safe_web_url("http://127.0.0.1:3847/latest.json").is_some());
+        assert!(safe_web_url("http://localhost:3000/latest.json").is_some());
+        assert!(safe_web_url("http://example.com/latest.json").is_none());
+        assert!(safe_web_url("file:///tmp/latest.json").is_none());
+        assert!(safe_web_url("https://user@example.com/latest.json").is_none());
+        assert!(safe_web_url("https://updates.example/latest.json#fragment").is_none());
+    }
+}

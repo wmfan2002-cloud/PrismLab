@@ -1,0 +1,84 @@
+.usage-pricing { min-width: 0; padding-top: var(--space-4); border-top: var(--border-hairline, 1px) solid var(--color-line); }
+.usage-pricing > details > summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2); min-height: var(--control-height); font-size: var(--text-ui); line-height: var(--lh-ui); font-weight: var(--weight-medium); cursor: pointer; }
+.usage-pricing > details > summary small { color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); font-weight: var(--weight-regular); }
+.usage-pricing > details[open] { display: grid; gap: var(--space-4); }
+.usage-pricing header, .pricing-section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); min-width: 0; }
+.usage-pricing header > p, .pricing-help { margin: 0; color: var(--color-ink-muted); font-size: var(--text-ui); line-height: var(--lh-ui); }
+.usage-pricing fieldset { display: grid; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.usage-pricing h4 { margin: 0; font-size: var(--text-ui); line-height: var(--lh-ui); font-weight: var(--weight-medium); }
+.usage-pricing h5 { margin: var(--space-1) 0 0; font-size: var(--text-ui); line-height: var(--lh-ui); font-weight: var(--weight-medium); }
+.usage-pricing .field { min-width: 0; font-size: var(--text-ui); line-height: var(--lh-ui); }
+.usage-pricing .field > :is(input, select) { min-width: 0; width: 100%; font-size: var(--text-ui); line-height: var(--lh-ui); }
+.pricing-list { min-width: 0; }
+.pricing-row { border-bottom: var(--border-hairline, 1px) solid var(--color-line); }
+.pricing-row > summary { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); min-width: 0; padding: var(--space-3) 0; font-size: var(--text-ui); line-height: var(--lh-ui); cursor: pointer; }
+.pricing-row > summary > span:first-child { display: grid; gap: var(--space-1); min-width: 0; }
+.pricing-row strong { font-size: var(--text-ui); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.pricing-row small { color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); overflow-wrap: anywhere; }
+.pricing-rate-summary { max-width: 45%; color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.pricing-row-editor, .pricing-add { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-1) 0 var(--space-4); }
+.pricing-row-editor > .button { justify-self: start; }
+.pricing-add { padding: var(--space-4) 0; border-block: var(--border-hairline, 1px) solid var(--color-line); }
+.pricing-price-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-3); min-width: 0; }
+.pricing-reservations { display: grid; gap: var(--space-3); min-width: 0; padding-top: var(--space-4); border-top: var(--border-hairline, 1px) solid var(--color-line); }
+.pricing-reservation-row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.pricing-reservation-row > span { flex: 1; min-width: 0; font-size: var(--text-ui); line-height: var(--lh-ui); overflow-wrap: anywhere; }
+.pricing-reservation-row .pricing-money-field { flex: 0 1 112px; min-width: 80px; margin: 0; }
+.pricing-reservation-row > .icon-button { flex: none; }
+.usage-pricing footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.usage-pricing footer > span { color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.pricing-conflict { min-width: 0; }
+.pricing-conflict > summary { cursor: pointer; }
+.pricing-read { display: grid; gap: var(--space-2); min-width: 0; max-height: 320px; margin-top: var(--space-3); overflow: auto; overscroll-behavior: contain; font-size: var(--text-ui); line-height: var(--lh-ui); }
+.pricing-read ul { display: grid; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.pricing-read li { display: grid; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.pricing-read p { margin: 0; overflow-wrap: anywhere; }
+.usage-price-facts, .frozen-price-facts { display: grid; gap: var(--space-3); min-width: 0; }
+.usage-price-facts { margin-top: var(--space-3); padding-top: var(--space-3); border-top: var(--border-hairline, 1px) solid var(--color-line); }
+.frozen-price-facts > p { margin: 0; color: var(--color-ink-secondary); font-size: var(--text-ui); line-height: var(--lh-ui); }
+.pricing-fact-list, .pricing-fact-rates { display: grid; gap: var(--space-2); min-width: 0; margin: 0; }
+.pricing-fact-list > div { display: grid; grid-template-columns: minmax(80px, 120px) minmax(0, 1fr); gap: var(--space-2); min-width: 0; }
+.pricing-fact-list dt, .pricing-fact-rates dt { color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.pricing-fact-list dd, .pricing-fact-rates dd { min-width: 0; margin: 0; color: var(--color-ink-secondary); font-size: var(--text-ui); line-height: var(--lh-ui); overflow-wrap: anywhere; }
+.pricing-fact-rates { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.pricing-fact-rates > div { display: grid; gap: var(--space-1); min-width: 0; }
+.usage-price-facts .pricing-fact-list { grid-template-columns: minmax(0, 1fr); }
+.usage-price-facts .pricing-fact-list > div { display: grid; grid-template-columns: minmax(80px, 120px) minmax(0, 1fr); }
+.usage-price-facts .pricing-fact-rates { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.usage-price-facts .pricing-fact-rates > div { display: grid; gap: var(--space-1); }
+.run-price-facts { min-width: 0; margin-top: var(--space-3); }
+.run-price-facts > summary { font-size: var(--text-ui); line-height: var(--lh-ui); cursor: pointer; }
+.run-price-facts[open] > :not(summary) { margin-top: var(--space-3); }
+.turn-reservation { color: var(--color-ink-muted); }
+.turn-summary-usage { min-width: 0; margin-top: var(--space-3); font-size: var(--text-ui); line-height: var(--lh-ui); }
+.turn-summary-usage > summary { cursor: pointer; }
+.turn-summary-usage > p { margin-top: var(--space-3); color: var(--color-ink-muted); }
+.pricing-row > summary, .pricing-reservation-row, .pricing-fact-list dd, .pricing-fact-rates dd,
+.usage-pricing input, .usage-pricing select { font-variant-numeric: tabular-nums; }
+.pricing-row > summary, .usage-pricing > details > summary { transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard); }
+@media (hover: hover) {
+  .pricing-row > summary:hover, .usage-pricing > details > summary:hover { color: var(--color-ink); }
+}
+@media (pointer: coarse) {
+  .usage-pricing :is(button, summary, input, select) { min-height: var(--touch-target); }
+  .usage-pricing .icon-button { width: var(--touch-target); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .usage-pricing *, .usage-pricing *::before, .usage-pricing *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
+:root[data-reduced-motion='true'] .usage-pricing *,
+:root[data-reduced-motion='true'] .usage-pricing *::before,
+:root[data-reduced-motion='true'] .usage-pricing *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+@supports not selector(::-webkit-scrollbar) {
+  .pricing-read {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .usage-pricing > details > summary, .pricing-row > summary, .run-price-facts > summary { min-height: var(--touch-target); }
+}
+@media (forced-colors: active) {
+  .pricing-row, .pricing-add, .pricing-reservations, .usage-price-facts { border-color: CanvasText; }
+  .usage-pricing :is(button, input, select, summary):focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+}

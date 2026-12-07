@@ -1,0 +1,701 @@
+/*
+ * Minimal Native Quota Progress Ring & Hover/Pinned Factual Breakdown Card (E1-5).
+ * Aesthetic benchmark: superset (Paradev) circular quota rings adapted to PrismLab's
+ * calm codex-host + t3code design tokens (styles/tokens.css).
+ * Strictly CSP-safe (zero inline styles), full Light & Dark parity, reduced-motion,
+ * coarse-pointer touch targets, and forced-colors high-contrast support.
+ */
+
+/* Allow sidebar container to paint the floating popover cleanly outside its bounds. */
+.workspace-shell .workspace-sidebar:has(.native-quota-popover) {
+  overflow: visible;
+  z-index: var(--z-panel);
+}
+
+.native-quota-ring-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.native-quota-ring-wrap[data-open='true'] {
+  z-index: 48;
+}
+
+/* Trigger Button --------------------------------------------------------- */
+.native-quota-ring-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--control-height);
+  height: var(--control-height);
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-nav-icon, var(--color-nav-muted));
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    transform var(--duration-tactile) var(--ease-standard);
+}
+
+.native-quota-ring-btn:not(:disabled):active {
+  transform: scale(0.95);
+}
+
+.native-quota-ring-btn[data-placement='inline'] {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: var(--radius-full);
+}
+
+@media (hover: hover) {
+  .native-quota-ring-btn:hover {
+    background: var(--color-nav-hover);
+    color: var(--color-nav-ink);
+  }
+
+  .native-quota-ring-btn[data-placement='inline']:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+
+.native-quota-ring-btn[aria-expanded='true'] {
+  background: var(--color-nav-active);
+  color: var(--color-nav-ink);
+  box-shadow:
+    inset 0 0 0 var(--border-hairline, 1px) var(--color-nav-active-ring, var(--color-line)),
+    inset 0 1px 0 var(--color-rim),
+    var(--color-nav-active-shadow, none);
+}
+
+.native-quota-ring-btn[data-placement='inline'][aria-expanded='true'] {
+  background: var(--color-surface-selected);
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 var(--border-hairline, 1px) var(--color-line);
+}
+
+:root[data-theme='dark'] .native-quota-ring-btn[aria-expanded='true'] {
+  box-shadow:
+    inset 0 0 0 var(--border-hairline, 1px) var(--color-nav-active-ring, var(--color-line)),
+    inset 0 1px 0 var(--color-rim);
+}
+
+:root[data-light='off'] .native-quota-ring-btn[aria-expanded='true'] {
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
+}
+
+.native-quota-ring-btn:focus-visible {
+  outline: 1.5px solid var(--color-focus);
+  outline-offset: -1px;
+  box-shadow: var(--shadow-focus-halo);
+}
+
+/* Circular SVG Progress Ring --------------------------------------------- */
+.native-quota-ring-visual {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+}
+
+.native-quota-ring-btn[data-placement='inline'] .native-quota-ring-visual {
+  width: 20px;
+  height: 20px;
+}
+
+/* Keep rotation exclusively on .native-quota-ring-fill so SVG never double-rotates. */
+.native-quota-ring-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: none;
+}
+
+.native-quota-ring-track {
+  fill: none;
+  stroke: color-mix(in oklab, var(--color-ink) 12%, transparent);
+  stroke-width: 2.2;
+}
+
+:root[data-theme='dark'] .native-quota-ring-track {
+  stroke: color-mix(in oklab, var(--color-ink) 16%, transparent);
+}
+
+.native-quota-ring-fill {
+  fill: none;
+  stroke: color-mix(in oklab, var(--color-ink) 50%, transparent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 12px 12px;
+  transition:
+    stroke-dasharray var(--duration-base) var(--ease-out),
+    stroke var(--duration-fast) var(--ease-standard),
+    stroke-opacity var(--duration-fast) var(--ease-standard);
+}
+
+.native-quota-ring-btn:is(:focus-visible, [aria-expanded='true']) .native-quota-ring-fill {
+  stroke: var(--color-ink);
+}
+
+.native-quota-ring-fill[data-empty='true'] {
+  stroke-opacity: 0;
+}
+
+.native-quota-ring-btn[data-warn='mid'] .native-quota-ring-fill {
+  stroke: color-mix(in oklab, var(--color-warning-dot) 48%, transparent);
+}
+
+.native-quota-ring-btn[data-warn='mid']:is(:focus-visible, [aria-expanded='true']) .native-quota-ring-fill {
+  stroke: var(--color-warning-dot);
+}
+
+.native-quota-ring-btn[data-warn='high'] .native-quota-ring-fill {
+  stroke: color-mix(in oklab, var(--color-danger-ink) 54%, transparent);
+}
+
+.native-quota-ring-btn[data-warn='high']:is(:focus-visible, [aria-expanded='true']) .native-quota-ring-fill {
+  stroke: var(--color-danger-ink);
+}
+
+.native-quota-ring-center {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-ink-muted);
+  pointer-events: none;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.native-quota-ring-btn:is(:focus-visible, [aria-expanded='true']) .native-quota-ring-center {
+  color: var(--color-ink);
+}
+
+@media (hover: hover) {
+  .native-quota-ring-btn:hover .native-quota-ring-fill {
+    stroke: var(--color-ink);
+  }
+
+  .native-quota-ring-btn[data-warn='mid']:hover .native-quota-ring-fill {
+    stroke: var(--color-warning-dot);
+  }
+
+  .native-quota-ring-btn[data-warn='high']:hover .native-quota-ring-fill {
+    stroke: var(--color-danger-ink);
+  }
+
+  .native-quota-ring-btn:hover .native-quota-ring-center {
+    color: var(--color-ink);
+  }
+}
+
+.native-quota-ring-btn .agent-avatar.native-quota-ring-avatar {
+  flex: 0 0 11px;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.native-quota-ring-btn[data-placement='inline'] .agent-avatar.native-quota-ring-avatar {
+  flex: 0 0 10px;
+  width: 10px;
+  height: 10px;
+}
+
+/* Floating Popover Card -------------------------------------------------- */
+.native-quota-popover {
+  position: absolute;
+  isolation: isolate;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: min(312px, calc(100vw - 24px));
+  border: var(--border-hairline, 1px) solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  box-shadow: inset 0 1px 0 var(--color-rim), var(--shadow-floating);
+  color: var(--color-ink);
+  text-align: left;
+  user-select: text;
+  animation: native-quota-pop-in var(--duration-fast) var(--ease-out);
+}
+
+.native-quota-popover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 14px)) saturate(1.16);
+  backdrop-filter: blur(var(--glass-blur, 14px)) saturate(1.16);
+  pointer-events: none;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .native-quota-popover::before {
+    background: var(--color-surface-raised);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .native-quota-popover::before {
+    background: var(--color-surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+:root[data-light='off'] .native-quota-popover,
+:root[data-theme='dark'][data-light='off'] .native-quota-popover {
+  box-shadow: var(--shadow-floating);
+}
+
+:root[data-light='off'] .native-quota-popover::before,
+:root[data-theme='dark'][data-light='off'] .native-quota-popover::before {
+  background: var(--color-surface-raised);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Sidebar (expanded bottom bar): open upward aligned left so it flows cleanly over main canvas. */
+.native-quota-popover[data-placement='sidebar'] {
+  bottom: calc(100% + 8px);
+  left: 0;
+}
+
+.native-quota-popover[data-placement='sidebar']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 10px;
+  background: transparent;
+}
+
+/* Collapsed sidebar rail: open rightward beside the ring, mirroring Paradev's bottom-left rail. */
+.workspace-tree-sidebar.is-collapsed .native-quota-popover[data-placement='sidebar'],
+.workspace-shell.directory-collapsed .native-quota-popover[data-placement='sidebar'] {
+  left: calc(100% + 10px);
+  bottom: -4px;
+}
+
+.workspace-tree-sidebar.is-collapsed .native-quota-popover[data-placement='sidebar']::after,
+.workspace-shell.directory-collapsed .native-quota-popover[data-placement='sidebar']::after {
+  top: 0;
+  bottom: 0;
+  left: auto;
+  right: 100%;
+  width: 12px;
+  height: auto;
+}
+
+/* Inline placement (composer / toolbar / status bar): open upward aligned right. */
+.native-quota-popover[data-placement='inline'] {
+  bottom: calc(100% + 8px);
+  right: 0;
+}
+
+.native-quota-popover[data-placement='inline']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 10px;
+  background: transparent;
+}
+
+/* Popover Header --------------------------------------------------------- */
+.native-quota-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 10px 12px;
+}
+
+.native-quota-popover-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-ui);
+}
+
+.native-quota-popover-title .agent-avatar.native-quota-source-avatar {
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+}
+
+.native-quota-source-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.native-quota-stale-tag {
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  font-size: var(--text-badge);
+  font-weight: var(--weight-regular);
+  line-height: var(--lh-badge);
+  white-space: nowrap;
+}
+
+.native-quota-popover-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.native-quota-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-xs);
+  background: var(--color-fill);
+  color: var(--color-ink-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-badge);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.native-quota-popover-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .native-quota-popover-close:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+
+.native-quota-popover-close:focus-visible {
+  outline: 1.5px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+/* Window Breakdown Rows -------------------------------------------------- */
+.native-quota-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.native-quota-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 12px;
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.native-quota-row + .native-quota-row {
+  border-top-color: var(--color-line-subtle, var(--color-line));
+}
+
+@media (hover: hover) {
+  .native-quota-row:hover {
+    background: var(--color-hover-subtle, var(--color-surface-hover));
+  }
+}
+
+.native-quota-row-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px minmax(46px, auto);
+  align-items: center;
+  gap: 10px;
+}
+
+.native-quota-row-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-caption);
+}
+
+.native-quota-row-meter-col {
+  display: flex;
+  align-items: center;
+  width: 64px;
+  height: 4px;
+}
+
+.native-quota-bar-svg {
+  display: block;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+}
+
+.native-quota-bar-track {
+  fill: color-mix(in oklab, var(--color-ink) 11%, transparent);
+}
+
+:root[data-theme='dark'] .native-quota-bar-track {
+  fill: color-mix(in oklab, var(--color-ink) 14%, transparent);
+}
+
+.native-quota-bar-fill {
+  fill: var(--color-ink);
+}
+
+.native-quota-row[data-warn='mid'] .native-quota-bar-fill {
+  fill: var(--color-warning-dot);
+}
+
+.native-quota-row[data-warn='high'] .native-quota-bar-fill {
+  fill: var(--color-danger-ink);
+}
+
+.native-quota-row-pct {
+  min-width: 46px;
+  text-align: right;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-caption);
+  white-space: nowrap;
+}
+
+.native-quota-row[data-warn='mid'] .native-quota-row-pct {
+  color: var(--color-warning-ink);
+}
+
+.native-quota-row[data-warn='high'] .native-quota-row-pct {
+  color: var(--color-danger-ink);
+}
+
+.native-quota-row-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 16px;
+}
+
+.native-quota-row-status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.native-quota-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  line-height: var(--lh-caption);
+  white-space: nowrap;
+}
+
+.native-quota-status-pill[data-status='allowed_warning'] {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+}
+
+.native-quota-status-pill[data-status='rejected'] {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+}
+
+.native-quota-overage-note {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  white-space: nowrap;
+}
+
+.native-quota-row-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-caption);
+  white-space: nowrap;
+}
+
+.native-quota-row-reset > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-faint);
+}
+
+.native-quota-incomplete-note {
+  margin: 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+/* Footnote --------------------------------------------------------------- */
+.native-quota-popover-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 7px 12px;
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
+  background: color-mix(in oklab, var(--color-ink) 2.5%, transparent);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-caption);
+}
+
+/* Motion, Responsive & Accessibility ------------------------------------- */
+@keyframes native-quota-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .native-quota-popover[data-placement='sidebar'] {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 56px;
+    width: auto;
+  }
+
+  .native-quota-popover[data-placement='sidebar']::after {
+    display: none;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .native-quota-ring-btn {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+
+  .native-quota-popover-close {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .native-quota-popover,
+  .native-quota-ring-btn,
+  .native-quota-ring-fill,
+  .native-quota-row,
+  .native-quota-popover-close {
+    animation: none;
+    transition: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .native-quota-popover,
+:root[data-reduced-motion='true'] .native-quota-ring-btn,
+:root[data-reduced-motion='true'] .native-quota-ring-fill,
+:root[data-reduced-motion='true'] .native-quota-row,
+:root[data-reduced-motion='true'] .native-quota-popover-close {
+  animation: none;
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .native-quota-popover {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  .native-quota-popover::before {
+    display: none;
+  }
+
+  .native-quota-ring-track,
+  .native-quota-bar-track {
+    stroke: GrayText;
+    fill: GrayText;
+  }
+
+  .native-quota-ring-fill,
+  .native-quota-bar-fill {
+    stroke: Highlight;
+    fill: Highlight;
+  }
+}

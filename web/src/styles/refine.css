@@ -1,0 +1,761 @@
+/*
+ * Refinement pass (2026-11-11). One header per page, global actions in the sidebar footer, ink for chrome and a
+ * neutral fill for hover/selected states, shadows only on floating surfaces, and a composer shaped after Gugu's
+ * session page (repo/gugu: apps/desktop/src/styles/tokens.css, packages/session-ui chat-composer, session sidebar
+ * rows). Imported last: it settles the earlier layers without rewriting them. Sizes follow the 4px rhythm and the
+ * 28/32/36 control heights; coarse pointers keep the 44px targets set by the files before it.
+ */
+
+/* Shell ------------------------------------------------------------------ */
+/* The chat header owns its mobile menu as well; secondary pages share the unified 44px desktop / 52px mobile header seam. */
+.workspace-shell.chat-view { --topbar-height: 0px; }
+.workspace-shell.chat-view > .main-shell > .topbar { display: none; }
+.workspace-shell .topbar { height: var(--topbar-height); min-height: var(--topbar-height); border-bottom: var(--border-hairline, 1px) solid var(--color-line); }
+.workspace-shell .workspace-brand .directory-toggle { width: 28px; height: 28px; margin: 0 0 0 auto; border-radius: var(--radius-sm); color: var(--color-nav-muted); }
+@media (hover: hover) {
+  .workspace-shell .workspace-brand .directory-toggle:not(:disabled):hover { color: var(--color-nav-ink); background: var(--color-nav-hover); }
+}
+.workspace-shell.directory-collapsed .workspace-brand { flex-direction: column; gap: var(--space-1); padding-block: var(--space-3) var(--space-2); }
+.workspace-shell.directory-collapsed .workspace-brand .directory-toggle { margin: 0; }
+
+/* Footer: a status dot (its label appears only when something is wrong) and the low-frequency global actions. */
+.workspace-shell .workspace-footer { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3) var(--space-3); }
+.workspace-footer .connection-state { height: 28px; margin: 0 auto 0 0; padding: 0 var(--space-2); background: transparent; color: var(--color-nav-muted); font-weight: var(--weight-regular); }
+.workspace-footer .connection-state.connected .connection-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.workspace-footer .connection-state.disconnected, .workspace-footer .connection-state.authentication { background: transparent; color: var(--color-warning-ink); }
+.workspace-footer-actions { display: flex; align-items: center; gap: var(--space-0); }
+.workspace-footer-actions .icon-button, .workspace-footer-actions .lab-exit-button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-height: 28px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-nav-muted); }
+@media (hover: hover) {
+  .workspace-footer-actions .icon-button:not(:disabled):hover, .workspace-footer-actions .lab-exit-button:not(:disabled):hover { color: var(--color-nav-ink); background: var(--color-nav-hover); }
+}
+.workspace-footer-actions .lab-exit-button .button-label { display: none; }
+.workspace-shell.directory-collapsed .workspace-footer { flex-direction: column; padding-inline: 0; }
+.workspace-shell.directory-collapsed .workspace-footer .connection-state { margin: 0; padding: 0; }
+.workspace-shell.directory-collapsed .workspace-footer .connection-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.workspace-shell.directory-collapsed .workspace-footer-actions { flex-direction: column; }
+
+/* Navigation rows: the current row is a neutral fill; the icon stays ink instead of turning violet. */
+.workspace-shell .nav-item.active svg, .workspace-shell .conversation-nav-item.selected > svg { color: var(--color-nav-ink); }
+.workspace-group-navigation .conversation-nav-item small { color: var(--color-nav-muted); }
+
+/* Conversation header ----------------------------------------------------- */
+/* Unified 44px horizon flush with the sidebar header and native window edge: title, quiet context line, and crisp 28px controls. */
+.workspace-shell .chat-header { flex-wrap: nowrap; align-items: center; gap: var(--space-1); height: 44px; min-height: 44px; padding: 0 var(--space-3) 0 var(--space-4); border-bottom: var(--border-hairline, 1px) solid var(--color-line); background: var(--color-canvas); transition: border-bottom-color var(--duration-base) var(--ease-standard); }
+.workspace-shell .chat-main:has(.conversation-viewport-wrap.empty) > .chat-header { border-bottom-color: transparent; }
+.workspace-shell .chat-header-identity { gap: var(--space-2); min-width: 0; }
+.workspace-shell .chat-heading-avatar { width: 18px; height: 18px; flex-basis: 18px; }
+.workspace-shell .chat-heading { display: flex; align-items: baseline; gap: var(--space-3); min-width: 0; }
+.workspace-shell .chat-title-row { flex: 0 1 auto; min-width: 0; }
+.workspace-shell .chat-header h1 { font-size: var(--text-ui); font-weight: var(--weight-medium); line-height: var(--lh-ui); letter-spacing: -0.01em; }
+/* Not overflow: hidden — the native process details open as a popover below this line; the parts truncate themselves.
+   The title and this line share the heading by content width (basis auto). The collaboration capsule collapses by
+   container query (task-collaboration.css); the status shrinks only after the capsule is gone. */
+.workspace-shell .chat-context-line { display: flex; flex: 1 1 auto; flex-wrap: nowrap; align-items: center; gap: var(--space-1); min-width: 0; margin-top: 0; overflow: visible; color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .chat-context-line:empty { display: none; }
+.workspace-shell .chat-header .chat-subtitle { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; color: inherit; font-size: inherit; line-height: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-shell .chat-context-line .conversation-status-details { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.workspace-shell .chat-context-line .conversation-status-details > summary { gap: var(--space-1); min-height: 24px; max-width: 100%; padding: 0 var(--space-1); border-radius: var(--radius-sm); color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (hover: hover) {
+  .workspace-shell .chat-context-line .conversation-status-details > summary:hover { background: var(--color-surface-hover); color: var(--color-ink); }
+}
+.workspace-shell .chat-context-line .conversation-status-details > summary:focus-visible { outline-offset: -2px; }
+.workspace-shell .chat-context-line .conversation-status-details > summary > svg { flex-shrink: 0; width: 13px; height: 13px; color: var(--color-ink-faint); }
+.workspace-shell .chat-context-line .conversation-state { flex-shrink: 1; min-width: 0; max-width: 120px; overflow: hidden; color: inherit; font-size: inherit; line-height: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-shell .chat-context-line .conversation-state > i { display: none; flex-shrink: 0; }
+.workspace-shell .chat-context-line .conversation-state[data-tone='live'] { display: inline-flex; align-items: center; gap: 5px; padding: 0 2px; border-radius: 0; background: transparent; color: var(--color-ink-muted); font-weight: var(--weight-regular); }
+.workspace-shell .chat-context-line .conversation-state[data-tone='live'] > i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--color-live); box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-live) 20%, transparent); animation: pulse 1.8s ease-in-out infinite; }
+.workspace-shell .chat-context-line .conversation-state[data-tone='warning'] { padding: 1px 8px 1px 6px; border-radius: var(--radius-full); background: var(--color-warning-soft); color: var(--color-warning-ink); font-weight: var(--weight-medium); }
+.workspace-shell .chat-context-line .conversation-state[data-tone='warning'] > i { display: block; background: var(--color-warning-dot); }
+.workspace-shell .chat-context-line .conversation-state[data-tone='danger'] { padding: 1px 8px 1px 6px; border-radius: var(--radius-full); background: var(--color-danger-soft); color: var(--color-danger-ink); font-weight: var(--weight-medium); }
+.workspace-shell .chat-context-line .conversation-state[data-tone='danger'] > i { display: block; background: var(--color-danger-dot); }
+.workspace-shell .chat-context-line .conversation-state[data-tone='quiet'] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.workspace-shell .conversation-status-popover { padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-lg); background: var(--color-surface-raised); box-shadow: var(--shadow-floating); color: var(--color-ink); white-space: normal; }
+.workspace-shell .conversation-status-popover > strong { margin-bottom: var(--space-1); color: var(--color-ink-muted); font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: var(--lh-caption); }
+.workspace-shell .chat-context-line > .coordinator-process { flex: 1 1 0; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-shell .chat-context-line > .coordinator-process .coordinator-process-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-shell .chat-header-controls { flex-wrap: nowrap; flex-shrink: 0; gap: var(--space-1); width: auto; margin-left: auto; border-radius: var(--radius-sm); }
+.workspace-shell .chat-header-controls .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-ink-muted); }
+.workspace-shell .chat-header-controls .chat-task-shortcut { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 28px; height: 28px; min-height: 28px; padding: 0 6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-ink-muted); }
+.workspace-shell .chat-header-controls :is(.icon-button, .chat-task-shortcut) > svg { width: 15px; height: 15px; }
+@media (hover: hover) {
+  .workspace-shell .chat-header-controls :is(.icon-button, .chat-task-shortcut):hover:not(:disabled) { background: var(--color-surface-hover); color: var(--color-ink); }
+}
+.workspace-shell .chat-header-controls :is(.icon-button, .chat-task-shortcut)[aria-expanded='true'] { background: var(--color-surface-selected); color: var(--color-ink); }
+/* The task toggle is an icon plus its count; its name stays in aria-label and the tooltip. */
+.workspace-shell .chat-header-controls .chat-task-shortcut { gap: var(--space-1); font-size: 0; }
+.workspace-shell .chat-task-shortcut .chat-task-count { min-width: 18px; height: 18px; padding: 0 6px; border-radius: var(--radius-full); background: color-mix(in oklab, var(--color-ink) 8%, transparent); color: var(--color-ink-muted); font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: var(--lh-caption); font-variant-numeric: tabular-nums; }
+/* Waiting on the user is the one coloured thing a quiet header carries: an amber capsule that opens the pending list. */
+.workspace-shell .context-pending { display: inline-flex; flex-shrink: 0; align-items: center; height: 24px; margin-right: var(--space-1); padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius-full); background: var(--color-warning-soft); color: var(--color-warning-ink); font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: var(--lh-caption); white-space: nowrap; cursor: pointer; }
+@media (hover: hover) {
+  .workspace-shell .context-pending:hover:not(:disabled) { background: color-mix(in srgb, var(--color-warning-dot) 22%, transparent); }
+}
+.workspace-shell .context-pending:disabled { cursor: not-allowed; opacity: .55; }
+.workspace-shell .context-header-tools > .context-pending { margin-right: 0; }
+@media (max-width: 760px) {
+  .workspace-shell .chat-header { flex-wrap: nowrap; height: 52px; min-height: 52px; padding-inline: var(--space-1); }
+  .workspace-shell .chat-heading { display: block; }
+  .workspace-shell .chat-header .chat-subtitle { display: none; }
+  .workspace-shell .chat-context-line { max-width: 100%; }
+}
+@media (max-width: 480px) {
+  /* The capsule is hidden at this width (task-collaboration.css); the line keeps the status and the title takes the rest. */
+  .workspace-shell .chat-context-line { flex-shrink: 0; max-width: 50%; }
+  .workspace-shell .chat-context-line .conversation-state { max-width: 88px; }
+  /* text-overflow does not reach the text inside an inline-flex box, so the narrow status switches to inline layout to get its ellipsis. */
+  .workspace-shell .chat-context-line .conversation-state:not([data-tone='quiet']) { display: inline-block; }
+  .workspace-shell .chat-context-line .conversation-state:is([data-tone='warning'], [data-tone='danger'], [data-tone='live']) > i { display: inline-block; margin-right: 5px; vertical-align: 1px; }
+  .workspace-shell .chat-context-line .conversation-status-details > summary > svg { display: none; }
+}
+/* The directory lives beside the header tools; the transcript carries a quiet scroll-driven top fade. */
+.workspace-shell .chat-main .conversation-viewport-wrap > .conversation-viewport-stage::before { content: ''; position: absolute; z-index: 2; top: 0; left: 0; right: 12px; height: 24px; background: linear-gradient(to bottom, var(--color-canvas), transparent); pointer-events: none; }
+.workspace-shell .chat-main .conversation-viewport-wrap.empty > .conversation-viewport-stage::before { opacity: 0; }
+@supports (animation-timeline: --viewport-scroll) {
+  .workspace-shell .chat-main .conversation-viewport-wrap > .conversation-viewport-stage { timeline-scope: --viewport-scroll; }
+  .workspace-shell .chat-main .conversation-viewport-wrap > .conversation-viewport-stage > .conversation-viewport { scroll-timeline-name: --viewport-scroll; scroll-timeline-axis: block; }
+  .workspace-shell .chat-main .conversation-viewport-wrap:not(.empty) > .conversation-viewport-stage::before {
+    opacity: 0;
+    animation: viewport-top-fade linear both;
+    animation-timeline: --viewport-scroll;
+    animation-range: 0px 28px;
+  }
+  @keyframes viewport-top-fade { from { opacity: 0; } to { opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-shell .chat-main .conversation-viewport-wrap:not(.empty) > .conversation-viewport-stage::before { animation: none; opacity: 1; }
+}
+:root[data-reduced-motion='true'] .workspace-shell .chat-main .conversation-viewport-wrap:not(.empty) > .conversation-viewport-stage::before { animation: none; opacity: 1; }
+.workspace-shell .chat-transcript-tools { display: inline-flex; }
+.workspace-shell .conversation-directory { position: relative; z-index: var(--z-panel); top: auto; right: auto; margin: 0; }
+.workspace-shell .directory-trigger { justify-content: center; width: 28px; height: 28px; min-height: 28px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-ink-muted); font-size: 0; box-shadow: none; }
+.workspace-shell .directory-trigger > svg { width: 15px; height: 15px; }
+@media (hover: hover) {
+  .workspace-shell .directory-trigger:hover { background: var(--color-surface-hover); color: var(--color-ink); }
+}
+.workspace-shell .directory-trigger[aria-expanded='true'] { background: var(--color-surface-selected); color: var(--color-ink); }
+.workspace-shell .conversation-directory nav { top: calc(100% + var(--space-1)); border: 0; border-radius: var(--radius-lg); background: var(--color-surface-raised); box-shadow: var(--shadow-floating); }
+
+/* Jump-to-latest: crisp 34px circular frosted glass pill with specular rim; 44px on coarse/touch pointers. */
+.workspace-shell .jump-latest,
+.jump-latest {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  color: var(--color-ink-secondary);
+  box-shadow: inset 0 1px 0 var(--color-rim), var(--shadow-floating);
+  transition: color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard),
+    transform var(--duration-tactile) var(--ease-spring);
+}
+@media (hover: hover) {
+  .workspace-shell .jump-latest:hover,
+  .jump-latest:hover {
+    border-color: var(--color-border-float);
+    background: var(--color-surface-raised);
+    color: var(--color-ink);
+    transform: translateY(-1px);
+  }
+}
+.workspace-shell .jump-latest:active,
+.jump-latest:active {
+  transform: scale(0.94);
+}
+.workspace-shell .conversation-latest.has-updates .jump-latest,
+.conversation-latest.has-updates .jump-latest {
+  border-color: color-mix(in oklab, var(--color-live) 45%, var(--glass-border));
+  color: var(--color-live-ink);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .workspace-shell .jump-latest,
+  .jump-latest {
+    background: var(--color-surface-raised);
+    border-color: var(--color-border-float);
+  }
+}
+/* Coarse pointers and phones keep 44px targets; the amber capsule keeps its 24px look inside a 44px hit area. */
+@media (hover: none), (pointer: coarse), (max-width: 760px) {
+  .workspace-shell .jump-latest,
+  .jump-latest { width: var(--touch-target); height: var(--touch-target); }
+  .workspace-shell .chat-header-controls :is(.icon-button, .chat-task-shortcut), .workspace-shell .directory-trigger { min-width: var(--touch-target); height: var(--touch-target); min-height: var(--touch-target); }
+  .workspace-shell .chat-context-line .conversation-status-details > summary { min-height: var(--touch-target); }
+  .workspace-shell .context-pending { position: relative; }
+  .workspace-shell .context-pending::before { content: ''; position: absolute; inset: -11px -4px; }
+}
+
+/* Empty conversation: calm editorial invitation with unboxed Prism emblem, quiet ready-agent chips, and ghost starter chips. */
+.workspace-shell .conversation-welcome { max-width: 640px; padding: var(--space-4) var(--space-4) clamp(16px, 4vh, 36px); text-align: center; }
+.conversation-welcome-mark {
+  display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: var(--space-3);
+  border: 0; border-radius: 0;
+  background: transparent; box-shadow: none; color: var(--color-ink);
+}
+.conversation-welcome-mark .prism { width: 28px; height: 32px; color: var(--color-ink); }
+.workspace-shell .conversation-welcome h2 { font-size: var(--text-3xl); font-weight: var(--weight-medium); line-height: var(--lh-page); letter-spacing: var(--tracking-page); }
+
+/* Composer ---------------------------------------------------------------- */
+/* Composer shell, selectors and send controls live in composer-input.css; chat.css & workspace.css own viewport/region padding. */
+.workspace-shell .chat-composer-region > .conversation-controls { max-width: var(--content-width); padding-inline: 0; }
+
+/* User bubble: asymmetric 16px studio radius, calm neutral surface fill, zero harsh border. */
+.workspace-shell .chat-message.user { padding-block: 14px 10px; }
+.workspace-shell .chat-message.user .message-main { max-width: min(76%, 640px); }
+.workspace-shell .chat-message.user .message-main > header { min-height: 0; }
+/* Suppress duplicate delivery eyebrow on user bubble while a live assistant turn renders right below it. */
+.workspace-shell .transcript-entry:has(> .chat-message.user:not(:has(.current-input-notice))):has(+ .transcript-turn:is(.state-planned, .state-writing, .state-accepted, .state-running)) .chat-message.user > .message-main > header > small {
+  display: none;
+}
+.workspace-shell .chat-message.user .message-content {
+  padding: 10px 14px; border: 0; border-radius: 16px 16px 4px 16px;
+  background: var(--color-user-bubble); box-shadow: none;
+  color: var(--color-ink); font-size: var(--reading-font-size); line-height: var(--reading-line-height);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  .workspace-shell .chat-message.user .message-content:hover {
+    background: color-mix(in oklab, var(--color-ink) 3.5%, var(--color-user-bubble));
+  }
+}
+.workspace-shell :is(.message-content, .assistant-text) { font-size: var(--reading-font-size); line-height: var(--reading-line-height); }
+.workspace-shell :is(.message-content, .assistant-text) :is(p, li) { line-height: var(--reading-line-height); }
+.workspace-shell .chat-message.user .message-content :is(a, code) { color: inherit; }
+.workspace-shell .chat-message.user .message-content code { background: color-mix(in oklab, currentColor 8%, transparent); }
+.workspace-shell .message-content :not(pre) > code { padding: 1px 5px; border: 0; border-radius: 5px; font-size: .9em; }
+.workspace-shell .transcript { --tr-indent: 0px; }
+.workspace-shell .turn-header > .turn-avatar { flex-basis: 22px; width: 22px; height: 22px; border-radius: var(--radius-sm); }
+.workspace-shell .turn-header > strong { font-size: var(--text-ui); line-height: var(--lh-ui); font-weight: var(--weight-medium); letter-spacing: -0.01em; }
+.workspace-shell .turn-header.is-compact { min-height: 20px; margin-bottom: var(--space-1); }
+.workspace-shell .turn-header.is-compact > strong { color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); font-weight: var(--weight-medium); letter-spacing: 0; }
+
+/* A saved draft is silent: the status line shows only while something is loading or waiting. */
+.draft-sync-status:not(:has(svg)) { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip: rect(0, 0, 0, 0); }
+
+/* Team panel: one unified outer scroll container; automatic team first, manual choices folded below. */
+.collaboration-team-surface { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+/* Same 12px gutter as the other side-area views, under the shared 52px header. */
+.team-automatic { flex-shrink: 0; padding: var(--space-2) var(--space-3) var(--space-3); }
+.team-automatic > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.team-automatic > header > strong { font-size: var(--text-xs); color: var(--color-ink-muted); font-weight: var(--weight-medium); line-height: var(--lh-caption); }
+.team-automatic > header > p { grid-column: 1 / -1; margin: var(--space-1) 0 0; color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.team-automatic > ul { display: grid; gap: var(--space-0); margin: var(--space-3) calc(-1 * var(--space-2)) 0; padding: 0; list-style: none; }
+.team-automatic li { display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
+@media (hover: hover) {
+  .team-automatic li:hover { background: var(--color-surface-hover); }
+}
+.team-automatic li > .agent-avatar { flex: 0 0 20px; width: 20px; height: 20px; }
+.team-automatic li > span { display: grid; flex: 1; min-width: 0; }
+.team-automatic li strong { overflow: hidden; font-size: var(--text-ui); font-weight: var(--weight-medium); line-height: var(--lh-ui); text-overflow: ellipsis; white-space: nowrap; }
+.team-automatic li small { color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.team-automatic li em { flex-shrink: 0; color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); font-style: normal; }
+.team-automatic li em.busy { color: var(--color-ink-muted); }
+.team-automatic li em.busy::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--color-live); }
+.team-automatic-limit select { height: 30px; margin: 0 var(--space-1); padding: 0 24px 0 8px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); background: var(--color-surface); color: inherit; font: var(--text-xs)/var(--lh-caption) var(--font-sans); }
+.team-automatic-mcp { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.team-automatic-mcp > span, .team-automatic-mcp > span.on { min-height: 20px; padding: 0 7px; border: 0; border-radius: var(--radius-full); background: var(--color-fill); color: var(--color-ink-muted); font: var(--weight-medium) var(--text-xs)/var(--lh-caption) var(--font-sans); }
+/* The small "按需" mark stays visible (AGENTS.md 2.4): a grey tint chip, so it also reads on the pressed button. */
+.composer-resource-mode { display: inline-flex; flex-shrink: 0; align-items: center; min-height: 20px; margin-left: 2px; padding: 0 7px; border-radius: var(--radius-full); background: var(--color-fill); color: var(--color-ink-muted); font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: var(--lh-caption); white-space: nowrap; }
+.team-automatic li em.ok { color: var(--color-live-ink); }
+.team-automatic li em.warn { color: var(--color-warning-ink); }
+.team-automatic-empty, .team-automatic-note { margin: var(--space-3) 0 0; color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.team-manual { flex-shrink: 0; margin: var(--space-4) var(--space-3) var(--space-4); border-top: 0; }
+.team-manual > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 34px; border-radius: var(--radius-md); color: var(--color-ink-muted); font-size: var(--text-ui); line-height: var(--lh-ui); cursor: pointer; list-style: none; }
+.team-manual > summary::-webkit-details-marker { display: none; }
+.team-manual > summary::before { content: '›'; display: inline-block; width: 14px; color: var(--color-ink-faint); text-align: center; transition: transform var(--duration-fast) var(--ease-standard); }
+.team-manual[open] > summary::before { transform: rotate(90deg); }
+@media (hover: hover) {
+  .team-manual > summary:hover { color: var(--color-ink); }
+}
+.team-manual .context-team-root, .team-manual .context-surface { height: auto; }
+.team-manual .context-surface-heading { display: none; }
+.team-manual .context-surface .modal-body { padding-inline: 0; overflow: visible; overscroll-behavior: auto; }
+.team-manual .context-surface .modal-footer { padding-inline: 0; }
+
+/* Running conversation ---------------------------------------------------- */
+/* The collaboration summary (AGENTS.md 2.5) adopts T3 Code's compact stacked-avatar capsule: completely absent when
+   idle/settled, a restrained 26px pill with stacked AgentAvatars + count + elapsed time when workers are active,
+   plus quiet interactive pills for submitted results or items waiting on the user. */
+.workspace-shell .collaboration-summary {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 var(--space-3) var(--space-1) var(--space-5);
+  border-bottom: 0;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+.workspace-shell .collaboration-summary > button {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  white-space: nowrap;
+}
+.workspace-shell .collaboration-summary > button > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-faint);
+}
+.workspace-shell .collaboration-summary > button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+.workspace-shell .collaboration-summary > .collaboration-summary-main {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px 0 7px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+:root[data-theme='dark'] .workspace-shell .collaboration-summary > .collaboration-summary-main {
+  background: var(--color-surface-raised);
+}
+@media (hover: hover) {
+  .workspace-shell .collaboration-summary > .collaboration-summary-main:hover:not(:disabled) {
+    border-color: var(--color-line-strong);
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+.workspace-shell .collaboration-summary .collaboration-summary-main > .collaboration-summary-formation {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+.workspace-shell .collaboration-summary .collaboration-summary-main > .collaboration-summary-copy {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+.workspace-shell .collaboration-summary .collaboration-summary-main > .collaboration-summary-copy > strong {
+  flex-shrink: 0;
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-caption);
+}
+.workspace-shell .collaboration-summary .collaboration-summary-detail {
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workspace-shell .collaboration-summary .collaboration-summary-main > .collaboration-summary-elapsed {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+.workspace-shell .collaboration-summary[data-running] > .collaboration-summary-main {
+  border-color: color-mix(in oklab, var(--color-live) 28%, var(--color-line));
+  background: color-mix(in oklab, var(--color-live) 4%, var(--color-surface));
+}
+:root[data-theme='dark'] .workspace-shell .collaboration-summary[data-running] > .collaboration-summary-main {
+  border-color: color-mix(in oklab, var(--color-live) 34%, var(--color-line));
+  background: color-mix(in oklab, var(--color-live) 8%, var(--color-surface-raised));
+}
+.workspace-shell .collaboration-summary[data-running] .collaboration-summary-main > .collaboration-summary-lead-icon {
+  color: var(--color-live);
+}
+.workspace-shell .collaboration-summary[data-paused] > .collaboration-summary-main {
+  border-color: color-mix(in srgb, var(--color-warning-dot) 32%, var(--color-line));
+  background: var(--color-warning-tint);
+}
+.workspace-shell .collaboration-summary[data-paused] .collaboration-summary-main :is(strong, .collaboration-summary-lead-icon) {
+  color: var(--color-warning-ink);
+}
+.workspace-shell .collaboration-summary > .collaboration-summary-pill {
+  height: 24px;
+  min-height: 24px;
+  padding: 0 8px;
+  gap: var(--space-1);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-caption);
+}
+.workspace-shell .collaboration-summary > .collaboration-summary-pill > svg {
+  width: 12px;
+  height: 12px;
+  color: currentColor;
+}
+.workspace-shell .collaboration-summary > .collaboration-summary-pill.collaboration-summary-result {
+  border-color: color-mix(in srgb, var(--color-success-ink) 26%, var(--color-line));
+  background: var(--color-success-soft);
+  color: var(--color-success-ink);
+}
+.workspace-shell .collaboration-summary > .collaboration-summary-pill.collaboration-summary-attention {
+  border-color: color-mix(in srgb, var(--color-warning-dot) 30%, var(--color-line));
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+}
+@media (hover: hover) {
+  .workspace-shell .collaboration-summary > .collaboration-summary-pill.collaboration-summary-result:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-success-ink) 18%, transparent);
+    color: var(--color-success-ink);
+  }
+  .workspace-shell .collaboration-summary > .collaboration-summary-pill.collaboration-summary-attention:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-warning-dot) 20%, transparent);
+    color: var(--color-warning-ink);
+  }
+  .workspace-shell .collaboration-summary > .collaboration-summary-pill.collaboration-summary-waiting:hover:not(:disabled) {
+    border-color: var(--color-line-strong);
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+.workspace-shell .chat-context-line .collaboration-summary[data-compact] {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 26px;
+  gap: 5px;
+  padding: 0;
+  margin-left: 2px;
+}
+.workspace-shell .chat-context-line .collaboration-summary[data-compact] > .collaboration-summary-main {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  height: 26px;
+  min-height: 26px;
+  margin: 0;
+  padding: 0 7px 0 6px;
+  gap: 6px;
+}
+.workspace-shell .chat-context-line .collaboration-summary[data-compact] .collaboration-summary-detail {
+  max-width: 150px;
+}
+@media (max-width: 760px) {
+  .workspace-shell .collaboration-summary {
+    flex-wrap: wrap;
+    padding-inline: var(--space-3);
+  }
+  .workspace-shell .chat-workspace .chat-context-line .collaboration-summary[data-compact]:is([data-running], [data-attention]) {
+    display: inline-flex;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .workspace-shell .collaboration-summary:not([data-compact]) > button {
+    min-height: var(--touch-target);
+  }
+}
+@media (forced-colors: active) {
+  .workspace-shell .collaboration-summary > .collaboration-summary-main,
+  .workspace-shell .collaboration-summary > .collaboration-summary-pill {
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+}
+
+/* While a turn runs: the send-purpose choice is two quiet 24px pills; stop is a ghost square beside the send circle
+   that turns red on hover (Gugu stopIcon: a 12px square with a 1px radius). */
+.workspace-shell .chat-composer.chat-composer-compact .composer-intent { gap: var(--space-1); margin: 0 0 6px 6px; }
+.workspace-shell .chat-composer.chat-composer-compact .composer-intent > label { position: relative; height: 24px; min-height: 24px; padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius-full); background: transparent; color: var(--color-ink-muted); font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: var(--lh-caption); }
+.workspace-shell .chat-composer.chat-composer-compact .composer-intent > label.selected { background: var(--color-surface-selected); color: var(--color-ink); }
+.workspace-shell .chat-composer .composer-intent input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.workspace-shell .chat-composer .composer-intent > label:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.workspace-shell .chat-composer .composer-stop.button.small { width: 32px; height: 32px; min-height: 32px; padding: 0; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--color-ink); }
+@media (hover: hover) {
+  .workspace-shell .chat-composer.chat-composer-compact .composer-intent > label:hover { color: var(--color-ink); }
+  .workspace-shell .chat-composer .composer-stop.button.small:hover:not(:disabled) { background: var(--color-danger-soft); color: var(--color-danger-ink); }
+}
+.workspace-shell .chat-composer .composer-stop svg:not(.spin) { width: 12px; height: 12px; fill: currentColor; }
+.workspace-shell .chat-composer .composer-stop svg:not(.spin) > rect { rx: 1px; }
+@media (max-width: 760px) {
+  .workspace-shell .chat-composer .composer-bottom-controls { flex-wrap: wrap; row-gap: var(--space-1); }
+  .workspace-shell .chat-composer .composer-extras { flex: 0 1 auto; min-width: 0; max-width: 100%; padding-left: 0; margin-left: 0; }
+  .workspace-shell .chat-composer .composer-extras::before { display: none; }
+  .workspace-shell .chat-composer :is(.composer-resource, .composer-team, .composer-mode) { width: var(--touch-target); height: var(--touch-target); min-height: var(--touch-target); padding: 0; justify-content: center; }
+  .workspace-shell .chat-composer .composer-resource.composer-attach { width: var(--touch-target); }
+  .workspace-shell .chat-composer .composer-resource:has(> .composer-resource-mode) { width: auto; padding-inline: 6px; gap: 4px; }
+  .workspace-shell .chat-composer .composer-selector.model { flex-basis: 128px; }
+  .workspace-shell .chat-composer .composer-send, .workspace-shell .chat-composer .composer-stop.button.small { width: var(--touch-target); height: var(--touch-target); min-height: var(--touch-target); }
+}
+.navigation-menu-panel > button.menu-danger, .navigation-menu-panel > button.menu-danger > svg { color: var(--color-danger-ink); }
+@media (hover: hover) {
+  .navigation-menu-panel > button.menu-danger:hover:not(:disabled) { background: var(--color-danger-soft); color: var(--color-danger-ink); }
+}
+@media (hover: none), (pointer: coarse) {
+  .workspace-shell .chat-composer .composer-stop.button.small { width: var(--touch-target); height: var(--touch-target); }
+  .workspace-shell .chat-composer.chat-composer-compact .composer-intent > label, .workspace-shell .chat-header-controls > .button { min-height: var(--touch-target); }
+}
+
+/* Transcript: process, tools and turn status --------------------------------- */
+/* Calm 8px process disclosure strip over a whisper-thin 1px rail; healthy outcomes print nothing,
+   only failures, approvals and unknown outcomes keep status text; a running call keeps a small live dot. */
+.workspace-shell .turn-process, .workspace-shell .turn-process[open] { border: 0; border-radius: var(--radius-md); background: transparent; }
+.workspace-shell .turn-process-summary { gap: 6px; min-height: 32px; margin-left: 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius-md); background: color-mix(in oklab, var(--color-ink) 2.8%, transparent); color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+.workspace-shell .turn-process-description { font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .turn-process-scroll { margin-left: 10px; padding: var(--space-1) 0 var(--space-1) var(--space-3); border-top: 0; border-left: 1px solid color-mix(in oklab, var(--color-ink) 12%, transparent); }
+.workspace-shell .activity-trigger { gap: var(--space-2); min-height: 32px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); color: var(--color-ink-muted); font-size: var(--text-ui); line-height: var(--lh-ui); }
+.workspace-shell .activity-verb { color: inherit; font-weight: var(--weight-regular); }
+.workspace-shell .activity-object { color: inherit; }
+.workspace-shell .activity-object.mono { flex: 0 1 auto; padding: 1px 6px; border: 0; border-radius: var(--radius-xs); background: color-mix(in oklab, currentColor 8%, transparent); color: inherit; font-family: var(--font-mono); font-size: var(--text-xs); line-height: var(--lh-caption); }
+/* A long path keeps its file name: it truncates from the start (an RTL box; the two LRMs keep the path itself in
+   left-to-right order). The full path stays in the chip's title and the expanded panel. */
+.workspace-shell .activity-row:is([data-kind='read'], [data-kind='file_change']) .activity-object.mono { direction: rtl; text-align: left; }
+.workspace-shell .activity-row:is([data-kind='read'], [data-kind='file_change']) .activity-object.mono::before,
+.workspace-shell .activity-row:is([data-kind='read'], [data-kind='file_change']) .activity-object.mono::after { content: '\200E'; }
+.workspace-shell .turn-process-summary .activity-chevron { width: 12px; height: 12px; opacity: 0.45; transition: transform var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard); }
+.workspace-shell .turn-process-summary:focus-visible .activity-chevron { opacity: 1; }
+/* High-signal meta (diff +N -M, non-zero exit) stays visible at rest; low-signal duration dims softly (0.45 -> 1). */
+.workspace-shell .activity-meta[data-signal='high'] { opacity: 1; }
+.workspace-shell .activity-meta[data-signal='low'],
+.workspace-shell .activity-meta[data-signal='high'] > .activity-meta-duration,
+.workspace-shell .activity-meta[data-signal='high'] > .activity-meta-sep:has(+ .activity-meta-duration) { opacity: 0.45; transition: opacity var(--duration-fast) var(--ease-standard); }
+.workspace-shell .activity-trigger:focus-visible > .activity-meta[data-signal='low'],
+.workspace-shell .activity-trigger:focus-visible > .activity-meta[data-signal='high'] > .activity-meta-duration,
+.workspace-shell .activity-trigger:focus-visible > .activity-meta[data-signal='high'] > .activity-meta-sep:has(+ .activity-meta-duration) { opacity: 1; }
+@media (hover: hover) {
+  .workspace-shell .turn-process-summary:hover { background: var(--color-surface-hover); color: var(--color-ink); }
+  .workspace-shell .activity-trigger:not(:disabled):not(.activity-static):hover { background: var(--color-surface-hover); color: var(--color-ink); }
+  .workspace-shell .turn-process-summary:hover .activity-chevron { opacity: 1; }
+  .workspace-shell .activity-trigger:hover > .activity-meta[data-signal='low'],
+  .workspace-shell .activity-trigger:hover > .activity-meta[data-signal='high'] > .activity-meta-duration,
+  .workspace-shell .activity-trigger:hover > .activity-meta[data-signal='high'] > .activity-meta-sep:has(+ .activity-meta-duration) { opacity: 1; }
+}
+.workspace-shell :is(.turn-process.tone-success, .turn-process.tone-running) > .turn-process-summary > .activity-status > *,
+.workspace-shell :is(.activity-row, .activity-group).tone-success > .activity-trigger > .activity-status > *,
+.workspace-shell :is(.activity-row, .activity-group).tone-running > .activity-trigger .activity-status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.workspace-shell .tone-running .activity-dot { background: var(--color-live); animation: none; }
+.workspace-shell :is(.activity-row, .activity-group).tone-running > .activity-trigger > .activity-status { margin-left: 2px; }
+.workspace-shell .activity-panel { margin: 2px 0 var(--space-2) 13px; padding: var(--space-1) 0 var(--space-1) var(--space-3); border-left: 1px solid color-mix(in oklab, var(--color-ink) 14%, transparent); }
+.workspace-shell .activity-group-items { margin: 0 0 6px 13px; padding-left: 6px; border-left: 1px solid color-mix(in oklab, var(--color-ink) 14%, transparent); }
+.workspace-shell .auto-approvals .activity-icon { color: var(--color-ink-faint); }
+/* Tool panels: framed terminal block with tinted command header and output divider; exit code 0 is plain text. */
+.workspace-shell .terminal { border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-code-bg); box-shadow: inset 0 1px 0 var(--color-rim); }
+.workspace-shell .terminal-line { padding: var(--space-2) var(--space-3); background: color-mix(in oklab, var(--color-ink) 3%, var(--color-code-bg)); font-size: var(--text-code); line-height: var(--lh-code); }
+.workspace-shell .terminal .activity-output { border: 0; border-top: 1px solid var(--color-line); background: transparent; }
+.workspace-shell .activity-output { border: 1px solid var(--color-line); border-radius: var(--radius-md); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .exit-badge { padding: 0; border: 0; background: transparent; font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .exit-badge.ok, .workspace-shell .exit-badge.unknown { color: var(--color-ink-muted); }
+.workspace-shell .exit-badge.bad { padding: 0 6px; border-radius: var(--radius-xs); background: var(--color-danger-soft); color: var(--color-danger-ink); }
+.workspace-shell .command-facts { color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .activity-facts { color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); opacity: 0.8; }
+.workspace-shell .diff-scroll { border: 1px solid transparent; border-radius: var(--radius-md); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); }
+.workspace-shell .diff-table { font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .file-row-head { font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .file-change-kind { padding: 0 6px; border-radius: var(--radius-full); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .file-change-kind.modified { background: var(--color-fill); color: var(--color-ink-muted); }
+.workspace-shell .file-path { font-family: var(--font-mono); font-size: var(--text-xs); line-height: var(--lh-caption); }
+
+/* Turn status: a finished turn's line ("已完成 · 耗时") stays out of the way until the turn is hovered or focused;
+   running keeps it visible with three live dots in place of the spinner; a failed turn keeps the line, uncoloured,
+   since its pink block already says what failed. "运行详情" is a ghost link. */
+.workspace-shell .transcript-turn:not(.summary-only) { padding-bottom: var(--space-3); }
+.workspace-shell .turn-status { gap: 2px var(--space-2); min-height: 24px; margin-top: var(--space-1); color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .turn-status > .activity-dot { display: none; }
+.workspace-shell .turn-status:is(.tone-attention, .tone-failed) > span[aria-live] { color: var(--tone); }
+.workspace-shell .turn-status :is(.turn-elapsed, .turn-usage) { color: var(--color-ink-muted); font-size: var(--text-xs); }
+.workspace-shell .turn-status .turn-details-toggle { min-height: 24px; padding: 0 6px; border: 0; border-radius: var(--radius-sm); color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); text-decoration: none; }
+@media (hover: hover) {
+  .workspace-shell .turn-status .turn-details-toggle:hover { background: var(--color-surface-hover); color: var(--color-ink); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .workspace-shell .transcript-turn.state-completed > .turn-status:where(:not(:has(> [aria-expanded='true']))) { opacity: 0; pointer-events: none; transition: opacity 140ms ease; }
+  .workspace-shell .transcript-turn.state-completed:is(:hover, :focus-within, [data-inspected='true']) > .turn-status { opacity: 1; pointer-events: auto; }
+}
+/* Single-motion rule: when an active leaf row or streaming text is visible, calm the turn footer animation. */
+.workspace-shell .transcript-turn:has(.turn-process.tone-running, .activity-row.tone-running, .reasoning-block.tone-running, .assistant-text.streaming) > .turn-status.tone-running > .turn-spinner {
+  animation: none;
+  box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 70%, transparent), 6px 0 0 0 color-mix(in oklab, currentColor 45%, transparent), 12px 0 0 0 color-mix(in oklab, currentColor 25%, transparent);
+}
+.workspace-shell .transcript-turn:has(.turn-process.tone-running, .activity-row.tone-running, .reasoning-block.tone-running, .assistant-text.streaming) > .turn-status.tone-running > span[aria-live] {
+  animation: none;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+}
+.workspace-shell .turn-status.tone-running > .turn-spinner { width: 4px; height: 4px; margin: 0 10px 0 2px; border-radius: 50%; color: var(--color-live); box-shadow: 0 0 0 0 currentColor, 6px 0 0 0 color-mix(in oklab, currentColor 35%, transparent), 12px 0 0 0 color-mix(in oklab, currentColor 35%, transparent); animation: turn-running-dots 1.2s steps(24) infinite; }
+.workspace-shell .turn-status.tone-running > .turn-spinner > * { display: none; }
+@keyframes turn-running-dots {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 35%, transparent), 6px 0 0 0 color-mix(in oklab, currentColor 35%, transparent), 12px 0 0 0 color-mix(in oklab, currentColor 35%, transparent); }
+  20% { box-shadow: 0 -3px 0 0 currentColor, 6px 0 0 0 color-mix(in oklab, currentColor 35%, transparent), 12px 0 0 0 color-mix(in oklab, currentColor 35%, transparent); }
+  40% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 35%, transparent), 6px -3px 0 0 currentColor, 12px 0 0 0 color-mix(in oklab, currentColor 35%, transparent); }
+  60% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 35%, transparent), 6px 0 0 0 color-mix(in oklab, currentColor 35%, transparent), 12px -3px 0 0 currentColor; }
+}
+.workspace-shell .turn-status.tone-running > span[aria-live] {
+  color: var(--color-ink-muted);
+  background: linear-gradient(90deg, var(--color-ink-muted) 0%, var(--color-ink) 45%, var(--color-ink-muted) 90%) 0 0 / 220% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: status-shimmer 2.2s steps(24) infinite;
+}
+@keyframes status-shimmer { from { background-position: 120% 0; } to { background-position: -100% 0; } }
+.workspace-shell .transcript-turn:has(> .turn-error) > .turn-status > span[aria-live] { color: var(--color-ink-muted); }
+.workspace-shell .turn-error { gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid transparent; border-radius: var(--radius-md); background: var(--color-danger-soft); color: var(--color-ink); font-size: var(--text-ui); line-height: var(--lh-ui); }
+.workspace-shell .turn-error > svg { flex-shrink: 0; width: 15px; height: 15px; margin-top: 3px; color: var(--color-danger-ink); }
+.workspace-shell .turn-error strong { color: var(--color-danger-ink); font-size: var(--text-ui); font-weight: var(--weight-medium); line-height: var(--lh-ui); }
+.workspace-shell .turn-error :is(.turn-error-reason, .turn-error-hint) { margin-top: 2px; font-size: var(--text-ui); line-height: var(--lh-ui); }
+.workspace-shell .turn-error .turn-error-hint { color: var(--color-ink-muted); }
+.workspace-shell .turn-error .turn-error-retry { min-height: 30px; margin-top: var(--space-2); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-ink); font-size: var(--text-ui); line-height: var(--lh-ui); box-shadow: none; }
+.workspace-shell .turn-redelivered { margin: var(--space-1) 0 0 var(--tr-indent, 0px); color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .turn-error summary { width: fit-content; margin-top: var(--space-2); color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); cursor: pointer; }
+@media (hover: hover) {
+  .workspace-shell .turn-error .turn-error-retry:hover:not(:disabled) { background: var(--color-raised-hover); }
+  .workspace-shell .turn-error summary:hover { color: var(--color-ink); }
+}
+.workspace-shell .turn-error pre { margin: 6px 0; padding: var(--space-2); border-radius: var(--radius-sm); background: var(--color-code-bg); color: var(--color-ink); font-size: var(--text-code); line-height: var(--lh-code); }
+.workspace-shell .turn-error p:not(.turn-error-reason, .turn-error-hint) { color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+@media (hover: none), (pointer: coarse) {
+  .workspace-shell :is(.activity-chevron, .activity-meta, .activity-meta-duration, .activity-meta-sep), .workspace-shell .transcript-turn.state-completed > .turn-status { opacity: 1; pointer-events: auto; }
+  .workspace-shell .turn-status .turn-details-toggle, .workspace-shell .turn-error .turn-error-retry { min-height: var(--touch-target); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-shell .turn-status.tone-running > .turn-spinner { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 80%, transparent), 6px 0 0 0 color-mix(in oklab, currentColor 80%, transparent), 12px 0 0 0 color-mix(in oklab, currentColor 80%, transparent); }
+}
+:root[data-reduced-motion='true'] .workspace-shell .turn-status.tone-running > .turn-spinner { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 80%, transparent), 6px 0 0 0 color-mix(in oklab, currentColor 80%, transparent), 12px 0 0 0 color-mix(in oklab, currentColor 80%, transparent); }
+
+/* Windows high contrast drops fills and shadow rings: the selected send purpose gets a system outline, and the live
+   dots are drawn in the text colour. */
+@media (forced-colors: active) {
+  .workspace-shell .chat-composer .composer-intent > label.selected { outline: 2px solid Highlight; outline-offset: -2px; }
+  .workspace-shell .chat-context-line .conversation-state > i, .workspace-shell .activity-dot { forced-color-adjust: none; background: CanvasText; }
+  .workspace-shell .turn-status.tone-running > .turn-spinner { forced-color-adjust: none; color: CanvasText; }
+  .workspace-shell .turn-status.tone-running > span[aria-live] { animation: none; background: none; -webkit-background-clip: border-box; background-clip: border-box; -webkit-text-fill-color: currentColor; color: CanvasText; }
+}
+
+/* Markdown in replies: borderless horizontal-rule-only tables; framed code blocks with sticky header strip. */
+.workspace-shell .message-content table { width: max-content; max-width: 100%; border: 0; border-radius: 0; border-collapse: collapse; border-spacing: 0; font-size: var(--text-ui); line-height: var(--lh-ui-prose); font-variant-numeric: tabular-nums; }
+.workspace-shell .message-content :is(td, th) { padding: 7px var(--space-3); border: 0; border-bottom: 1px solid var(--color-line); border-right: 0; }
+.workspace-shell .message-content :is(td, th):first-child { padding-left: 0; }
+.workspace-shell .message-content :is(td, th):last-child { border-right: 0; padding-right: 0; }
+.workspace-shell .message-content tr:last-child > td { border-bottom: 0; }
+.workspace-shell .message-content thead th,
+.workspace-shell .message-content th { border-bottom: 1px solid var(--color-line-strong); background: transparent; color: var(--color-ink-secondary); font-size: var(--text-xs); font-weight: var(--weight-medium); }
+.workspace-shell .message-content .message-code-block { border: 1px solid var(--color-code-line); border-radius: var(--radius-lg); background: var(--color-code-bg); box-shadow: none; }
+.workspace-shell .message-content .message-code-header,
+.workspace-shell .message-content .message-code-toolbar { position: sticky; top: 0; z-index: 2; min-height: 32px; padding: 0 var(--space-2) 0 var(--space-3); border-bottom: 1px solid var(--color-code-line); border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; background: color-mix(in oklab, var(--color-ink) 2.6%, var(--color-code-bg)); color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+:root[data-theme='dark'] .workspace-shell .message-content .message-code-header,
+:root[data-theme='dark'] .workspace-shell .message-content .message-code-toolbar { background: color-mix(in oklab, var(--color-ink) 3%, var(--color-code-bg)); }
+.workspace-shell .message-content .message-code-block > pre { padding: var(--space-3) var(--space-4); border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px); background: transparent; }
+.workspace-shell .message-content .message-code-block > pre code { font-size: var(--text-code); line-height: var(--lh-code); }
+
+
+/* Selected and pressed states across the other pages: ink on a neutral fill. Violet stays for links, focus and the brand. */
+.workspace-shell :is(.task-section-bar .nav-item.active, .settings-preset-options button[aria-pressed='true']) { color: var(--color-ink); }
+.navigation-menu-panel > button[aria-pressed='true'], .navigation-menu-panel > button[aria-pressed='true'] > svg { color: var(--color-ink); }
+
+/* Secondary pages share the shell header. Content starts with its controls or the selected record, never a second title. */
+.workspace-shell .breadcrumb > strong { overflow: hidden; font-size: var(--text-lg); line-height: var(--lh-prose); font-weight: var(--weight-medium); text-overflow: ellipsis; white-space: nowrap; }
+.shell-page-actions, .shell-page-action-group { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.workspace-shell .shell-page-actions :is(.icon-button, .navigation-menu-icon) { width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: var(--radius-sm); }
+.workspace-shell .shell-page-actions .task-create-actions { gap: var(--space-0); }
+.workspace-shell .task-embedded :is(.task-workspace-heading, .page-header) { min-height: 0; height: 0; padding: 0; margin: 0; border: 0; }
+.workspace-shell .task-embedded .page-header-text h1 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); }
+.workspace-shell .task-embedded .page-header-text > p { display: none; }
+.workspace-shell .task-empty { gap: var(--space-3); padding: var(--space-6); }
+.workspace-shell .task-empty > svg { color: var(--color-ink-faint); }
+.workspace-shell .task-empty h2 { font-size: var(--text-2xl); line-height: var(--lh-heading); font-weight: var(--weight-medium); }
+.workspace-shell .task-empty > p { font-size: var(--text-ui); line-height: var(--lh-ui); }
+.workspace-shell .task-empty .preset-list { display: grid; gap: var(--space-0); width: min(100%, 400px); margin-top: var(--space-3); }
+.workspace-shell .task-empty .preset { min-height: 48px; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-md); background: transparent; box-shadow: none; }
+@media (hover: hover) {
+  .workspace-shell .task-empty .preset:hover:not(:disabled) { background: var(--color-surface-hover); }
+}
+.workspace-shell .task-empty .preset strong { font-size: var(--text-ui); line-height: var(--lh-ui); font-weight: var(--weight-medium); }
+.workspace-shell .task-empty .preset small { font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .task-master .task-scope-hint { width: 24px; min-height: 24px; margin-left: auto; padding: 0; }
+.workspace-shell .customization-page { padding: var(--space-6); }
+.workspace-shell .customization-section-heading h2 { font-size: var(--text-lg); line-height: var(--lh-prose); }
+
+/* Resource cards keep useful descriptions, small in-flow grouping and an adaptive page rather than oversized tiles. */
+.workspace-shell .resource-library-grid { padding: 0 var(--space-6) var(--space-6); gap: var(--space-3); }
+.workspace-shell .resource-origin-tabs { min-height: 36px; gap: var(--space-5); }
+.workspace-shell .resource-origin-tabs > button:not(.icon-button) { min-height: 36px; padding-block: 0; font-size: var(--text-ui); line-height: var(--lh-ui); font-weight: var(--weight-medium); }
+.workspace-shell .resource-origin-tabs > .icon-button { flex: none; width: 24px; height: 24px; min-height: 24px; margin-left: auto; padding: 0; border: 0; }
+.workspace-shell .resource-builtin-categories > button { height: 28px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-md); }
+.workspace-shell .resource-card { border-radius: var(--radius-lg); box-shadow: none; }
+.workspace-shell .resource-card:focus-within { box-shadow: none; background: var(--color-surface-hover); }
+@media (hover: hover) {
+  .workspace-shell .resource-card:has(.resource-card-open:hover) { box-shadow: none; background: var(--color-surface-hover); }
+}
+.workspace-shell .resource-card-open { padding: var(--space-4) var(--space-4) var(--space-2); }
+.workspace-shell .resource-card-heading { gap: var(--space-2); min-height: 20px; }
+.workspace-shell .resource-card-icon { width: 14px; height: 14px; border-radius: 0; background: transparent; color: var(--color-ink-faint); }
+.workspace-shell .resource-card-icon > svg { width: 14px; height: 14px; }
+.workspace-shell .resource-card-heading strong { font-size: var(--text-ui); line-height: var(--lh-ui); font-weight: var(--weight-medium); }
+.workspace-shell .resource-card-description { font-size: var(--text-ui); line-height: var(--lh-ui); color: var(--color-ink-muted); }
+.workspace-shell .resource-card-footer { min-height: 28px; padding: 0 var(--space-4) var(--space-3); }
+.workspace-shell .resource-card-meta { font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .resource-pagination { min-height: 32px; font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .resource-page-controls .icon-button { width: 28px; height: 28px; min-height: 28px; border-radius: var(--radius-sm); }
+.workspace-shell .resource-page-controls select { min-height: 28px; padding: 0 6px; border: 0; background: transparent; font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .resource-builtin-file select { min-height: var(--control-height); padding: 0 var(--space-7) 0 var(--space-3); border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); background: var(--color-surface); font-size: var(--text-ui); line-height: var(--lh-ui); }
+
+/* Popovers and context actions settle on the unified concentric floating studio material (single 0.5px rim via --shadow-floating). */
+.modal.choice-popover, .modal.agent-select-popover, .modal.model-field-popover { border: 0; border-radius: var(--radius-lg); background: var(--color-surface-raised); box-shadow: var(--shadow-floating); }
+.modal.agent-select-popover, .modal.anchored-choice.agent-select-popover, .modal.choice-popover:not(.model-configuration-picker) { width: 320px; }
+.choice-popover-option > .agent-avatar { flex-basis: 16px; width: 16px; height: 16px; padding: 0; }
+.choice-popover-option.selected { background: transparent; }
+@media (hover: hover) {
+  .choice-popover-option:hover:not([aria-disabled='true']) { background: var(--color-surface-hover); }
+}
+.choice-popover-apply { height: 28px; border-radius: var(--radius-md); }
+.native-model-metadata { font-size: var(--text-xs); line-height: var(--lh-caption); }
+.workspace-shell .collaboration-body { padding: var(--space-2) var(--space-3) var(--space-6); gap: var(--space-4); }
+.workspace-shell .chat-workspace .collaboration-sidebar > .context-header { height: auto; min-height: 44px; padding: var(--space-2) var(--space-3); justify-content: center; gap: 0; border-bottom: var(--border-hairline, 1px) solid var(--color-line); background: var(--color-canvas); }
+.workspace-shell .context-header-main:has([data-task-search-open]) .pane-expand-toggle { display: none; }
+.workspace-shell .turn-process .assistant-text, .workspace-shell .turn-process .assistant-text :is(p, li) { color: var(--color-ink-muted); font-size: var(--text-ui); line-height: var(--lh-ui); }
+.workspace-shell .collaboration-card { border: 0; }
+.workspace-shell .collaboration-card-trigger { padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3); }
+.workspace-shell .collaboration-card .collaboration-avatar { border-radius: var(--radius-sm); }
+@media (hover: hover) and (pointer: fine) {
+  .workspace-shell .collaboration-card-foot, .workspace-shell .resource-card-secondary { opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
+  .workspace-shell .collaboration-card:is(:hover, :focus-within) .collaboration-card-foot, .workspace-shell .resource-card:is(:hover, :focus-within) .resource-card-secondary { opacity: 1; }
+}
+@media (max-width: 760px) {
+  .workspace-shell .settings-agent-workspace { grid-template-columns: minmax(0, 1fr); }
+  .workspace-shell .settings-page.settings-workspace, .workspace-shell .resource-library-grid, .workspace-shell .customization-page { padding-inline: 12px; }
+  .workspace-shell .settings-source-row { align-items: flex-start; flex-direction: column; }
+  .workspace-shell .transcript { --tr-indent: 0px; }
+  .workspace-shell .shell-page-actions .button { padding-inline: 8px; }
+}
+@media (hover: none), (pointer: coarse), (max-width: 760px) {
+  .workspace-shell .shell-page-actions :is(.icon-button, .navigation-menu-icon), .workspace-shell .resource-page-controls .icon-button, .workspace-shell .resource-origin-tabs > .icon-button { width: var(--touch-target); height: var(--touch-target); min-height: var(--touch-target); }
+  .workspace-shell :is(.settings-workspace-tabs > button, .settings-agent-list > button, .settings-source-row .settings-source-options > button, .resource-origin-tabs > button, .resource-builtin-categories > button) { min-height: var(--touch-target); }
+  .workspace-shell .collaboration-card-foot, .workspace-shell .resource-card-secondary { opacity: 1; }
+  .workspace-shell .context-layout-actions .icon-button { min-height: var(--touch-target); }
+  .workspace-shell .chat-workspace .collaboration-sidebar > .context-header { height: auto; min-height: 48px; padding: var(--space-2) var(--space-3); }
+}
+@media (forced-colors: active) {
+  .workspace-shell :is(.composer-input-wrap, .resource-card, .settings-writers, .channel-detail, .settings-workspace-tabs, .jump-latest, .conversation-status-popover, .conversation-directory nav), .jump-latest, .modal { border: 1px solid CanvasText; box-shadow: none; }
+  .workspace-shell .jump-latest, .jump-latest { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .workspace-shell .chat-message.user .message-content { border: 1px solid CanvasText; }
+  .workspace-shell :is(.conversation-nav-item[aria-current='page'], .nav-item[aria-current='page'], .context-view-buttons > button[aria-pressed='true'], .settings-workspace-tabs > button[aria-selected='true'], .settings-agent-list > button[aria-current='true'], .resource-kind-tabs > button[aria-pressed='true'], .resource-builtin-categories > button[aria-pressed='true']) { outline: 2px solid Highlight; outline-offset: -2px; }
+  .workspace-shell :is(.context-pending, .inline-permission, .turn-error) { border: 1px solid CanvasText; }
+  .workspace-shell .conversation-nav-state { forced-color-adjust: none; background: CanvasText; }
+}

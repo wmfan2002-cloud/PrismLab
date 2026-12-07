@@ -1,0 +1,50 @@
+.model-field { display: grid; min-width: 0; gap: 6px; align-content: start; }
+.model-field > label { color: var(--color-ink-secondary); font-size: var(--text-ui); line-height: var(--lh-ui); font-weight: var(--weight-medium); }
+.model-field-trigger { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 44px; padding: 6px 12px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink); text-align: left; cursor: pointer; transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard); }
+@media (hover: hover) { .model-field-trigger:hover:not(:disabled) { border-color: var(--color-ink-muted); background: var(--color-surface-hover); } }
+.model-field-trigger:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.model-field-trigger:disabled { opacity: .55; cursor: not-allowed; }
+.model-field-trigger[aria-invalid='true'] { border-color: var(--color-warning-line); }
+.model-field-trigger > svg { flex-shrink: 0; color: var(--color-ink-muted); }
+.model-field-trigger > span:not(.model-brand-icon), .model-field-option > span:not(.model-brand-icon) { display: grid; flex: 1; min-width: 0; gap: 1px; }
+.model-field-trigger strong, .model-field-option strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-ui); font-weight: var(--weight-medium); line-height: var(--lh-ui); }
+.model-field-trigger small, .model-field-option small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.modal.model-field-popover, .modal.anchored-choice.model-field-popover { width: 400px; max-width: calc(100vw - 24px); overflow: hidden; border-radius: var(--radius-lg); }
+.model-field-popover .modal-header { flex-shrink: 0; min-height: 44px; padding: var(--space-2) var(--space-3); }
+.model-field-popover .modal-header h2 { font-size: var(--text-ui); line-height: var(--lh-ui); }
+.model-field-options { display: flex; flex-direction: column; min-height: 0; }
+.model-field-search { display: flex; flex-shrink: 0; align-items: center; gap: 8px; height: 36px; margin: 10px 12px 6px; padding: 0 12px; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-surface-sunken); color: var(--color-ink-muted); transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+.model-field-search:focus-within { border-color: var(--color-focus); box-shadow: var(--shadow-focus-halo); color: var(--color-ink); }
+.model-field-search > svg { flex-shrink: 0; }
+.model-field-search input { flex: 1; min-width: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--color-ink); font-size: var(--text-ui); line-height: var(--lh-ui); box-shadow: none; outline: none; }
+.model-field-search input:focus, .model-field-search input:focus-visible { border: 0; box-shadow: none; outline: none; }
+.model-field-search input::-webkit-search-cancel-button { display: none; }
+.model-field-clear { display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; margin-right: -4px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-ink-muted); }
+@media (hover: hover) { .model-field-clear:hover { background: var(--color-surface-hover); color: var(--color-ink); } }
+.model-field-list { min-height: 0; max-height: min(320px, 45dvh); padding: 4px 8px 8px; overflow-y: auto; overscroll-behavior: contain; }
+.model-field-option { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 36px; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--color-ink); text-align: left; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
+@media (hover: hover) { .model-field-option:hover { background: var(--color-surface-hover); } }
+.model-field-option:focus-visible { background: var(--color-surface-hover); outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.model-field-option[aria-selected='true'] { border-color: var(--color-accent-line); background: var(--color-accent-soft); }
+.model-field-option > svg { flex-shrink: 0; color: var(--color-accent-ink); }
+.model-field-popover .model-field-option strong, .model-field-popover .model-field-option small { white-space: normal; overflow-wrap: anywhere; }
+.model-field-native { margin-bottom: var(--space-1); }
+.model-field-empty, .model-field-status { flex-shrink: 0; margin: 0; padding: var(--space-3); color: var(--color-ink-muted); font-size: var(--text-ui); }
+.model-field-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.model-field-error-detail { flex-shrink: 0; margin: 0 var(--space-3) var(--space-3); }
+.model-field-footer { display: flex; flex-shrink: 0; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-top: 1px solid var(--color-line); }
+.model-field-footer > span { color: var(--color-ink-muted); font-size: var(--text-xs); }
+.model-field-list-only .model-field-trigger { min-height: var(--control-height); padding: 5px 12px; gap: 8px; }
+.model-field-list-only .model-field-trigger strong { font-size: var(--text-ui); }
+.model-field-custom { display: grid; gap: var(--space-4); padding: var(--space-4); overflow-y: auto; }
+.model-field-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+@media (hover: none), (pointer: coarse) {
+  .model-field-option { min-height: var(--touch-target); }
+  .model-field-search { height: var(--touch-target); }
+}
+@media (max-width: 760px) {
+  .modal.model-field-popover { margin: 0 auto var(--space-3); max-height: min(520px, calc(100dvh - 24px)); }
+  .model-field-popover .modal-header .icon-button, .model-field-clear { min-width: var(--touch-target); min-height: var(--touch-target); }
+  .model-field-option { min-height: var(--touch-target); }
+  .model-field-footer > span { display: none; }
+}

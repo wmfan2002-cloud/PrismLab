@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="34" height="38" viewBox="16 12 96 107" role="img" aria-label="PrismLab 图标">
+ <defs>
+  <linearGradient id="metal" x1="30" y1="27" x2="101" y2="105" gradientUnits="userSpaceOnUse"><stop stop-color="#e5ded8"/><stop offset=".46" stop-color="#bdb8c4"/><stop offset="1" stop-color="#f4e8da"/></linearGradient>
+  <linearGradient id="light-top" x1="46" y1="18" x2="67" y2="46" gradientUnits="userSpaceOnUse"><stop stop-color="#5b5d68"/><stop offset="1" stop-color="#454852"/></linearGradient>
+  <linearGradient id="light-left" x1="25" y1="41" x2="36" y2="86" gradientUnits="userSpaceOnUse"><stop stop-color="#444650"/><stop offset="1" stop-color="#2e2e37"/></linearGradient>
+  <linearGradient id="light-right" x1="83" y1="28" x2="99" y2="60" gradientUnits="userSpaceOnUse"><stop stop-color="#383a44"/><stop offset="1" stop-color="#292b34"/></linearGradient>
+  <linearGradient id="cut" x1="31" y1="31" x2="96" y2="101" gradientUnits="userSpaceOnUse"><stop stop-color="#858394"/><stop offset=".45" stop-color="#262731"/><stop offset="1" stop-color="#918a9b"/></linearGradient>
+  <linearGradient id="facet" x1="53" y1="51" x2="71" y2="80" gradientUnits="userSpaceOnUse"><stop stop-color="#737ce8"/><stop offset=".5" stop-color="#4544bb"/><stop offset="1" stop-color="#6865e2"/></linearGradient>
+  <radialGradient id="glow" cx="64" cy="64" r="24" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".31"/><stop offset=".55" stop-color="#968dff" stop-opacity=".22"/><stop offset="1" stop-color="#9385fa" stop-opacity="0"/></radialGradient>
+  <path id="north" d="M43.85 28.12 61.64 17.53q2.36-1.4 4.72 0l17.79 10.59-6.62 11.45-11.86-7.18q-1.67-1.01-3.34 0l-11.86 7.18Z"/>
+  <path id="side" d="M40.81 30.02 25.22 39.28q-2.12 1.25-2.12 4.16V62.2h13.61v-9.77q0-2.68 2.18-4l8.56-5.17Z"/>
+  <g id="hex"><use href="#north"/><use href="#north" transform="translate(0 128) scale(1 -1)"/><use href="#side"/><use href="#side" transform="translate(128) scale(-1 1)"/><use href="#side" transform="translate(0 128) scale(1 -1)"/><use href="#side" transform="rotate(180 64 64)"/></g>
+  <path id="crystal" d="M64 40.73 83.75 52.37v23.68L64 87.65 44.25 76.05V52.37Z"/>
+  <clipPath id="segments-clip"><use href="#north"/><use href="#north" transform="translate(0 128) scale(1 -1)"/><use href="#side"/><use href="#side" transform="translate(128) scale(-1 1)"/><use href="#side" transform="translate(0 128) scale(1 -1)"/><use href="#side" transform="rotate(180 64 64)"/></clipPath>
+ </defs>
+ <use href="#hex" fill="#191a21" stroke="url(#metal)" stroke-width="3" stroke-linejoin="round"/>
+ <g clip-path="url(#segments-clip)">
+  <path fill="url(#light-top)" d="M43.45 27.89 64 15.72v14.34l-12.67 7.3ZM64 15.72l20.55 12.17-7.88 9.47L64 30.06Z"/>
+  <path fill="#111219" d="m43.45 27.89 7.88 9.47L64 30.06l12.67 7.3 7.88-9.47-6.69 12.4L64 32.47l-13.86 7.82Z"/>
+  <path fill="url(#light-left)" d="m22.55 40.35 18.53-10.8 3.4 9.66-9.61 7.18ZM22.55 40.35l12.32 6.04.11 13.86-12.43 2.09Z"/>
+  <path fill="#12131a" d="m41.08 29.55 6.92 11.64-9.52 8.2-1.58 13.21H22.49l12.49-2.35V52.1q0-3.77 2.36-5.45l7.14-5.06Z"/>
+  <path fill="url(#light-right)" d="m86.92 29.55 18.53 10.8-12.32 6.04-9.61-7.18ZM105.45 40.35l-12.32 6.04-.11 13.86 12.43 2.09Z"/>
+  <path fill="url(#cut)" d="m86.98 29.74-3.35 10.45 8.36 5.19q2.13 1.5 2.13 4.74v10.13l-2.94 2.15-1.15-12.98-9.94-7.8ZM22.6 65.6h14.18v10.67q0 3.1 2.67 4.79l8.67 5.49-3.26 2.43-8.41-5.11q-1.65-1.14-1.65-4.28V67.8ZM105.4 65.6H91.22v10.67q0 3.1-2.67 4.79l-8.67 5.49 3.26 2.43 8.41-5.11q1.65-1.14 1.65-4.28V67.8Z"/>
+  <path fill="#16171e" d="m22.6 90.71 12.28-8.28 9.98 6.55-4.13 10.16ZM105.4 90.71l-12.28-8.28-9.98 6.55 4.13 10.16ZM43.45 100.11l7.95-9.91L64 98.04l12.6-7.84 7.95 9.91L64 112.28Z"/>
+  <path fill="url(#cut)" d="m43.45 100.11 6.69-12.36 12.32 6.6q1.54.91 3.08 0l12.32-6.6 6.69 12.36-7.95-9.91-10.87 6.59q-1.73 1.05-3.46 0L51.4 90.2Z"/>
+ </g>
+ <circle cx="64" cy="64" r="24" fill="url(#glow)"/>
+ <use href="#crystal" fill="#4140b8"/>
+ <path fill="#7275e6" d="M64 40.73v7.59l-19.75 4.05ZM64 40.73 83.75 52.37 64 48.32Z"/>
+ <path fill="#aca0ff" d="m44.25 52.37 19.75-4.05-11.35 15.88Z"/>
+ <path fill="#5549cf" d="M44.25 52.37 52.65 64.2l-8.4 11.85ZM83.75 52.37 75.35 64.2l8.4 11.85Z"/>
+ <path fill="#242183" d="M64 48.32 83.75 52.37 75.35 64.2Z"/>
+ <path fill="#292686" d="M44.25 76.05 52.65 64.2 64 79.72Z"/>
+ <path fill="#4141ae" d="M44.25 76.05 64 79.72v7.93Z"/>
+ <path fill="#615add" d="M75.35 64.2 83.75 76.05 64 79.72Z"/>
+ <path fill="#5a42d7" d="M83.75 76.05 64 87.65v-7.93Z"/>
+ <path fill="url(#facet)" d="M64 48.32 75.35 64.2 64 79.72 52.65 64.2Z"/>
+ <path fill="none" stroke="#e9e0ff" stroke-opacity=".62" stroke-width=".35" stroke-linejoin="round" d="m44.25 52.37 19.75-4.05-11.35 15.88ZM64 48.32 75.35 64.2 64 79.72l19.75-3.67m-8.4-11.85 8.4-11.83"/>
+</svg>

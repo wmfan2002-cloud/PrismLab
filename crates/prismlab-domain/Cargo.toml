@@ -1,0 +1,10 @@
+[package]
+name = "prismlab-domain"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "PrismLab collaboration domain contracts and state transitions"
+
+[lints]
+workspace = true

@@ -1,0 +1,528 @@
+/*
+ * Sandboxed HTML output frame (F1 / E3-3).
+ *
+ * codex-host / t3code calm studio craft: 0.5px/1px OKLab hairline border, quiet tinted header bar,
+ * zero chrome inside the document area. Geometry comes from `data-height-step`; colours, shadows
+ * and motion come from tokens only.
+ *
+ * The 35 height rules below are the stylesheet half of `HTML_FRAME_HEIGHT_STEPS` in
+ * `htmlRenderGuard.ts`. A step that is missing here renders as an unsized frame, so the test asserts
+ * parity in both directions.
+ */
+
+.html-render {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 10%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: inset 0 1px 0 var(--color-rim), var(--shadow-xs);
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+:root[data-theme='dark'] .html-render {
+  border-color: color-mix(in oklab, var(--color-ink) 11%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), var(--shadow-xs);
+}
+
+:root[data-light='off'] .html-render,
+:root[data-theme='dark'][data-light='off'] .html-render {
+  border-color: var(--color-line-strong);
+  box-shadow: none;
+}
+
+.html-render-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 32px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-bottom: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  background: color-mix(in oklab, var(--color-ink) 2.5%, var(--color-surface));
+}
+
+:root[data-theme='dark'] .html-render-head {
+  background: color-mix(in oklab, var(--color-canvas) 30%, var(--color-surface));
+}
+
+.html-render-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.html-render-head-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.html-render-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 6px;
+  border: var(--border-hairline, 1px) solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.html-render-toggle:hover {
+  border-color: color-mix(in oklab, var(--color-ink) 9%, transparent);
+  background: var(--color-surface-hover);
+  color: var(--color-ink);
+}
+
+.html-render-toggle:active {
+  background: var(--color-surface-press);
+}
+
+.html-render-toggle[aria-expanded='true'] {
+  border-color: color-mix(in oklab, var(--color-ink) 12%, transparent);
+  background: var(--color-surface-selected);
+  color: var(--color-ink);
+}
+
+.html-render-toggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.html-render-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--color-ink) 4%, transparent);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.html-render-badge > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-faint);
+}
+
+.html-render-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  background: color-mix(in oklab, var(--color-warning-tint) 42%, var(--color-surface));
+  list-style: none;
+}
+
+.html-render-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.html-render-warning-message {
+  min-width: 0;
+}
+
+.html-render-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.html-render-frame {
+  display: block;
+  width: 100%;
+  max-height: 2000px;
+  overflow: hidden;
+  border: 0;
+  background: var(--color-surface);
+}
+
+/* Height ladder — must stay identical to `HTML_FRAME_HEIGHT_STEPS`. */
+.html-render-frame[data-height-step='80'] {
+  height: 80px;
+}
+
+.html-render-frame[data-height-step='120'] {
+  height: 120px;
+}
+
+.html-render-frame[data-height-step='160'] {
+  height: 160px;
+}
+
+.html-render-frame[data-height-step='200'] {
+  height: 200px;
+}
+
+.html-render-frame[data-height-step='240'] {
+  height: 240px;
+}
+
+.html-render-frame[data-height-step='280'] {
+  height: 280px;
+}
+
+.html-render-frame[data-height-step='320'] {
+  height: 320px;
+}
+
+.html-render-frame[data-height-step='360'] {
+  height: 360px;
+}
+
+.html-render-frame[data-height-step='400'] {
+  height: 400px;
+}
+
+.html-render-frame[data-height-step='440'] {
+  height: 440px;
+}
+
+.html-render-frame[data-height-step='480'] {
+  height: 480px;
+}
+
+.html-render-frame[data-height-step='520'] {
+  height: 520px;
+}
+
+.html-render-frame[data-height-step='560'] {
+  height: 560px;
+}
+
+.html-render-frame[data-height-step='600'] {
+  height: 600px;
+}
+
+.html-render-frame[data-height-step='640'] {
+  height: 640px;
+}
+
+.html-render-frame[data-height-step='680'] {
+  height: 680px;
+}
+
+.html-render-frame[data-height-step='720'] {
+  height: 720px;
+}
+
+.html-render-frame[data-height-step='760'] {
+  height: 760px;
+}
+
+.html-render-frame[data-height-step='800'] {
+  height: 800px;
+}
+
+.html-render-frame[data-height-step='860'] {
+  height: 860px;
+}
+
+.html-render-frame[data-height-step='920'] {
+  height: 920px;
+}
+
+.html-render-frame[data-height-step='980'] {
+  height: 980px;
+}
+
+.html-render-frame[data-height-step='1040'] {
+  height: 1040px;
+}
+
+.html-render-frame[data-height-step='1100'] {
+  height: 1100px;
+}
+
+.html-render-frame[data-height-step='1160'] {
+  height: 1160px;
+}
+
+.html-render-frame[data-height-step='1220'] {
+  height: 1220px;
+}
+
+.html-render-frame[data-height-step='1280'] {
+  height: 1280px;
+}
+
+.html-render-frame[data-height-step='1360'] {
+  height: 1360px;
+}
+
+.html-render-frame[data-height-step='1440'] {
+  height: 1440px;
+}
+
+.html-render-frame[data-height-step='1520'] {
+  height: 1520px;
+}
+
+.html-render-frame[data-height-step='1600'] {
+  height: 1600px;
+}
+
+.html-render-frame[data-height-step='1700'] {
+  height: 1700px;
+}
+
+.html-render-frame[data-height-step='1800'] {
+  height: 1800px;
+}
+
+.html-render-frame[data-height-step='1900'] {
+  height: 1900px;
+}
+
+.html-render-frame[data-height-step='2000'] {
+  height: 2000px;
+}
+
+.html-render-loading {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-3);
+  border-bottom: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  background: color-mix(in oklab, var(--color-surface) 92%, transparent);
+  pointer-events: none;
+}
+
+.html-render-loading-bar {
+  flex: 0 0 28px;
+  height: 2px;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--color-live) 68%, var(--color-line-strong));
+  animation: html-render-pulse 1.4s var(--ease-standard) infinite;
+}
+
+.html-render-note {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+.html-render-loading .html-render-note {
+  padding: 0;
+}
+
+.html-render-diagnostic {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  border-left: 2px solid var(--color-danger-dot);
+  background: color-mix(in oklab, var(--color-danger-soft) 24%, var(--color-surface-sunken));
+}
+
+.html-render-diagnostic-lead {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-caption);
+}
+
+.html-render-diagnostic-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.html-render-diagnostic-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding-top: var(--space-2);
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+
+.html-render-diagnostic-item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.html-render-diagnostic-code {
+  justify-self: start;
+  padding: 1px 6px;
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-danger-ink) 20%, transparent);
+  border-radius: var(--radius-xs);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-caption);
+  text-autospace: no-autospace;
+}
+
+.html-render-diagnostic-message {
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+}
+
+.html-render-evidence {
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-autospace: no-autospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.html-render-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: color-mix(in oklab, var(--color-warning-tint) 85%, var(--color-surface));
+  box-shadow: inset 2px 0 0 var(--color-warning-dot);
+  color: var(--color-ink);
+}
+
+.html-render-alert > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--color-warning-ink);
+}
+
+.html-render-alert > p {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+.html-render-alert > .error-notice-detail {
+  flex-basis: 100%;
+}
+
+@keyframes html-render-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .html-render-toggle {
+    min-height: var(--touch-target, 44px);
+    height: auto;
+    padding: 0 var(--space-2);
+  }
+}
+
+:root[data-resting] .html-render-loading-bar {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .html-render-toggle {
+    transition: none;
+  }
+
+  .html-render-loading-bar {
+    animation: none;
+    opacity: 0.72;
+  }
+}
+
+:root[data-reduced-motion='true'] .html-render-toggle {
+  transition: none;
+}
+
+:root[data-reduced-motion='true'] .html-render-loading-bar {
+  animation: none;
+  opacity: 0.72;
+}
+
+@media (forced-colors: active) {
+  .html-render {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  .html-render-head,
+  .html-render-warnings,
+  .html-render-loading,
+  .html-render-diagnostic-item {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  .html-render-badge,
+  .html-render-diagnostic-code {
+    border: 1px solid ButtonBorder;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .html-render-alert {
+    border-left: 2px solid Highlight;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  .html-render-loading-bar {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}

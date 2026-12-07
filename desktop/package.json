@@ -1,0 +1,17 @@
+{
+  "name": "prismlab-desktop",
+  "version": "0.2.11",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare:app": "node scripts/prepare.mjs",
+    "manifest": "node scripts/generate-update-manifest.mjs",
+    "dev": "tauri dev",
+    "build": "tauri build --no-bundle",
+    "bundle": "tauri build",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.4"
+  }
+}

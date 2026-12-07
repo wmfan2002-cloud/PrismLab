@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PrismLab",
+  "version": "0.2.11",
+  "identifier": "org.prismlab.desktop",
+  "build": {
+    "beforeDevCommand": "npm run prepare:app",
+    "beforeBuildCommand": "npm run prepare:app -- --release",
+    "frontendDist": "../src-tauri/resources/web"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob: http://127.0.0.1:*; media-src 'self' data: blob: http://127.0.0.1:*; frame-src 'self' http://127.0.0.1:*; font-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:*; base-uri 'none'; form-action 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "externalBin": ["binaries/prismlab-web", "binaries/prismlab-bridge"],
+    "resources": { "resources/web/": "web/" },
+    "icon": ["icons/icon.png", "icons/icon.ico"],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["SimpChinese", "English"],
+        "displayLanguageSelector": false,
+        "compression": "lzma",
+        "installerHooks": "nsis/hooks.nsh"
+      }
+    }
+  }
+}

@@ -1,0 +1,205 @@
+/*
+ * Native quota windows breakdown panel.
+ * Harmonized with codex-host / t3code calm studio craft and styles/tokens.css:
+ * OKLab ink hairlines across all 4 presets (slate/paper/iris/graphite) in light & dark mode,
+ * UI chrome weights capped <= 500, tabular-nums on quota/duration/timestamp readouts,
+ * coarse-pointer 44px touch targets, reduced-motion, and forced-colors support.
+ */
+
+.native-quota-windows {
+  min-width: 0;
+  margin-top: var(--space-4);
+}
+
+.native-quota-windows > header,
+.native-quota-window-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.native-quota-windows h4,
+.native-quota-windows h5 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-ui);
+  overflow-wrap: anywhere;
+}
+
+.native-quota-windows h5 {
+  font-variant-numeric: tabular-nums;
+}
+
+.native-quota-bucket,
+.native-quota-attempt + .native-quota-attempt {
+  margin-top: var(--space-3);
+}
+
+.native-quota-bucket + .native-quota-bucket,
+.native-quota-attempt + .native-quota-attempt {
+  padding-top: var(--space-3);
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+
+.native-quota-window {
+  margin-top: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+
+.native-quota-window-title {
+  font-size: var(--text-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.native-quota-window-title strong {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.native-quota-meter {
+  height: 4px;
+  margin-top: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--color-ink) 10%, transparent);
+}
+
+.native-quota-meter-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.native-quota-meter-fill {
+  fill: color-mix(in oklab, var(--color-ink) 56%, transparent);
+  transition:
+    width var(--duration-base) var(--ease-out),
+    fill var(--duration-fast) var(--ease-standard);
+}
+
+.native-quota-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--color-ink-muted);
+}
+
+.native-quota-windows .native-quota-note {
+  margin: var(--space-2) 0;
+  font-size: var(--text-ui);
+  line-height: var(--lh-prose);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.native-quota-status {
+  margin: var(--space-2) 0;
+  font-size: var(--text-ui);
+  line-height: var(--lh-prose);
+  font-variant-numeric: tabular-nums;
+}
+
+.native-quota-status:is([data-status='rejected'], [data-status='allowed_warning']) {
+  color: var(--color-warning-ink);
+}
+
+.native-quota-facts {
+  margin-top: var(--space-2);
+  font-size: var(--text-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.native-quota-facts > summary {
+  width: fit-content;
+  color: var(--color-ink-muted);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  border-radius: var(--radius-xs);
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.native-quota-facts > summary:hover {
+  color: var(--color-ink);
+}
+
+.native-quota-facts > summary:focus-visible {
+  outline: 1.5px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+.native-quota-facts dl {
+  margin: var(--space-2) 0;
+}
+
+.native-quota-facts dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 112px) minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+.native-quota-facts dt {
+  color: var(--color-ink-muted);
+}
+
+.native-quota-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .native-quota-windows :is(button, .button, .icon-button) {
+    min-width: var(--touch-target, 44px);
+    min-height: var(--touch-target, 44px);
+  }
+
+  .native-quota-facts > summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target, 44px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .native-quota-meter-fill,
+  .native-quota-facts > summary {
+    transition: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .native-quota-meter-fill,
+:root[data-reduced-motion='true'] .native-quota-facts > summary {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .native-quota-bucket + .native-quota-bucket,
+  .native-quota-attempt + .native-quota-attempt,
+  .native-quota-window {
+    border-color: ButtonBorder;
+  }
+
+  .native-quota-meter {
+    border: 1px solid ButtonBorder;
+    background: Canvas;
+  }
+
+  .native-quota-meter-fill {
+    fill: Highlight;
+  }
+
+  .native-quota-meter > span {
+    background: Highlight;
+  }
+
+  .native-quota-facts > summary:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

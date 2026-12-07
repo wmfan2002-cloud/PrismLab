@@ -1,0 +1,29 @@
+@layer legacy {
+  .dispatch-preview-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+  .dispatch-preview-heading > h3 { margin: 0; font-weight: var(--weight-medium); color: var(--color-ink); }
+  .dispatch-preview-heading > button {
+    flex-shrink: 0;
+    border: var(--border-hairline, 1px) solid transparent;
+    transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+  }
+  .dispatch-preview-heading > button:not(:disabled):hover {
+    border-color: var(--color-line);
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+  .dispatch-preview-heading > button:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+    box-shadow: var(--shadow-focus-halo);
+  }
+  @media (hover: none), (pointer: coarse) {
+    .dispatch-preview-heading > button { min-height: var(--touch-target, 44px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dispatch-preview-heading > button { transition: none; }
+  }
+  :root[data-reduced-motion='true'] .dispatch-preview-heading > button { transition: none; }
+  @media (forced-colors: active) {
+    .dispatch-preview-heading > button:focus-visible { outline: 2px solid Highlight; box-shadow: none; }
+  }
+}

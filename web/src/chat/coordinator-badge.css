@@ -1,0 +1,68 @@
+/*
+ * Icon-only CoordinatorBadge ("主控") styling.
+ * Imported unlayered in styles.css; adapts seamlessly across Light/Dark & all 4 theme presets.
+ */
+
+.coordinator-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in oklab, var(--color-accent) 26%, transparent);
+  background: color-mix(in oklab, var(--color-accent) 11%, transparent);
+  color: var(--color-link);
+  vertical-align: middle;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.coordinator-badge.is-xs {
+  width: 18px;
+  height: 18px;
+}
+
+.coordinator-badge.is-sm {
+  width: 20px;
+  height: 20px;
+}
+
+.coordinator-badge.is-md {
+  width: 22px;
+  height: 22px;
+}
+
+@media (hover: hover) {
+  .coordinator-badge:hover {
+    border-color: color-mix(in oklab, var(--color-accent) 40%, transparent);
+    background: color-mix(in oklab, var(--color-accent) 18%, transparent);
+  }
+}
+
+.coordinator-badge:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Chat topbar container pairing the coordinator avatar with its crown badge cleanly next to the title. */
+.workspace-shell .chat-header-coordinator-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.workspace-shell .chat-header-coordinator-badge .chat-heading-avatar {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex-basis: 18px;
+}
+
+/* Ensure subtle alignment in dark theme without harsh border contrast. */
+:root[data-theme='dark'] .coordinator-badge {
+  border-color: color-mix(in oklab, var(--color-accent) 34%, transparent);
+  background: color-mix(in oklab, var(--color-accent) 16%, transparent);
+}

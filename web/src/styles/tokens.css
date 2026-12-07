@@ -1,0 +1,803 @@
+/*
+ * Design tokens (v3, 2026-11-12 "ink and one live blue"). Components use only these custom properties, so a theme is
+ * a matter of redefining the base colours — `[data-theme='dark']` below. Values follow Gugu
+ * (repo/gugu/apps/desktop/src/styles/tokens.css): neutral grey surfaces, ink chrome and primary actions, and a single
+ * blue that marks only what is live (running, connected), links and focus. Selection and pressed states are neutral
+ * foreground fills; status colour appears as a small dot or as exception text (red failed, amber needs you).
+ * State layers and hairlines are foreground percentages (color-mix with --color-ink), so they read the same on canvas,
+ * sheet and card and the dark block only has to redefine the bases.
+ * Text pairs keep WCAG AA: --color-ink-muted is the lightest text colour; --color-ink-faint is for icons, chevrons,
+ * separators, dots and disabled states only (≥3:1 on every surface).
+ */
+:root {
+  color-scheme: light;
+
+  /* Typography — system stacks only, no network fonts. Closed paired px ladder (gugu / codex-host / t3code):
+     11/16 badge · 12/18 caption · 13/20 code · 14/20 compact UI (14/22 dialog/notice prose) ·
+     16/24 titles and prose · 20/28 section headings · 24/32 page titles · 16/26 chat reading default.
+     Adjacent 11/12/13 steps read as one size, so readable text uses 14 with secondary ink instead.
+     Weights capped at <= 500 (400 regular for body/row titles/descriptions; 500 medium for headings/active/buttons). */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Inter Variable', 'Inter', 'Segoe UI Variable Text', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  /* Deliberately omit a bare `monospace` tail so Windows CJK in code/diffs stays crisp instead of falling back to SimSun. */
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', Consolas, Menlo, 'Liberation Mono', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei';
+  --text-badge: 11px;
+  --lh-badge: 16px;
+  --text-xs: 12px;
+  --lh-caption: 18px;
+  --text-code: 13px;
+  --lh-code: 20px;
+  --text-ui: 14px;
+  --lh-ui: 20px;
+  --lh-ui-prose: 22px;
+  --text-lg: 16px;
+  --lh-prose: 24px;
+  --text-2xl: 20px;
+  --lh-heading: 28px;
+  --text-3xl: 24px;
+  --lh-page: 32px;
+  --reading-font-size: 16px;
+  --reading-line-height: 26px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --tracking-tight: 0;
+  --tracking-caps: 0;
+  --tracking-page: -0.02em;
+
+  /* Spacing — 4px rhythm scaled cleanly by --density-scale (layout constants stay fixed). */
+  --density-scale: 1;
+  --space-0: 2px;
+  --space-1: calc(4px * var(--density-scale));
+  --space-2: calc(8px * var(--density-scale));
+  --space-3: calc(12px * var(--density-scale));
+  --space-4: calc(16px * var(--density-scale));
+  --space-5: calc(20px * var(--density-scale));
+  --space-6: calc(24px * var(--density-scale));
+  --space-7: calc(28px * var(--density-scale));
+  --space-8: calc(32px * var(--density-scale));
+  --space-10: calc(40px * var(--density-scale));
+  --space-12: calc(48px * var(--density-scale));
+
+  /* Canonical 6-step radius ladder (4 / 6 / 8 / 12 / 16 / 999px) plus backward-compatible aliases. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+  --radius-2xl: 20px;
+  --radius-composer: 16px;
+  --radius-full: var(--radius-pill);
+
+  /* Elevated studio neutral surfaces and ink:
+     nav-bg = inset sidebar (#f6f7f9); canvas = main reading & window canvas (#fcfcfd);
+     surface / surface-raised = pure-white elevated cards, composer & popovers (#ffffff);
+     sunken = quiet inset bands & table/code headers (#f2f3f6); fill = segmented tracks, chips and count badges. */
+  --color-canvas: #fcfcfd;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-3: #e5e7ec;
+  --color-fill: #f1f2f5;
+  --color-user-bubble: #f1f2f5;
+  --color-user-bubble-ink: #16171b;
+  --color-ink: #16171b;
+  /* Calibrated monotonic neutral ink ramp preserving WCAG AA (≥4.5:1) on canvas, surface & sidebar;
+     --color-glyph-faint stays ≥3:1 for icons, chevrons, separators, dots & disabled states. */
+  --color-ink-secondary: #4b4e57;
+  --color-ink-subtle: #5d616c;
+  --color-ink-muted: #6b707c;
+  --color-glyph-faint: #878c98;
+  --color-ink-faint: var(--color-glyph-faint);
+  --color-segment-active: var(--color-surface);
+  --color-surface-sunken: #f2f3f6;
+  --color-placeholder: var(--color-ink-muted);
+  /* State ladder: self-harmonizing OKLab hover/press/selection matching t3code & codex-host. */
+  --color-surface-hover: color-mix(in oklab, var(--color-ink) 4.4%, transparent);
+  --color-surface-press: color-mix(in oklab, var(--color-ink) 7.0%, transparent);
+  --color-surface-selected: color-mix(in oklab, var(--color-ink) 6.2%, var(--color-canvas));
+  /* Hover on a floating control (jump button, toast action) must stay opaque over the text beneath it. */
+  --color-raised-hover: color-mix(in oklab, var(--color-ink) 4%, var(--color-surface-raised));
+  --color-hover-subtle: rgba(15, 18, 25, 0.035);
+  --color-line: rgba(15, 23, 42, 0.078);
+  --color-line-subtle: rgba(15, 18, 25, 0.05);
+  --color-line-strong: rgba(15, 23, 42, 0.135);
+  --color-input-line: rgba(15, 23, 42, 0.145);
+  --color-border-float: rgba(15, 23, 42, 0.15);
+  --color-rim: rgba(255, 255, 255, 0.92);
+  /* Boundary of a control whose edge is its only cue (switch, checkbox, select, form input): ≥3:1 on every surface. */
+  --color-control-line: #848b97;
+  --color-switch-thumb: #ffffff;
+  --color-scrollbar: rgba(15, 23, 42, 0.18);
+  --color-scrollbar-hover: rgba(15, 23, 42, 0.34);
+  --color-disabled-bg: var(--color-surface-press);
+  --color-disabled-ink: var(--color-ink-faint);
+  --color-scrim: rgba(15, 18, 28, 0.44);
+  --color-scrim-strong: rgba(15, 18, 28, 0.70);
+  --color-on-scrim: #ffffff;
+
+  /* Primary actions stay crisp ink; live blue marks active indicators and links, while focus rings stay neutral charcoal.
+     --color-accent-ink / -soft / -line remain neutral chrome tokens so quiet selected surfaces never shout. */
+  --color-primary: var(--color-ink);
+  --color-primary-hover: color-mix(in oklab, var(--color-ink) 88%, var(--color-surface));
+  --color-on-primary: var(--color-surface);
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --accent-rail: var(--color-accent);
+  --color-link: color-mix(in oklab, var(--color-accent) 88%, black);
+  --color-accent-ink: var(--color-ink);
+  --color-accent-soft: var(--color-fill);
+  --color-accent-line: var(--color-line-strong);
+  --color-on-accent: #ffffff;
+  --color-live: var(--color-accent);
+  --color-live-soft: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  --color-live-ink: var(--color-link);
+  --color-focus: rgba(22, 23, 27, 0.36);
+  --color-mark: var(--color-ink);
+
+  /* Status: exception colours only. Healthy, idle and default states print nothing. Dots always come with a text
+     label or an accessible name. */
+  --color-info-ink: var(--color-link);
+  --color-info-soft: var(--color-live-soft);
+  --color-info-line: transparent;
+  --color-success-ink: #137a52;
+  --color-success-soft: rgba(19, 122, 82, 0.12);
+  --color-success-line: transparent;
+  --color-warning-ink: #8f5a05;
+  --color-warning-soft: rgba(143, 90, 5, 0.12);
+  --color-warning-line: transparent;
+  --color-warning-dot: #b45309;
+  /* Rows and lists that wait on the user (to-do items, a task that needs you): a soft amber wash behind ink text. */
+  --color-warning-tint: color-mix(in srgb, #f59e0b 9%, transparent);
+  --color-warning-tint-hover: color-mix(in srgb, #f59e0b 15%, transparent);
+  --color-danger-ink: #c0272c;
+  --color-danger-soft: rgba(192, 39, 44, 0.10);
+  --color-danger-line: transparent;
+  --color-danger-dot: #dc2626;
+  --color-danger-strong: #c0272c;
+  --color-danger-strong-hover: color-mix(in oklab, #c0272c 88%, white);
+  --color-on-danger: #ffffff;
+  --color-running-ink: var(--color-link);
+  --color-running-soft: var(--color-live-soft);
+  --color-neutral-ink: var(--color-ink-muted);
+  --color-neutral-soft: var(--color-fill);
+  --color-muted-ink: var(--color-ink-muted);
+  --color-muted-soft: var(--color-fill);
+
+  /* Inset sidebar (#f6f7f9) sits one calm tone below the #fcfcfd main canvas, with elevated white active pill. */
+  --color-nav-bg: #f6f7f9;
+  --color-nav-ink: var(--color-ink);
+  --color-nav-muted: var(--color-ink-muted);
+  --color-nav-icon: color-mix(in oklab, var(--color-ink-muted) 86%, var(--color-nav-bg));
+  --color-nav-accent: var(--color-ink);
+  --color-nav-hover: rgba(15, 23, 42, 0.048);
+  --color-nav-active: #ffffff;
+  --color-nav-active-ring: rgba(15, 23, 42, 0.085);
+  --color-nav-active-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --color-nav-line: var(--color-line);
+  --color-nav-action: var(--color-primary);
+  --color-nav-action-ink: var(--color-on-primary);
+  --color-rail-bg: #f6f7f9;
+  --color-rail-selected: var(--color-surface-selected);
+  /* Logos sit on no tinted tile; runtimes are told apart by their glyph. */
+  --color-runtime-claude-ink: var(--color-ink);
+  --color-runtime-claude-soft: transparent;
+  --color-runtime-pi-ink: var(--color-ink);
+  --color-runtime-pi-soft: transparent;
+
+  /* Code, inline code chips, terminal, diff, file-type & syntax channels */
+  --color-code-bg: #f4f4f7;
+  --color-code-line: rgba(15, 18, 25, 0.085);
+  --color-code-ink: var(--color-ink);
+  --color-code-chip-bg: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  --color-code-chip-ink: var(--color-ink);
+  --color-selection: rgba(37, 99, 235, 0.16);
+  --color-diff-add-bg: rgb(230, 244, 231);
+  --color-diff-add-ink: #1e5a30;
+  --color-diff-add-gutter: rgb(237, 247, 237);
+  --color-diff-add-marker: rgb(1, 162, 65);
+  --color-diff-add-word: color-mix(in srgb, #16a34a 24%, transparent);
+  --color-diff-del-bg: rgb(252, 230, 226);
+  --color-diff-del-ink: #8f2a20;
+  --color-diff-del-gutter: rgb(253, 236, 233);
+  --color-diff-del-marker: rgb(186, 39, 35);
+  --color-diff-del-word: color-mix(in srgb, #dc2626 22%, transparent);
+  --color-diff-hunk-bg: color-mix(in oklab, var(--color-ink) 5%, transparent);
+  --color-diff-hunk-ink: var(--color-ink-muted);
+  --color-checker-a: #e7eaf0;
+  --color-checker-b: #f6f7f9;
+
+  /* Semantic WCAG AA file-type channels (dir, code, markup, style, data, doc, media, shell, secret). */
+  --color-ftype-dir: #9a5b13;
+  --color-ftype-code: #2563eb;
+  --color-ftype-markup: #c2410c;
+  --color-ftype-style: #7c3aed;
+  --color-ftype-data: #15803d;
+  --color-ftype-doc: #0e7490;
+  --color-ftype-media: #be185d;
+  --color-ftype-shell: #4d7c0f;
+  --color-ftype-secret: #b91c1c;
+
+  /* Unified WCAG AA syntax highlight channels on --color-code-bg. */
+  --color-syn-keyword: #7c3aed;
+  --color-syn-string: #15803d;
+  --color-syn-number: #b45309;
+  --color-syn-title: #1d4ed8;
+  --color-syn-type: #0e7490;
+  --color-syn-attr: #9a3412;
+  --color-syn-comment: #646c7d;
+  --color-syn-operator: #be185d;
+  --color-syn-punct: #5b6270;
+
+  --ansi-red: #b91c1c;
+  --ansi-green: #156233;
+  --ansi-yellow: #854d0e;
+  --ansi-blue: #1d4ed8;
+  --ansi-magenta: #86198f;
+  --ansi-cyan: #0e647a;
+  --ansi-muted: #5a606d;
+
+  /* Deterministic 8-hue project monogram palette (WCAG AAA/AA+ on each tile surface). */
+  --monogram-0-bg: #eef1f8;
+  --monogram-0-ink: #334570;
+  --monogram-1-bg: #eaf4f4;
+  --monogram-1-ink: #215a5e;
+  --monogram-2-bg: #edf4ee;
+  --monogram-2-ink: #2f5d3a;
+  --monogram-3-bg: #f7f2e7;
+  --monogram-3-ink: #754e1d;
+  --monogram-4-bg: #f8eeec;
+  --monogram-4-ink: #7d3c34;
+  --monogram-5-bg: #f3eef7;
+  --monogram-5-ink: #593e73;
+  --monogram-6-bg: #ebf2fa;
+  --monogram-6-ink: #234e7c;
+  --monogram-7-bg: #eff0f3;
+  --monogram-7-ink: #3f4654;
+
+  /* Restrained glass elevation for transient floating layers (palettes, popovers, toasts, zoom HUD). */
+  --glass-bg: rgba(255, 255, 255, 0.96);
+  --glass-border: rgba(15, 18, 25, 0.12);
+  --glass-blur: 14px;
+
+  /* Layered micro-elevation with top specular rim (--color-rim). Reset cleanly under data-light='off' / forced-colors. */
+  --border-hairline: 1px;
+  --scrollbar-size: 6px;
+  --shadow-xs: 0 1px 2px rgba(15, 18, 25, 0.035);
+  --shadow-sm: 0 0 0 1px var(--color-line);
+  --shadow-card: inset 0 1px 0 var(--color-rim), 0 1px 2px rgba(15, 18, 25, 0.035), 0 2px 6px rgba(15, 18, 25, 0.02);
+  --shadow-card-hover: inset 0 1px 0 var(--color-rim), 0 2px 6px rgba(15, 18, 25, 0.065), 0 8px 20px rgba(15, 18, 25, 0.04);
+  --shadow-floating: 0 0 0 var(--border-hairline) var(--color-border-float), 0 6px 16px rgba(15, 18, 25, 0.06), 0 18px 40px rgba(15, 18, 25, 0.065);
+  --shadow-segment: inset 0 1px 0 var(--color-rim), 0 1px 2px rgba(15, 18, 25, 0.065), 0 0 0 0.5px var(--color-line);
+  --shadow-md: inset 0 1px 0 var(--color-rim), 0 0 0 1px var(--color-border-float), 0 4px 12px rgba(15, 18, 25, 0.075), 0 12px 28px rgba(15, 18, 25, 0.055);
+  --shadow-lg: inset 0 1px 0 var(--color-rim), 0 0 0 1px var(--color-border-float), 0 12px 32px rgba(15, 18, 25, 0.10), 0 28px 64px rgba(15, 18, 25, 0.08);
+  --shadow-drawer: var(--shadow-lg);
+  --shadow-sheet: none;
+  --shadow-composer: inset 0 1px 0 var(--color-rim), 0 1px 3px rgba(15, 23, 42, 0.035), 0 4px 14px rgba(15, 23, 42, 0.035);
+  --shadow-focus-halo: 0 0 0 1px rgba(22, 23, 27, 0.24), 0 0 0 3px rgba(15, 23, 42, 0.065);
+
+  /* Layering */
+  --z-raised: 1;
+  --z-sticky: 10;
+  --z-drawer: 40;
+  /* A sticky or fixed panel is a stacking context: dialogs opened from inside it are only above the shell if the
+     panel itself is. */
+  --z-panel: 50;
+  --z-scrim: 60;
+  --z-nav: 65;
+  --z-toast: 90;
+  --z-banner: 95;
+  --z-modal: 100;
+  --z-tooltip: 200;
+
+  /* Motion — tactile press, standard state changes, pop for menus/dialogs, nav glide, damped spring for toggles/chips.
+     `prefers-reduced-motion` and `[data-reduced-motion='true']` turn it off in @layer overrides (base.css / motion.css). */
+  --duration-tactile: 80ms;
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: linear(0, 0.012, 0.047 2.2%, 0.194 4.8%, 0.562 10.6%, 0.779 14.9%, 0.922 19.4%, 1.001 24.3%, 1.031 29.7%, 1.032 35.6%, 1.011 50.8%, 0.999 71.2%, 1);
+  --ease-nav: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Layout. Coarse pointers keep 44px targets (--touch-target) through their own media queries. */
+  --sidebar-width: 248px;
+  --topbar-height: 44px;
+  --statusbar-height: 28px;
+  /* One width for every side-area view (tasks, materials, team, run reading), so switching tabs never moves the chat. */
+  --collaboration-width: 400px;
+  --content-width: 744px;
+  --control-height: 32px;
+  --control-height-sm: 28px;
+  --touch-target: 44px;
+  --sheet-inset: 0px;
+  --radius-sheet: 0px;
+}
+
+/* Pre-hydration fallback: until an explicit data-theme lands, follow the OS so the canvas never flashes white. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --color-canvas: #0e0e10;
+    --color-surface: #141518;
+    --color-ink: #f1f2f5;
+  }
+}
+
+@media (min-resolution: 2dppx) {
+  :root { --border-hairline: 0.5px; }
+}
+
+/* Dark: calm studio obsidian-slate ramp (#0e0e10 canvas, #121215 rail, #17171a/#1e1e22 surfaces, calm blue live accent, neutral white focus). */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-canvas: #0e0e10;
+  --color-nav-bg: #121215;
+  --color-rail-bg: #121215;
+  --color-surface: #17171a;
+  --color-surface-raised: #1e1e22;
+  --color-surface-sunken: #111114;
+  --color-surface-3: #27272c;
+  --color-fill: #212126;
+  --color-user-bubble: #232328;
+  --color-user-bubble-ink: #f0f0f3;
+  --color-segment-active: #28282e;
+  --color-ink: #f0f0f3;
+  --color-ink-secondary: #b9bac4;
+  --color-ink-subtle: #9e9faa;
+  --color-ink-muted: #8d8f9b;
+  --color-glyph-faint: #71737f;
+  --color-ink-faint: var(--color-glyph-faint);
+  --color-surface-hover: color-mix(in oklab, var(--color-ink) 5.2%, transparent);
+  --color-surface-press: color-mix(in oklab, var(--color-ink) 8.2%, transparent);
+  --color-surface-selected: color-mix(in oklab, var(--color-ink) 7.2%, transparent);
+  --color-hover-subtle: rgba(255, 255, 255, 0.065);
+  --color-nav-icon: color-mix(in oklab, var(--color-ink-muted) 84%, var(--color-nav-bg));
+  --color-nav-hover: rgba(255, 255, 255, 0.065);
+  --color-nav-active: rgba(255, 255, 255, 0.11);
+  --color-nav-active-ring: rgba(255, 255, 255, 0.07);
+  --color-nav-active-shadow: none;
+  --color-line: rgba(255, 255, 255, 0.078);
+  --color-line-subtle: rgba(255, 255, 255, 0.055);
+  --color-line-strong: rgba(255, 255, 255, 0.14);
+  --color-input-line: rgba(255, 255, 255, 0.125);
+  --color-border-float: rgba(255, 255, 255, 0.155);
+  --color-rim: rgba(255, 255, 255, 0.045);
+  --color-control-line: #6d7280;
+  --color-switch-thumb: #b4b8c2;
+  --color-scrollbar: rgba(235, 235, 245, 0.22);
+  --color-scrollbar-hover: rgba(235, 235, 245, 0.38);
+  --color-scrim: rgba(0, 0, 0, 0.60);
+  --color-scrim-strong: rgba(0, 0, 0, 0.78);
+  --color-on-scrim: #ffffff;
+  --color-accent: #5282e5;
+  --color-accent-hover: #6693ec;
+  --color-link: #8bb4f8;
+  --color-on-accent: #0e0e10;
+  --color-live-soft: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  --color-live-ink: var(--color-link);
+  --color-focus: rgba(255, 255, 255, 0.42);
+  --color-success-ink: #46b983;
+  --color-warning-ink: #e0a23c;
+  --color-warning-dot: #e0a23c;
+  --color-danger-ink: #f06568;
+  --color-danger-soft: rgba(240, 101, 104, 0.14);
+  --color-danger-dot: #f06568;
+  --color-danger-strong: #dc2626;
+  --color-danger-strong-hover: #ef4444;
+  --color-on-danger: #ffffff;
+  --color-code-bg: #121215;
+  --color-code-line: rgba(255, 255, 255, 0.08);
+  --color-code-chip-bg: color-mix(in srgb, var(--color-ink) 11%, transparent);
+  --color-code-chip-ink: var(--color-ink);
+  --color-selection: rgba(82, 130, 229, 0.22);
+  --color-diff-add-bg: rgb(31, 49, 36);
+  --color-diff-add-ink: #a6dcb4;
+  --color-diff-add-gutter: rgb(19, 32, 22);
+  --color-diff-add-marker: rgb(65, 201, 119);
+  --color-diff-add-word: color-mix(in srgb, #4ade80 28%, transparent);
+  --color-diff-del-bg: rgb(60, 31, 27);
+  --color-diff-del-ink: #f2b0a6;
+  --color-diff-del-gutter: rgb(40, 19, 14);
+  --color-diff-del-marker: rgb(250, 66, 62);
+  --color-diff-del-word: color-mix(in srgb, #f87171 28%, transparent);
+  --color-checker-a: #222630;
+  --color-checker-b: #171a21;
+  --color-ftype-dir: #f5b963;
+  --color-ftype-code: #60a5fa;
+  --color-ftype-markup: #fb923c;
+  --color-ftype-style: #c4b5fd;
+  --color-ftype-data: #4ade80;
+  --color-ftype-doc: #38bdf8;
+  --color-ftype-media: #f472b6;
+  --color-ftype-shell: #a3e635;
+  --color-ftype-secret: #f87171;
+  --color-syn-keyword: #c4b5fd;
+  --color-syn-string: #86efac;
+  --color-syn-number: #fcd34d;
+  --color-syn-title: #93c5fd;
+  --color-syn-type: #67e8f9;
+  --color-syn-attr: #fdba74;
+  --color-syn-comment: #888f9e;
+  --color-syn-operator: #f9a8d4;
+  --color-syn-punct: #989fa9;
+  --ansi-red: #f87171;
+  --ansi-green: #4ade80;
+  --ansi-yellow: #fbbf24;
+  --ansi-blue: #60a5fa;
+  --ansi-magenta: #e879f9;
+  --ansi-cyan: #22d3ee;
+  --ansi-muted: #9398a3;
+
+  /* Deterministic 8-hue project monogram palette (muted slate-harmonized jewel tones, ≥8:1 contrast). */
+  --monogram-0-bg: #1f2536;
+  --monogram-0-ink: #b6c7f0;
+  --monogram-1-bg: #1a2d2f;
+  --monogram-1-ink: #99d4d6;
+  --monogram-2-bg: #1e2d23;
+  --monogram-2-ink: #a5d4b0;
+  --monogram-3-bg: #2f271b;
+  --monogram-3-ink: #e2c38f;
+  --monogram-4-bg: #312120;
+  --monogram-4-ink: #e5afa7;
+  --monogram-5-bg: #282132;
+  --monogram-5-ink: #cbb6e6;
+  --monogram-6-bg: #1c2838;
+  --monogram-6-ink: #a4c8f0;
+  --monogram-7-bg: #252831;
+  --monogram-7-ink: #c6cbd6;
+  --glass-bg: rgba(26, 28, 33, 0.96);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-card: inset 0 1px 0 var(--color-rim), 0 1px 2px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.18);
+  --shadow-card-hover: inset 0 1px 0 var(--color-rim), 0 4px 14px rgba(0, 0, 0, 0.38), 0 1px 3px rgba(0, 0, 0, 0.24);
+  --shadow-floating: 0 0 0 var(--border-hairline) var(--color-border-float), 0 10px 30px rgba(0, 0, 0, 0.46);
+  --shadow-segment: inset 0 1px 0 var(--color-rim), 0 1px 3px rgba(0, 0, 0, 0.32), 0 0 0 0.5px var(--color-line-strong);
+  --shadow-md: inset 0 1px 0 var(--color-rim), 0 0 0 1px var(--color-border-float), 0 8px 24px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.28);
+  --shadow-lg: inset 0 1px 0 var(--color-rim), 0 0 0 1px var(--color-border-float), 0 18px 48px rgba(0, 0, 0, 0.56), 0 4px 12px rgba(0, 0, 0, 0.32);
+  --shadow-sheet: none;
+  --shadow-composer: inset 0 1px 0 var(--color-rim), 0 4px 18px rgba(0, 0, 0, 0.30);
+  --shadow-focus-halo: 0 0 0 1px rgba(255, 255, 255, 0.20), 0 0 0 3px rgba(255, 255, 255, 0.06);
+}
+
+/* 4 CSP-Safe Studio Theme Presets (slate = default above; paper, iris, graphite scoped cleanly per polarity).
+   --color-focus and --shadow-focus-halo stay decoupled from theme accent across all 4 presets. */
+:root:not([data-theme='dark'])[data-theme-preset='paper'] {
+  --color-canvas: #faf8f4;
+  --color-nav-bg: #f2efe8;
+  --color-rail-bg: #f2efe8;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-sunken: #f4f1ea;
+  --color-surface-3: #e7e2d8;
+  --color-fill: #ece7dd;
+  --color-user-bubble: #f0ece3;
+  --color-user-bubble-ink: #1f1c18;
+  --color-segment-active: var(--color-surface);
+  --color-ink: #1f1c18;
+  --color-ink-secondary: #504a42;
+  --color-ink-subtle: #625b52;
+  --color-ink-muted: #70685d;
+  --color-glyph-faint: #8e8579;
+  --color-hover-subtle: rgba(31, 28, 24, 0.048);
+  --color-nav-hover: rgba(31, 28, 24, 0.048);
+  --color-nav-active: #ffffff;
+  --color-nav-active-ring: rgba(31, 28, 24, 0.085);
+  --color-line: rgba(31, 28, 24, 0.08);
+  --color-line-subtle: rgba(31, 28, 24, 0.05);
+  --color-line-strong: rgba(31, 28, 24, 0.14);
+  --color-input-line: rgba(31, 28, 24, 0.145);
+  --color-border-float: rgba(31, 28, 24, 0.16);
+  --color-control-line: #8a8275;
+  --color-accent: #2b6cb0;
+  --color-accent-hover: #1f5590;
+  --color-selection: rgba(43, 108, 176, 0.16);
+  --color-code-bg: #f4f1ea;
+  --color-code-line: rgba(31, 28, 24, 0.08);
+  --color-checker-a: #e6e0d5;
+  --color-checker-b: #f6f3ec;
+  --glass-bg: rgba(255, 254, 251, 0.96);
+  --glass-border: rgba(31, 28, 24, 0.13);
+}
+:root[data-theme='dark'][data-theme-preset='paper'] {
+  --color-canvas: #161412;
+  --color-nav-bg: #110f0d;
+  --color-rail-bg: #110f0d;
+  --color-surface: #1d1a17;
+  --color-surface-raised: #24201c;
+  --color-surface-sunken: #181512;
+  --color-surface-3: #302b26;
+  --color-fill: #2c2722;
+  --color-user-bubble: #2a2520;
+  --color-user-bubble-ink: #efeae2;
+  --color-segment-active: #39332c;
+  --color-ink: #efeae2;
+  --color-ink-secondary: #c0b8ad;
+  --color-ink-subtle: #a79e93;
+  --color-ink-muted: #968d82;
+  --color-glyph-faint: #7b7369;
+  --color-hover-subtle: rgba(255, 248, 236, 0.065);
+  --color-nav-hover: rgba(255, 248, 236, 0.065);
+  --color-nav-active: rgba(255, 248, 236, 0.11);
+  --color-nav-active-ring: rgba(255, 248, 236, 0.075);
+  --color-line: rgba(255, 248, 236, 0.08);
+  --color-line-subtle: rgba(255, 248, 236, 0.055);
+  --color-line-strong: rgba(255, 248, 236, 0.145);
+  --color-input-line: rgba(255, 248, 236, 0.13);
+  --color-border-float: rgba(255, 248, 236, 0.16);
+  --color-control-line: #766e64;
+  --color-accent: #68a5e8;
+  --color-accent-hover: #82b7f0;
+  --color-link: #8cc0f6;
+  --color-selection: rgba(104, 165, 232, 0.24);
+  --color-code-bg: #151210;
+  --color-code-line: rgba(255, 248, 236, 0.08);
+  --color-checker-a: #29241f;
+  --color-checker-b: #1c1916;
+  --glass-bg: rgba(29, 26, 23, 0.96);
+  --glass-border: rgba(255, 248, 236, 0.115);
+}
+
+:root:not([data-theme='dark'])[data-theme-preset='iris'] {
+  --color-canvas: #fafafe;
+  --color-nav-bg: #f2f3fa;
+  --color-rail-bg: #f2f3fa;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-sunken: #f4f5fc;
+  --color-surface-3: #e6e8f4;
+  --color-fill: #eceef8;
+  --color-user-bubble: #eff0f9;
+  --color-user-bubble-ink: #181a2a;
+  --color-segment-active: var(--color-surface);
+  --color-ink: #181a2a;
+  --color-ink-secondary: #4c5168;
+  --color-ink-subtle: #575d75;
+  --color-ink-muted: #656b84;
+  --color-glyph-faint: #868ca7;
+  --color-hover-subtle: rgba(22, 24, 41, 0.048);
+  --color-nav-hover: rgba(22, 24, 41, 0.048);
+  --color-nav-active: #ffffff;
+  --color-nav-active-ring: rgba(22, 24, 41, 0.085);
+  --color-line: rgba(22, 24, 41, 0.08);
+  --color-line-subtle: rgba(22, 24, 41, 0.05);
+  --color-line-strong: rgba(22, 24, 41, 0.14);
+  --color-input-line: rgba(22, 24, 41, 0.145);
+  --color-border-float: rgba(22, 24, 41, 0.15);
+  --color-control-line: #8187a1;
+  --color-accent: #5b5bd6;
+  --color-accent-hover: #4747c2;
+  --color-selection: rgba(91, 91, 214, 0.16);
+  --color-code-bg: #f4f5fb;
+  --color-code-line: rgba(22, 24, 41, 0.08);
+  --color-checker-a: #e5e7f3;
+  --color-checker-b: #f5f6fb;
+  --glass-bg: rgba(255, 255, 255, 0.96);
+  --glass-border: rgba(22, 24, 41, 0.13);
+}
+:root[data-theme='dark'][data-theme-preset='iris'] {
+  --color-canvas: #11131b;
+  --color-nav-bg: #0d0e15;
+  --color-rail-bg: #0d0e15;
+  --color-surface: #181a25;
+  --color-surface-raised: #1f2231;
+  --color-surface-sunken: #141620;
+  --color-surface-3: #292c40;
+  --color-fill: #25283a;
+  --color-user-bubble: #222536;
+  --color-user-bubble-ink: #eceef9;
+  --color-segment-active: #323650;
+  --color-ink: #eceef9;
+  --color-ink-secondary: #b8bcd6;
+  --color-ink-subtle: #9fa4c2;
+  --color-ink-muted: #8e94b2;
+  --color-glyph-faint: #727896;
+  --color-hover-subtle: rgba(224, 228, 255, 0.065);
+  --color-nav-hover: rgba(224, 228, 255, 0.065);
+  --color-nav-active: rgba(224, 228, 255, 0.11);
+  --color-nav-active-ring: rgba(224, 228, 255, 0.075);
+  --color-line: rgba(224, 228, 255, 0.08);
+  --color-line-subtle: rgba(224, 228, 255, 0.055);
+  --color-line-strong: rgba(224, 228, 255, 0.145);
+  --color-input-line: rgba(224, 228, 255, 0.13);
+  --color-border-float: rgba(224, 228, 255, 0.16);
+  --color-control-line: #686d87;
+  --color-accent: #818cf8;
+  --color-accent-hover: #99a2fa;
+  --color-link: #a3abfc;
+  --color-selection: rgba(129, 140, 248, 0.24);
+  --color-code-bg: #131520;
+  --color-code-line: rgba(224, 228, 255, 0.08);
+  --color-checker-a: #222538;
+  --color-checker-b: #161824;
+  --glass-bg: rgba(24, 26, 37, 0.96);
+  --glass-border: rgba(224, 228, 255, 0.115);
+}
+
+:root:not([data-theme='dark'])[data-theme-preset='graphite'] {
+  --color-canvas: #fafafa;
+  --color-nav-bg: #f2f2f4;
+  --color-rail-bg: #f2f2f4;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-sunken: #f4f4f6;
+  --color-surface-3: #e4e4e7;
+  --color-fill: #eaeaed;
+  --color-user-bubble: #efefef;
+  --color-user-bubble-ink: #17171a;
+  --color-segment-active: var(--color-surface);
+  --color-ink: #17171a;
+  --color-ink-secondary: #4d4d55;
+  --color-ink-subtle: #5d5d66;
+  --color-ink-muted: #6b6b75;
+  --color-glyph-faint: #878792;
+  --color-hover-subtle: rgba(17, 17, 19, 0.048);
+  --color-nav-hover: rgba(17, 17, 19, 0.048);
+  --color-nav-active: #ffffff;
+  --color-nav-active-ring: rgba(17, 17, 19, 0.085);
+  --color-line: rgba(17, 17, 19, 0.08);
+  --color-line-subtle: rgba(17, 17, 19, 0.05);
+  --color-line-strong: rgba(17, 17, 19, 0.14);
+  --color-input-line: rgba(17, 17, 19, 0.145);
+  --color-border-float: rgba(17, 17, 19, 0.16);
+  --color-control-line: #7c7c87;
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-selection: rgba(37, 99, 235, 0.16);
+  --color-code-bg: #f4f4f6;
+  --color-code-line: rgba(17, 17, 19, 0.08);
+  --color-checker-a: #e4e4e7;
+  --color-checker-b: #f4f4f6;
+  --glass-bg: rgba(255, 255, 255, 0.96);
+  --glass-border: rgba(17, 17, 19, 0.13);
+}
+:root[data-theme='dark'][data-theme-preset='graphite'] {
+  --color-canvas: #101012;
+  --color-nav-bg: #0b0b0d;
+  --color-rail-bg: #0b0b0d;
+  --color-surface: #18181b;
+  --color-surface-raised: #202024;
+  --color-surface-sunken: #141417;
+  --color-surface-3: #24242b;
+  --color-fill: #222228;
+  --color-user-bubble: #222227;
+  --color-user-bubble-ink: #ededf0;
+  --color-segment-active: #2e2e36;
+  --color-ink: #ededf0;
+  --color-ink-secondary: #b9b9c3;
+  --color-ink-subtle: #9e9ea9;
+  --color-ink-muted: #8d8d98;
+  --color-glyph-faint: #72727d;
+  --color-hover-subtle: rgba(244, 244, 248, 0.065);
+  --color-nav-hover: rgba(244, 244, 248, 0.065);
+  --color-nav-active: rgba(244, 244, 248, 0.11);
+  --color-nav-active-ring: rgba(244, 244, 248, 0.07);
+  --color-line: rgba(244, 244, 248, 0.078);
+  --color-line-subtle: rgba(244, 244, 248, 0.052);
+  --color-line-strong: rgba(244, 244, 248, 0.14);
+  --color-input-line: rgba(244, 244, 248, 0.125);
+  --color-border-float: rgba(244, 244, 248, 0.155);
+  --color-control-line: #666672;
+  --color-accent: #60a5fa;
+  --color-accent-hover: #7bb6fc;
+  --color-link: #87befc;
+  --color-selection: rgba(96, 165, 250, 0.24);
+  --color-code-bg: #131316;
+  --color-code-line: rgba(255, 255, 255, 0.075);
+  --color-checker-a: #1e1e24;
+  --color-checker-b: #121216;
+  --glass-bg: rgba(24, 24, 27, 0.96);
+  --glass-border: rgba(244, 244, 248, 0.11);
+}
+
+/* 3 Surface Lighting Tiers: off (flat crisp hairlines), soft (default above), std (luminous specular bloom). */
+:root[data-light='off'],
+:root[data-theme='dark'][data-light='off'] {
+  --color-rim: transparent;
+  --color-nav-active-shadow: none;
+  --glass-bg: var(--color-surface-raised);
+  --glass-border: var(--color-border-float);
+  --glass-blur: 0px;
+  --shadow-xs: none;
+  --shadow-sm: 0 0 0 1px var(--color-line-strong);
+  --shadow-card: none;
+  --shadow-card-hover: 0 0 0 1px var(--color-line-strong);
+  --shadow-floating: 0 0 0 1px var(--color-border-float);
+  --shadow-segment: 0 0 0 1px var(--color-line-strong);
+  --shadow-sheet: none;
+  --shadow-md: 0 0 0 1px var(--color-border-float);
+  --shadow-lg: 0 0 0 1px var(--color-border-float);
+  --shadow-drawer: 0 0 0 1px var(--color-border-float);
+  --shadow-composer: 0 0 0 1px var(--color-line-strong);
+}
+
+:root:not([data-theme='dark'])[data-light='std'] {
+  --color-rim: rgba(255, 255, 255, 1);
+  --glass-bg: color-mix(in oklab, var(--color-surface-raised) 80%, transparent);
+  --glass-blur: 18px;
+  --shadow-card: inset 0 1px 0 var(--color-rim), 0 1px 3px rgba(15, 18, 25, 0.06), 0 6px 16px rgba(15, 18, 25, 0.045);
+  --shadow-card-hover: inset 0 1px 0 var(--color-rim), 0 4px 12px rgba(15, 18, 25, 0.09), 0 14px 32px rgba(15, 18, 25, 0.06);
+  --shadow-floating: 0 0 0 0.5px rgba(15, 18, 25, 0.13), 0 6px 16px rgba(15, 18, 25, 0.07), 0 20px 44px rgba(15, 18, 25, 0.08);
+  --shadow-sheet: none;
+  --shadow-composer: inset 0 1px 0 var(--color-rim), 0 4px 16px rgba(15, 18, 25, 0.055), 0 12px 32px rgba(15, 18, 25, 0.05);
+}
+:root[data-theme='dark'][data-light='std'] {
+  --color-rim: rgba(255, 255, 255, 0.11);
+  --glass-bg: color-mix(in oklab, var(--color-surface) 80%, transparent);
+  --glass-blur: 18px;
+  --shadow-card: inset 0 1px 0 var(--color-rim), 0 2px 4px rgba(0, 0, 0, 0.36), 0 6px 16px rgba(0, 0, 0, 0.26);
+  --shadow-card-hover: inset 0 1px 0 var(--color-rim), 0 6px 20px rgba(0, 0, 0, 0.48), 0 2px 6px rgba(0, 0, 0, 0.30);
+  --shadow-floating: 0 0 0 0.5px rgba(255, 255, 255, 0.18), 0 14px 38px rgba(0, 0, 0, 0.54);
+  --shadow-sheet: none;
+  --shadow-composer: inset 0 1px 0 var(--color-rim), 0 8px 26px rgba(0, 0, 0, 0.42);
+}
+
+/* Density scale hooks (spacing tokens scale via --density-scale while fixed shell chrome constants remain stable). */
+:root[data-density='compact'] { --density-scale: 0.85; }
+:root[data-density='cozy'] { --density-scale: 1.12; }
+
+/* Code font family & size hooks (never append bare `monospace` so CJK glyphs avoid SimSun on Windows). */
+:root[data-code-font='cascadia'] {
+  --font-mono: 'Cascadia Code', 'Cascadia Mono', Consolas, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei';
+}
+:root[data-code-font='jetbrains'] {
+  --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei';
+}
+:root[data-code-font='system'] {
+  --font-mono: 'SF Mono', Consolas, Menlo, 'Liberation Mono', ui-monospace, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei';
+}
+:root[data-code-size='12'] { --text-code: 12px; --lh-code: 18px; }
+:root[data-code-size='13'] { --text-code: 13px; --lh-code: 20px; }
+:root[data-code-size='14'] { --text-code: 14px; --lh-code: 22px; }
+:root[data-code-size='15'] { --text-code: 15px; --lh-code: 23px; }
+
+@media (forced-colors: active), (prefers-contrast: more) {
+  :root,
+  :root[data-theme='dark'],
+  :root:not([data-theme='dark'])[data-light],
+  :root[data-theme='dark'][data-light] {
+    --color-rim: transparent;
+    --glass-bg: var(--color-surface-raised);
+    --glass-border: var(--color-line-strong);
+    --glass-blur: 0px;
+    --shadow-xs: none;
+    --shadow-sm: 0 0 0 1px var(--color-line-strong);
+    --shadow-card: none;
+    --shadow-card-hover: none;
+    --shadow-floating: 0 0 0 1px var(--color-line-strong);
+    --shadow-segment: 0 0 0 1px var(--color-line-strong);
+    --shadow-sheet: 0 0 0 1px var(--color-line-strong);
+    --shadow-md: 0 0 0 1px var(--color-line-strong);
+    --shadow-lg: 0 0 0 1px var(--color-line-strong);
+    --shadow-drawer: 0 0 0 1px var(--color-line-strong);
+    --shadow-composer: 0 0 0 1px var(--color-line-strong);
+    --shadow-focus-halo: 0 0 0 2px var(--color-focus);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-theme='dark'],
+  :root:not([data-theme='dark'])[data-light],
+  :root[data-theme='dark'][data-light] {
+    --glass-bg: var(--color-surface-raised);
+    --glass-border: var(--color-border-float);
+    --glass-blur: 0px;
+  }
+}
+
+@media (max-width: 1250px) {
+  :root { --sidebar-width: 224px; --collaboration-width: 360px; }
+}
+@media (max-width: 760px) {
+  :root { --topbar-height: 52px; --sheet-inset: 0px; --radius-sheet: 0px; }
+}
+
+/* Browser CSS zoom fallback when native desktop WebView zoom is unavailable (strict CSP: data-attribute only). */
+:root[data-zoom-step='80'] { zoom: 0.8; }
+:root[data-zoom-step='90'] { zoom: 0.9; }
+:root[data-zoom-step='100'] { zoom: 1; }
+:root[data-zoom-step='110'] { zoom: 1.1; }
+:root[data-zoom-step='120'] { zoom: 1.2; }
+:root[data-zoom-step='130'] { zoom: 1.3; }
+:root[data-zoom-step='140'] { zoom: 1.4; }
+:root[data-zoom-step='150'] { zoom: 1.5; }

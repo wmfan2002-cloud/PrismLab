@@ -1,0 +1,19 @@
+[package]
+name = "prismlab-application"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "PrismLab controlled task commands and durable SQLite delivery records"
+
+[dependencies]
+prismlab-domain = { path = "../prismlab-domain" }
+rusqlite = { version = "=0.37.0", features = ["bundled", "backup"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.150"
+
+[dev-dependencies]
+prismlab-runtime = { path = "../prismlab-runtime" }
+
+[lints]
+workspace = true

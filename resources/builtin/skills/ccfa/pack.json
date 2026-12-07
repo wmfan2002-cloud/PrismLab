@@ -1,0 +1,101 @@
+{
+ "pack": "ccfa",
+ "category": "科研全流程",
+ "license": "MIT",
+ "copyright": "Copyright (c) 2026 Chaoyue Li",
+ "source": "https://github.com/mikubaka88/CCFA-Skills",
+ "commit": "91ca9e280169",
+ "note": "只收录文本文件；图片、PDF 等二进制文件、超过 200 KiB 的文件、第三方论文全文与仓库自测脚本未收录，需要时见来源仓库。",
+ "skills": [
+  {
+   "folder": "ccf-common",
+   "files": 24,
+   "left_out": 5
+  },
+  {
+   "folder": "ccf-experiment-designer",
+   "files": 4,
+   "left_out": 0
+  },
+  {
+   "folder": "ccf-humanization",
+   "files": 4,
+   "left_out": 0
+  },
+  {
+   "folder": "ccf-idea-optimizer",
+   "files": 10,
+   "left_out": 0
+  },
+  {
+   "folder": "ccf-idea-reviewer",
+   "files": 7,
+   "left_out": 0
+  },
+  {
+   "folder": "ccf-integrity-auditor",
+   "files": 2,
+   "left_out": 0
+  },
+  {
+   "folder": "ccf-literature-monitor",
+   "files": 4,
+   "left_out": 0
+  },
+  {
+   "folder": "ccf-literature-searcher",
+   "files": 4,
+   "left_out": 0
+  },
+  {
+   "folder": "ccf-paper-reviewer",
+   "files": 20,
+   "left_out": 1
+  },
+  {
+   "folder": "ccf-paper-to-exemplar",
+   "files": 2,
+   "left_out": 0
+  },
+  {
+   "folder": "ccf-paper-writer",
+   "files": 167,
+   "left_out": 70
+  },
+  {
+   "folder": "ccf-pipeline-orchestrator",
+   "files": 8,
+   "left_out": 1
+  },
+  {
+   "folder": "ccf-project-scaffolder",
+   "files": 3,
+   "left_out": 0
+  },
+  {
+   "folder": "ccf-rebuttal-writer",
+   "files": 10,
+   "left_out": 0
+  },
+  {
+   "folder": "ccf-research-engineer",
+   "files": 4,
+   "left_out": 0
+  },
+  {
+   "folder": "ccf-skill-forger",
+   "files": 6,
+   "left_out": 0
+  },
+  {
+   "folder": "ccf-submission-checker",
+   "files": 2,
+   "left_out": 0
+  },
+  {
+   "folder": "ccf-visual-composer",
+   "files": 28,
+   "left_out": 13
+  }
+ ]
+}

@@ -1,0 +1,200 @@
+/*
+ * Coordinator Start Modal — studio craft pass.
+ * Balanced form rhythm, OKLab hairlines, concentric radii, dark specular rims,
+ * calm typography (<= 500 chrome weight, tabular counts), Blink scrollbar guard,
+ * 44px coarse targets, [data-light='off'], reduced motion, and forced-colors.
+ */
+.coordinator-start-single .coordinator-selection-fields {
+  display: grid;
+  gap: var(--space-4);
+}
+.coordinator-start-single .coordinator-model-choice { margin-top: 0; padding-top: 0; border-top: 0; }
+.coordinator-start-single .coordinator-add { margin-top: 0; justify-self: start; }
+.coordinator-start-single .coordinator-name-option { margin: 0; }
+
+.coordinator-start-options {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding-top: var(--space-4);
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 9%, transparent);
+}
+.coordinator-start-options .choice-help { margin: 0; }
+.coordinator-source-state {
+  margin: 0;
+  color: var(--color-ink-secondary);
+  font-size: var(--text-ui);
+  font-variant-numeric: tabular-nums;
+}
+.coordinator-start-single .coordinator-start-help { margin: 0; }
+.coordinator-start-single .coordinator-start-help > .text-button { min-height: var(--control-height); }
+
+.coordinator-start-single .start-advanced {
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 9%, transparent);
+}
+.coordinator-start-single .start-advanced > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  list-style: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+.coordinator-start-single .start-advanced > summary::-webkit-details-marker { display: none; }
+@media (hover: hover) {
+  .coordinator-start-single .start-advanced > summary:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+.coordinator-start-single .start-advanced > summary:focus-visible {
+  outline: 1.5px solid var(--color-focus);
+  outline-offset: -1px;
+}
+.coordinator-start-single .start-advanced > summary > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-faint);
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+.coordinator-start-single .start-advanced[open] > summary > svg {
+  transform: rotate(180deg);
+  color: var(--color-ink-secondary);
+}
+
+.coordinator-start-team {
+  min-width: 0;
+  padding-top: var(--space-4);
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 9%, transparent);
+}
+.coordinator-start-team .executor-choices { margin: 0; }
+.coordinator-start-team .executor-choices > p { font-size: var(--text-ui); font-variant-numeric: tabular-nums; }
+.coordinator-start-team .team-choice-list {
+  max-height: min(280px, 32dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-md);
+}
+.coordinator-start-team .team-choice-list > * {
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  .coordinator-start-team .team-choice-list > *:hover {
+    background: var(--color-surface-hover);
+  }
+}
+:root[data-theme='dark'] .coordinator-start-team .team-choice-list > .chosen {
+  border-color: color-mix(in oklab, var(--color-ink) 14%, transparent);
+  box-shadow: inset 0 1px 0 var(--color-rim);
+}
+.coordinator-start-team .executor-option-row { flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
+.coordinator-start-team .executor-option-main { flex: 1 1 220px; }
+.coordinator-start-team .executor-option-label strong { font-weight: var(--weight-medium); }
+.coordinator-start-team .executor-option-label small {
+  font-size: var(--text-ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.coordinator-start-team .team-choice-actions { margin-left: auto; }
+
+.start-team-issues {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-warning-ink) 22%, transparent);
+  border-radius: var(--radius-md);
+  color: var(--color-warning-ink);
+  background: var(--color-warning-soft);
+  box-shadow: inset 0 1px 0 var(--color-rim);
+  font-size: var(--text-ui);
+  line-height: var(--lh-ui-prose);
+}
+.start-team-issues p { margin: 0; overflow-wrap: anywhere; }
+
+:root[data-light='off'] .coordinator-start-team .team-choice-list > .chosen,
+:root[data-light='off'] .start-team-issues {
+  box-shadow: none;
+}
+:root[data-light='off'] .coordinator-start-options,
+:root[data-light='off'] .coordinator-start-team,
+:root[data-light='off'] .coordinator-start-single .start-advanced {
+  border-top-color: var(--color-line-strong);
+}
+
+/* Blink-safe scrollbar guard for scrollable team picker list. */
+@supports not selector(::-webkit-scrollbar) {
+  .coordinator-start-team .team-choice-list {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .coordinator-start-single :is(button, summary, input:not([type='checkbox']), select),
+  .coordinator-start-team :is(button, summary, input:not([type='checkbox']), select) {
+    min-height: var(--touch-target);
+  }
+  .coordinator-start-team .team-choice-actions > .icon-button {
+    width: var(--touch-target);
+    height: var(--touch-target);
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coordinator-start-single *, .coordinator-start-single *::before, .coordinator-start-single *::after,
+  .coordinator-start-team *, .coordinator-start-team *::before, .coordinator-start-team *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+:root[data-reduced-motion='true'] .coordinator-start-single *,
+:root[data-reduced-motion='true'] .coordinator-start-single *::before,
+:root[data-reduced-motion='true'] .coordinator-start-single *::after,
+:root[data-reduced-motion='true'] .coordinator-start-team *,
+:root[data-reduced-motion='true'] .coordinator-start-team *::before,
+:root[data-reduced-motion='true'] .coordinator-start-team *::after {
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (forced-colors: active) {
+  .coordinator-start-options,
+  .coordinator-start-team,
+  .coordinator-start-single .start-advanced,
+  .start-team-issues {
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+  .coordinator-start-single :is(button, input, select, summary):focus-visible,
+  .coordinator-start-team :is(button, input, select, summary):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 560px) {
+  .coordinator-start-team .executor-option-main { flex-basis: 100%; }
+  .coordinator-start-team .team-choice-actions { margin-left: calc(16px + var(--space-3)); }
+}

@@ -1,0 +1,21 @@
+{
+ "pack": "anti-defensive",
+ "category": "论文写作",
+ "license": "MIT",
+ "copyright": "Copyright (c) 2026 Adkid-Zephyr",
+ "source": "https://github.com/Adkid-Zephyr/anti-defensive-writing-Skill",
+ "commit": "82d31402caa0",
+ "note": "只收录文本文件；图片、PDF 等二进制文件、超过 200 KiB 的文件、第三方论文全文与仓库自测脚本未收录，需要时见来源仓库。",
+ "skills": [
+  {
+   "folder": "anti-defensive-writing",
+   "files": 1,
+   "left_out": 0
+  },
+  {
+   "folder": "anti-defensive-writing-en",
+   "files": 1,
+   "left_out": 0
+  }
+ ]
+}

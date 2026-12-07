@@ -1,0 +1,752 @@
+/*
+ * Prompt Snippets Quick-Insert Popover & Composer Trigger (Round 2B).
+ * Strict CSP: zero inline styles, tokens only (styles/tokens.css), OMP-slate opaque floating surface
+ * with light/dark parity, reduced-motion, forced-colors, and mobile touch support.
+ */
+
+@keyframes prompt-snippets-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Composer toolbar trigger ----------------------------------------------- */
+.composer-resource.composer-snippets-trigger {
+  gap: 5px;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.composer-resource.composer-snippets-trigger:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.composer-resource.composer-snippets-trigger[aria-expanded='true'] {
+  background: var(--color-surface-selected);
+  color: var(--color-ink);
+}
+
+.composer-resource.composer-snippets-trigger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Floating popover anchored above the composer --------------------------- */
+.prompt-snippets-popover {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 24px));
+  max-width: 100%;
+  max-height: min(460px, 58dvh);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 1px 0 var(--color-rim), var(--shadow-floating);
+  color: var(--color-ink);
+  animation: prompt-snippets-rise-in var(--duration-fast) var(--ease-spring);
+}
+
+/* Header ----------------------------------------------------------------- */
+.prompt-snippets-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 8px 8px 6px 12px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.prompt-snippets-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-ui);
+}
+
+.prompt-snippets-heading > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-muted);
+}
+
+.prompt-snippets-close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.prompt-snippets-close:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-ink);
+}
+
+.prompt-snippets-close:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* Search & filter controls ----------------------------------------------- */
+.prompt-snippets-controls {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.prompt-snippets-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 6px 0 9px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+:root[data-theme='dark'] .prompt-snippets-search {
+  background: var(--color-surface-sunken);
+}
+
+.prompt-snippets-search:focus-within {
+  border-color: var(--color-focus);
+  box-shadow: var(--shadow-focus-halo);
+}
+
+.prompt-snippets-search > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-faint);
+}
+
+.prompt-snippets-search > input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  outline: none;
+  box-shadow: none;
+}
+
+.prompt-snippets-search > input::placeholder {
+  color: var(--color-placeholder);
+}
+
+.prompt-snippets-search > input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.prompt-snippets-search-clear {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.prompt-snippets-search-clear:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-ink);
+}
+
+.prompt-snippets-search-clear:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.prompt-snippets-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.prompt-snippets-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+}
+
+.prompt-snippets-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.prompt-snippets-filter:hover {
+  color: var(--color-ink);
+}
+
+.prompt-snippets-filter[aria-pressed='true'] {
+  background: var(--color-segment-active);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-segment);
+}
+
+.prompt-snippets-filter:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.prompt-snippets-filter-count {
+  color: var(--color-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.prompt-snippets-filter[aria-pressed='true'] .prompt-snippets-filter-count {
+  color: var(--color-ink-muted);
+}
+
+.prompt-snippets-create-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+:root[data-theme='dark'] .prompt-snippets-create-toggle {
+  background: var(--color-surface-raised);
+}
+
+.prompt-snippets-create-toggle:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-float);
+  color: var(--color-ink);
+}
+
+.prompt-snippets-create-toggle[aria-expanded='true'] {
+  border-color: color-mix(in oklab, var(--color-live) 34%, transparent);
+  background: var(--color-live-soft);
+  color: var(--color-live-ink);
+}
+
+.prompt-snippets-create-toggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* Inline "+ 将当前输入存为模板" form ------------------------------------- */
+.prompt-snippets-form {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface-sunken);
+}
+
+.prompt-snippets-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+.prompt-snippets-input,
+.prompt-snippets-select,
+.prompt-snippets-textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+:root[data-theme='dark'] .prompt-snippets-input,
+:root[data-theme='dark'] .prompt-snippets-select,
+:root[data-theme='dark'] .prompt-snippets-textarea {
+  background: var(--color-surface-raised);
+}
+
+.prompt-snippets-input,
+.prompt-snippets-select {
+  height: 30px;
+  padding: 0 8px;
+}
+
+.prompt-snippets-select {
+  width: auto;
+  max-width: 112px;
+  cursor: pointer;
+}
+
+.prompt-snippets-textarea {
+  min-height: 68px;
+  max-height: 120px;
+  padding: 6px 8px;
+  resize: vertical;
+  overflow-y: auto;
+}
+
+.prompt-snippets-input::placeholder,
+.prompt-snippets-textarea::placeholder {
+  color: var(--color-placeholder);
+}
+
+.prompt-snippets-input:focus-visible,
+.prompt-snippets-select:focus-visible,
+.prompt-snippets-textarea:focus-visible {
+  outline: none;
+  border-color: var(--color-focus);
+  box-shadow: var(--shadow-focus-halo);
+}
+
+.prompt-snippets-form-error {
+  margin: 0;
+  color: var(--color-danger-ink);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+.prompt-snippets-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.prompt-snippets-form-hint {
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prompt-snippets-form-buttons {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.prompt-snippets-btn-secondary,
+.prompt-snippets-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    opacity var(--duration-fast) var(--ease-standard);
+}
+
+.prompt-snippets-btn-secondary {
+  border: 1px solid var(--color-line-strong);
+  background: transparent;
+  color: var(--color-ink-secondary);
+}
+
+.prompt-snippets-btn-secondary:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-ink);
+}
+
+.prompt-snippets-btn-primary {
+  border: 0;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.prompt-snippets-btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.prompt-snippets-btn-primary:disabled {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-ink);
+  cursor: not-allowed;
+}
+
+.prompt-snippets-btn-secondary:focus-visible,
+.prompt-snippets-btn-primary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* Scrollable snippet cards ----------------------------------------------- */
+.prompt-snippets-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+}
+
+.prompt-snippet-item {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  min-height: var(--control-height);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+
+.prompt-snippet-item:hover,
+.prompt-snippet-item[data-active='true'] {
+  border-color: var(--color-line);
+  background: var(--color-surface-hover);
+}
+
+.prompt-snippet-item:active {
+  background: var(--color-surface-press);
+}
+
+.prompt-snippet-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.prompt-snippet-card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.prompt-snippet-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.prompt-snippet-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prompt-snippet-badge {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.prompt-snippet-badge.is-custom {
+  background: var(--color-live-soft);
+  color: var(--color-live-ink);
+}
+
+.prompt-snippet-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  overflow-wrap: anywhere;
+}
+
+.prompt-snippet-item:is(:hover, :focus-within, [data-active='true']) .prompt-snippet-excerpt {
+  color: var(--color-ink-secondary);
+}
+
+.prompt-snippet-delete {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink-faint);
+  cursor: pointer;
+  transition:
+    opacity var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .prompt-snippet-delete {
+    opacity: 0;
+  }
+  .prompt-snippet-item:is(:hover, :focus-within, [data-active='true']) .prompt-snippet-delete {
+    opacity: 0.78;
+  }
+  .prompt-snippet-item .prompt-snippet-delete:is(:hover, :focus-visible) {
+    opacity: 1;
+  }
+}
+
+.prompt-snippet-delete:hover {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+}
+
+.prompt-snippet-delete:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* Empty state & footer --------------------------------------------------- */
+.prompt-snippets-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 14px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  text-align: center;
+}
+
+.prompt-snippets-empty > p {
+  margin: 0;
+}
+
+.prompt-snippets-footer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+/* Mobile & touch adaptation ---------------------------------------------- */
+@media (max-width: 760px) {
+  .composer-resource.composer-snippets-trigger {
+    width: var(--touch-target);
+    min-width: var(--touch-target);
+    height: var(--touch-target);
+    min-height: var(--touch-target);
+    padding: 0;
+    justify-content: center;
+  }
+
+  .composer-resource.composer-snippets-trigger > span {
+    display: none;
+  }
+
+  .prompt-snippets-popover {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    width: min(380px, 100%, calc(100vw - 24px));
+    max-height: min(440px, 56dvh);
+  }
+
+  .prompt-snippets-close,
+  .prompt-snippet-delete {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+
+  .prompt-snippets-search {
+    min-height: 38px;
+  }
+
+  .prompt-snippets-search > input {
+    height: 36px;
+    font-size: var(--text-ui);
+  }
+
+  .prompt-snippets-filter {
+    height: 30px;
+    padding: 0 10px;
+  }
+
+  .prompt-snippets-create-toggle {
+    height: 32px;
+    padding: 0 10px;
+  }
+
+  .prompt-snippets-btn-secondary,
+  .prompt-snippets-btn-primary {
+    height: 32px;
+    padding: 0 12px;
+  }
+
+  .prompt-snippets-footer {
+    display: none;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .prompt-snippets-close,
+  .prompt-snippet-delete {
+    opacity: 1;
+    width: var(--touch-target, 44px);
+    min-width: var(--touch-target, 44px);
+    height: var(--touch-target, 44px);
+    min-height: var(--touch-target, 44px);
+  }
+
+  .prompt-snippets-filter,
+  .prompt-snippets-create-toggle,
+  .prompt-snippet-item,
+  .prompt-snippets-btn-secondary,
+  .prompt-snippets-btn-primary {
+    min-height: var(--touch-target, 44px);
+    height: auto;
+  }
+}
+
+/* Reduced motion / transparency / forced colors -------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .prompt-snippets-popover {
+    animation: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .prompt-snippets-popover,
+body[data-resting='true'] .prompt-snippets-popover,
+:root[data-resting='true'] .prompt-snippets-popover {
+  animation: none;
+}
+
+@media (forced-colors: active) {
+  .prompt-snippets-popover {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  .prompt-snippets-filter[aria-pressed='true'],
+  .prompt-snippet-item[data-active='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

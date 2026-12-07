@@ -1,0 +1,162 @@
+<div align="center">
+
+<a href="https://prismlab.wmxs.tech/">
+  <img src="./logo/refined/png/app-256.png" width="88" height="88" alt="PrismLab 图标" />
+</a>
+
+# PrismLab
+
+### 本地优先的多 Agent 协作工作台
+
+**在一个高速工作台里统一调度 Claude Code、Codex、OpenCode、Pi、DeepSeek Harness、Grok Build、Gemini CLI 等 20+ 编程智能体——任务自动派发、结果自动回流、API 渠道一站管理、科研与工程工具开箱即用。**
+
+[![版本](https://img.shields.io/github/v/release/wmfan2002-cloud/PrismLab?color=3b82f6&label=release&style=flat-square)](https://github.com/wmfan2002-cloud/PrismLab/releases)
+[![开源协议: MIT](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](./LICENSE)
+[![支持平台](https://img.shields.io/badge/platform-Windows%20x64-6366f1?style=flat-square)](https://github.com/wmfan2002-cloud/PrismLab/releases/latest)
+[![技术栈](https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202%20%2B%20React-f97316?style=flat-square)](https://tauri.app/)
+[![官方网站](https://img.shields.io/badge/website-prismlab.wmxs.tech-0ea5e9?style=flat-square)](https://prismlab.wmxs.tech/)
+
+[English](./README.md) · **简体中文** · [更新日志](./CHANGELOG.md)
+
+**[官方网站](https://prismlab.wmxs.tech/) · [下载安装包](https://github.com/wmfan2002-cloud/PrismLab/releases/latest) · [核心特性](#核心特性) · [支持矩阵](#支持的-agent) · [源码构建](#源码构建) · [后续规划](#后续规划)**
+
+</div>
+
+---
+
+## 核心特性
+
+传统 AI 编程工具要么让你在多个终端窗口之间来回复制粘贴，要么把你绑定在单一厂商的模型与运行时里。**PrismLab** 让任意本地项目目录变成一个高效的多 Agent 协作实验室——复用你本机已有的编程智能体与订阅，不转售 Token，也不污染你的项目文件夹。
+
+- **Agent 与角色完全解耦** — 任意正式接入的 Agent 既可以担任**主控（规划、拆解、验收）**，也可以担任**执行者（独立原生会话并行干活）**。同一对话内可随时无弹窗切换主控、模型与思考深度，同一助手还可同时并行处理多个任务。
+- **消息与结果自动回流闭环** — 主控派发任务后，执行者的产物、报错与提问会自动回到主控，无需人工搬运上下文；执行者提问时你也可以随时抢先代答。支持**自动模式（YOLO / 免审批）**与**精细模式（执行前审批）**一键切换。
+- **统一 API 渠道与逐模型思考档位** — 既可直接沿用各 Agent 原生登录与配置，也可在工作台集中管理 OpenAI / Anthropic / Gemini 兼容渠道（支持差异预览、备份恢复、漂移保护与本机 Magpie 一键导入）。自动探测上游模型能力，支持按模型自定义思考等级，并放开现代 Claude Code 全模型的 `ultracode` 与 Fast 模式。
+- **内置科研与工程工具套件** — 集成工作区文件浏览、全文检索（`Ctrl+Shift+F`）与 Git Diff 检视器；内置 **PDF 证据阅读器**（支持 `bbox` 选区、锚定评论与 KaTeX 公式）、离线 **Draw.io / Mermaid 画板**，以及支持 12 项自动化工具的 **内置 Chromium/Edge 浏览器**。
+- **本地优先隐私与工作区零污染** — API 密钥、OAuth 凭据、SQLite 状态与工作区独占锁全部存放在用户私有目录，绝不写入项目文件夹、提示词、日志或诊断导出包。
+- **Rust 原生性能与安全边界** — 基于 6 Crate Rust 内核、多路复用 SSE 推送、严格 CSP（零内联样式）与轻量 Tauri 2 桌面壳构建，内置支持 SHA-256 完整性校验的应用内更新器。
+
+---
+
+## 支持的 Agent
+
+PrismLab 通过原生适配器、ACP 与 MCP 桥接直接驱动你电脑上已安装的外部编程智能体，并提供应用内自动发现、安装指引与实时配置检查：
+
+| 分类 | 支持列表 |
+| --- | --- |
+| **核心原生与双角色协作** | **Claude Code**、**Codex CLI**、**OpenCode**、**Pi**、**OMP (oh-my-pi)**、**Kimi Code**、**Qwen Code** |
+| **扩展 ACP / CLI 生态** | **DeepSeek Harness (`dsh`)**、**Grok Build**、**Gemini CLI**、**GitHub Copilot CLI**、**Droid**、**CodeBuddy**、**Amp**、**Cline**、**Kilo Code**、**Mistral Vibe**、**Hermes Agent**、**Antigravity**、**MiniMax Code**、**MiMo Code**、**Command Code**、**Snow CLI** |
+| **自定义扩展** | 支持通过 `agents.d` 配置文件接入自定义 CLI / ACP Agent |
+
+> **说明**：PrismLab 不锁定外部 Agent 版本。请按各工具官方文档在本机安装与登录，或在 **设置 → API 渠道** 中接入自定义接口。
+
+---
+
+## 亮点功能一览
+
+- **同项目多对话协作**：同一项目目录可同时开启多组独立团队，任务、审批、预算与会话互不串用，并通过版本化资料显式交接成果。
+- **`@` 点名派工与精准行段引用**：在输入框输入 `@` 点名指定成员干活，或从右侧文件阅读器直接引用准确文件路径与代码行段。
+- **按需加载的 Skills 与 MCP 资源库**：按任务相关性自动选择并注入核心 Skill 与获准 MCP 工具，避免全量工具撑爆上下文。
+- **渐进光谱思考滑块与可选视觉特效**：5 档发光光谱思考滑块（柔灰 → 冰蓝 → 青蓝 → 靛紫 → 洋红棱镜 → 炽金极光），内置 4 套主题与可选输入框皮肤、工作活跃轨迹、侧栏流光与 3D 进度粒子球。
+- **任务中心、团队预设与自动化**：统一查看全局计划、运行进程资源、Token/费用护栏、可复用团队模板与定时检查任务。
+- **内置在线更新与更新日志**：默认接入 `https://prismlab.wmxs.tech/updates/latest.json`，支持静默检查更新、应用内进度下载 + SHA-256 校验 + 一键安装，以及完整历史版本更新日志查阅。
+
+---
+
+## 下载与快速上手
+
+### Windows 桌面端（x64）
+
+下载最新独立安装包（**v0.2.11** — 已静态链接运行库，无需额外安装 VC++ Redistributable）：
+
+- **官方高速镜像下载：** [PrismLab_0.2.11_x64-setup.exe](https://prismlab.wmxs.tech/releases/PrismLab_0.2.11_x64-setup.exe)
+- **GitHub Releases：** [最新版本与 SHA256SUMS](https://github.com/wmfan2002-cloud/PrismLab/releases/latest)
+- **官方网站：** [https://prismlab.wmxs.tech/](https://prismlab.wmxs.tech/)
+
+### 三步开始使用
+
+1. **安装并打开 PrismLab**，选择任意本地项目目录（不强制要求 Git 仓库）。
+2. **选择主控与协作团队**：自动检测本机已安装的编程 Agent；可直接沿用原生登录，或在 **设置 → API 渠道** 配置自定义接口。
+3. **输入目标即可推进**：选择 **自动** 或 **精细** 模式、选定模型与思考档位，主控将自动拆分计划、并行派工并汇总验收结果。
+
+---
+
+## 源码构建
+
+### 环境要求
+
+- **Rust** `1.90.0+`（`rustup`）
+- **Node.js** `22+` 与 `npm`
+- **PowerShell 7**（可选，用于 Windows 统一本地检查脚本）
+
+### 构建后端与 Web 工作台
+
+```bash
+# 构建 Rust 协作服务与 MCP 桥接程序
+cargo build --workspace --bins --lib --locked
+
+# 安装前端依赖并构建生产资源
+npm --prefix web ci
+npm --prefix web run build
+```
+
+在 Windows 上直接启动本地 Web 工作台：
+
+```powershell
+pwsh -NoProfile -File ./scripts/start-web.ps1
+```
+
+### 打包 Tauri 2 桌面安装包（Windows x64）
+
+```bash
+npm --prefix desktop ci
+npm --prefix desktop run bundle
+```
+
+生成更新清单（`latest.json`、`changelog.json`、`SHA256SUMS.txt`）：
+
+```bash
+npm --prefix desktop run manifest -- --changelog-file ../CHANGELOG.md
+```
+
+---
+
+## 项目架构
+
+| 模块 | 职责说明 |
+| --- | --- |
+| `crates/prismlab-domain` | 任务、修订、运行、验收与会话身份等领域模型 |
+| `crates/prismlab-runtime` | 原生 Agent 协议驱动、思考档位映射与受管子进程传输 |
+| `crates/prismlab-application` | 任务命令事务、SQLite 持久化、收发件箱投递 |
+| `crates/prismlab-host` | 私有工作区锁、多轮原生通道、API 渠道与原生配置写入器、MCP 客户端 |
+| `crates/prismlab-collaboration` | 项目与多对话注册表、多 Agent 调度器、轮次与故障恢复 |
+| `crates/prismlab-web` | 回环认证 HTTP/SSE 服务、内置 CDP 浏览器、PDF 证据服务与 stdio MCP 桥（`prismlab-bridge`） |
+| `web/` | React 19 + TypeScript + Vite 前端工作台（严格 CSP、零内联样式） |
+| `desktop/` | Tauri 2 原生桌面壳（系统托盘、原生拖拽、任务栏进度、窗口记忆） |
+
+---
+
+## 后续规划
+
+- [ ] **多语言国际化（i18n）支持** — 全面支持界面多语言切换，首批覆盖 **English / 简体中文**，并建立可扩展的语言包机制方便社区贡献更多语言。
+- [ ] **macOS 与 Linux 桌面安装包** — 补齐 macOS（Apple Silicon / Intel `.dmg`）与 Linux（`.AppImage` / `.deb`）正式发行构建。
+- [ ] **更丰富的 ACP / MCP 生态与领域研究模板** — 持续扩展科研调研、文献综述、实验台账与工程审查工作流包。
+- [ ] **可选远程工作区与算力桥接** — 支持本地多 Agent 团队无缝衔接远程 Linux / GPU 服务器执行实验。
+- [ ] **移动端伴侣应用** — 随时查看多 Agent 协作进度并完成关键审批确认。
+
+---
+
+## 参与贡献
+
+欢迎通过 [GitHub Issues](https://github.com/wmfan2002-cloud/PrismLab/issues) 提交问题反馈、功能建议或 Pull Request。提交代码前请先验证：
+
+```bash
+cargo test --workspace
+npm --prefix web run build
+```
+
+---
+
+## 开源协议
+
+PrismLab 基于 [MIT 协议](./LICENSE) 开源。
+第三方依赖许可声明详见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) 与 [`docs/licenses/`](./docs/licenses/) 目录。

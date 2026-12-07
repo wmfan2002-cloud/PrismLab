@@ -1,0 +1,47 @@
+.material-inputs { margin-top: var(--space-4); }
+.material-inputs > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.material-inputs h5 { margin: 0; color: var(--color-ink-secondary); font-size: var(--text-ui); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
+.material-inputs > ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
+.material-inputs li { padding: var(--space-3) 0; border-bottom: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 9%, transparent); }
+.material-inputs li:last-child { border-bottom: 0; }
+.material-inputs li > strong { display: block; overflow-wrap: anywhere; font-size: var(--text-ui); font-weight: var(--weight-medium); }
+.material-inputs .material-input-version { margin: var(--space-1) 0; color: var(--color-ink-muted); font-size: var(--text-ui); line-height: var(--lh-ui); font-variant-numeric: tabular-nums; }
+.material-inputs .material-input-updates { margin: var(--space-2) 0 0; color: var(--color-warning-ink); font-size: var(--text-ui); font-variant-numeric: tabular-nums; }
+.material-inputs li > small { display: block; color: var(--color-ink-muted); line-height: var(--lh-caption); font-variant-numeric: tabular-nums; }
+.material-input-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: var(--space-2); }
+.material-input-actions > .button { padding-inline: var(--space-2); transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+.material-experiment-start { margin-bottom: var(--space-2); }
+
+@media (max-width: 760px) {
+  .material-input-actions > .button, .material-inputs > header > .icon-button, .material-experiment-start { min-height: var(--touch-target, 44px); }
+  .material-inputs > header > .icon-button { min-width: var(--touch-target, 44px); }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .material-input-actions > .button, .material-inputs > header > .icon-button, .material-experiment-start { min-height: var(--touch-target, 44px); }
+  .material-inputs > header > .icon-button { min-width: var(--touch-target, 44px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .material-inputs *, .material-inputs *::before, .material-inputs *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+:root[data-reduced-motion='true'] .material-inputs *,
+:root[data-reduced-motion='true'] .material-inputs *::before,
+:root[data-reduced-motion='true'] .material-inputs *::after {
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (forced-colors: active) {
+  .material-inputs li { border-color: CanvasText; }
+  .material-input-updates { color: Mark; }
+  .material-inputs :is(.button, .icon-button):focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+}

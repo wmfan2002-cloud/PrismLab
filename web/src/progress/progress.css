@@ -1,0 +1,992 @@
+/* Read-only project facts. Semantic groups keep DOM order at every viewport. */
+.modal.progress-modal { width: 1080px; height: min(880px, calc(100dvh - var(--space-12))); }
+.progress-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-5) var(--space-6); border-bottom: var(--border-hairline, 1px) solid var(--color-line); }
+.progress-heading h2 { font-size: var(--text-2xl); line-height: var(--lh-heading); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.progress-heading > div { min-width: 0; }
+.progress-heading > .button { flex-shrink: 0; }
+.progress-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--space-6); background: var(--color-canvas); }
+.progress-body > .notice { margin-bottom: var(--space-4); }
+/* One row for the view switch and refresh; the embedded rail keeps no separate heading row for a lone icon. */
+.progress-view-bar { display: flex; align-items: center; gap: var(--space-2); min-width: 0; margin-bottom: var(--space-4); }
+.progress-view-bar > .icon-button { margin-left: auto; }
+/* Topology and comms render bare: their lanes and rows already carry their own surfaces (no card inside a card). */
+.progress-view { display: grid; gap: var(--space-4); min-width: 0; }
+.progress-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-5); }
+.progress-section { min-width: 0; padding: var(--space-5); border: var(--border-hairline, 1px) solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface); }
+.context-surface .progress-section { padding: var(--space-4); }
+.progress-section > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
+.progress-section h3 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); line-height: var(--lh-prose); font-weight: var(--weight-medium); }
+.progress-section h3 svg { flex-shrink: 0; color: var(--color-ink-muted); }
+.progress-material-heading { margin: var(--space-4) 0 var(--space-2); color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); font-weight: var(--weight-medium); }
+/* Section empty states sit under the 16px section title: a 14px lead line, one explanation, one next step. */
+.progress-section .empty-state { gap: var(--space-1); padding: var(--space-1) 0 0; text-align: left; align-items: flex-start; }
+.progress-section .empty-state :is(h2, h3) { font-size: var(--text-ui); line-height: var(--lh-ui); }
+.progress-section .empty-state p { max-width: none; line-height: var(--lh-ui); }
+.progress-section .empty-state > .button { margin-top: var(--space-2); }
+.progress-index-state, .progress-hint { margin-bottom: var(--space-3); color: var(--color-ink-muted); font-size: var(--text-ui); line-height: var(--lh-ui); font-variant-numeric: tabular-nums; }
+.progress-list { display: flex; flex-direction: column; gap: var(--space-2); }
+.progress-record { min-width: 0; padding: var(--space-3); border: var(--border-hairline, 1px) solid var(--color-line); border-radius: var(--radius-md); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard); }
+.progress-plan { padding: var(--space-3) 0; border: 0; border-bottom: var(--border-hairline, 1px) solid var(--color-line); border-radius: 0; background: transparent; }
+.progress-record-open { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); width: 100%; padding: 0; border: 0; border-radius: var(--radius-xs); background: none; text-align: left; }
+.progress-record-open strong { font-size: var(--text-ui); line-height: var(--lh-ui); font-weight: var(--weight-medium); overflow-wrap: anywhere; transition: color var(--duration-fast) var(--ease-standard); }
+.progress-record-open:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; box-shadow: var(--shadow-focus-halo); }
+.progress-record-meta, .progress-run { color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); font-variant-numeric: tabular-nums; }
+.progress-record-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.progress-record > .text-button { margin-top: var(--space-2); font-variant-numeric: tabular-nums; }
+.progress-run { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); margin-top: var(--space-3); padding-top: var(--space-3); border-top: var(--border-hairline, 1px) solid var(--color-line); overflow-wrap: anywhere; }
+.progress-run > .text-button { font-size: var(--text-xs); line-height: var(--lh-caption); }
+.progress-action {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); padding: var(--space-3);
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-warning-dot) 26%, var(--color-line));
+  border-radius: var(--radius-md); background: var(--color-surface); text-align: left;
+  transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+.progress-action > span { color: var(--color-warning-ink); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.progress-action strong { grid-column: 1; font-size: var(--text-ui); line-height: var(--lh-ui); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.progress-action > .progress-recovery-detail { grid-column: 1; min-width: 0; color: var(--color-ink-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.progress-recovery-detail > span { display: block; }
+.progress-action svg { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--color-ink-muted); transition: transform var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+.progress-action:not(:disabled):active { background: var(--color-surface-press); }
+.progress-action:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; box-shadow: var(--shadow-focus-halo); }
+.progress-action:disabled { opacity: 0.6; }
+.progress-more { margin-top: var(--space-3); }
+.progress-more summary { display: inline-flex; align-items: center; padding: var(--space-1) 0; border-radius: var(--radius-xs); color: var(--color-ink-secondary); cursor: pointer; font-size: var(--text-ui); line-height: var(--lh-ui); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; transition: color var(--duration-fast) var(--ease-standard); }
+.progress-more summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; box-shadow: var(--shadow-focus-halo); }
+@media (hover: hover) {
+  .progress-record:has(> .progress-record-open:hover) { border-color: var(--color-line-strong); background: var(--color-surface-hover); }
+  .progress-plan:has(> .progress-record-open:hover) { border-color: var(--color-line); background: transparent; }
+  .progress-record-open:hover strong { color: var(--color-ink); }
+  .progress-action:not(:disabled):hover {
+    border-color: color-mix(in oklab, var(--color-warning-dot) 42%, var(--color-line));
+    background: var(--color-warning-tint, var(--color-warning-soft));
+  }
+  .progress-action:not(:disabled):hover svg { color: var(--color-ink); transform: translate(1px, -1px); }
+  .progress-more summary:hover { color: var(--color-ink); }
+}
+@supports not selector(::-webkit-scrollbar) {
+  .progress-body { scrollbar-width: thin; scrollbar-color: var(--color-scrollbar) transparent; }
+}
+@media (max-width: 760px) {
+  .modal.progress-modal { width: 100%; height: calc(100dvh - var(--space-3)); }
+  .progress-heading { padding: var(--space-4); flex-wrap: wrap; }
+  .progress-heading h2 { font-size: var(--text-lg); line-height: var(--lh-prose); }
+  .progress-body { padding: var(--space-3); }
+  .progress-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .progress-section { padding: var(--space-4); }
+  .button, .button.small, .icon-button, .text-button, .nav-item { min-height: var(--touch-target); }
+  .icon-button { min-width: var(--touch-target); }
+  .progress-more summary { min-height: var(--touch-target); }
+}
+@media (hover: none), (pointer: coarse) {
+  .progress-record-open, .progress-action, .progress-more summary, .progress-record > .text-button, .progress-section .button, .progress-section .text-button {
+    min-height: var(--touch-target, 44px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-record, .progress-record-open strong, .progress-action, .progress-action svg, .progress-more summary { transition: none; }
+}
+:root[data-reduced-motion='true'] :is(.progress-record, .progress-record-open strong, .progress-action, .progress-action svg, .progress-more summary) { transition: none; }
+@media (hover: hover) {
+  @media (prefers-reduced-motion: reduce) {
+    .progress-action:not(:disabled):hover svg { transform: none; }
+  }
+  :root[data-reduced-motion='true'] .progress-action:not(:disabled):hover svg { transform: none; }
+}
+@media (forced-colors: active) {
+  .progress-section, .progress-record, .progress-action { border: 1px solid CanvasText; box-shadow: none; background: Canvas; }
+  .progress-plan { border-bottom: 1px solid CanvasText; }
+  .progress-record-open:focus-visible, .progress-action:focus-visible, .progress-more summary:focus-visible { outline: 2px solid Highlight; box-shadow: none; }
+}
+
+/* F5 Delegation Topology & Comms Audit Feed (strict CSP, semantic tokens, <= 500 font weights). */
+
+.delegation-topology,
+.comms-audit {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  color: var(--color-ink);
+}
+
+.delegation-topology-header,
+.comms-audit-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.delegation-topology-heading {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.delegation-topology-title-row,
+.comms-audit-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.delegation-topology-title-row > svg,
+.comms-audit-title-row > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-muted);
+}
+
+.delegation-topology-title-row h3,
+.comms-audit-title-row h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-prose);
+}
+
+.delegation-summary-strip {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.delegation-summary-strip [data-attention='true'] {
+  color: var(--color-warning-ink);
+  font-weight: var(--weight-medium);
+}
+
+.delegation-summary-strip [data-blocked='true'] {
+  color: var(--color-danger-ink);
+  font-weight: var(--weight-medium);
+}
+
+/* View switches use the context rail's segmented track (chat/detailSurfaces.css .ccr-tab-strip / .ccr-tab):
+   2px inset track, 28px items, 14px label, the current view raised. */
+.delegation-view-switch {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  max-width: 100%;
+  gap: 2px;
+  padding: 2px;
+  border: var(--border-hairline, 1px) solid var(--color-line-subtle, var(--color-line));
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.delegation-view-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: var(--border-hairline, 1px) solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font: var(--weight-regular) var(--text-ui)/var(--lh-ui) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.delegation-view-btn[aria-pressed='true'] {
+  border-color: var(--color-line);
+  background: var(--color-segment-active);
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+  box-shadow: var(--shadow-segment);
+}
+
+.delegation-view-btn:focus-visible,
+.topology-card-trigger:focus-visible,
+.topology-blocker-chip:focus-visible,
+.topology-action-btn:focus-visible,
+.topology-done-toggle:focus-visible,
+.topology-scope-participant:focus-visible,
+.comms-filter-pill:focus-visible,
+.comms-expand-btn:focus-visible,
+.comms-task-link:focus-visible,
+.comms-audit-search-clear:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  box-shadow: var(--shadow-focus-halo);
+}
+
+.topology-scope-warnings {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-warning-dot) 32%, var(--color-line));
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
+}
+
+.topology-scope-warnings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--color-warning-ink);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+.topology-scope-warnings-head strong {
+  font-weight: var(--weight-medium);
+}
+
+.topology-scope-warnings-head > span {
+  color: var(--color-ink-muted);
+}
+
+.topology-scope-warning-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topology-scope-warning-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline, 1px) solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.topology-scope-warning-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.topology-scope-path {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.topology-scope-summary {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+.topology-scope-participants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.topology-scope-participant {
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  border: var(--border-hairline, 1px) solid var(--color-line-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: var(--weight-medium) var(--text-xs)/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.topology-status-lanes {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Lanes follow the space they get, not the window: three columns in the wide dialog, one in the 360px rail. */
+.topology-lanes-grid,
+.topology-executor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.topology-lane,
+.topology-executor-group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--border-hairline, 1px) solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+}
+
+.topology-lane[data-lane='needs_you'] {
+  border-color: color-mix(in oklab, var(--color-warning-dot) 30%, var(--color-line));
+}
+
+.topology-lane-header,
+.topology-executor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.topology-lane-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.topology-lane-title > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-muted);
+}
+
+.topology-lane-title h4,
+.topology-executor-title-line h4 {
+  margin: 0;
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-ui);
+  white-space: nowrap;
+}
+
+.topology-lane[data-lane='needs_you'] .topology-lane-title svg {
+  color: var(--color-warning-ink);
+}
+
+.topology-lane[data-lane='working'] .topology-lane-title svg {
+  color: var(--color-live-ink);
+}
+
+.topology-lane[data-lane='blocked'] .topology-lane-title svg {
+  color: var(--color-danger-ink);
+}
+
+.topology-lane[data-lane='done'] .topology-lane-title svg {
+  color: var(--color-success-ink);
+}
+
+.topology-lane-count,
+.comms-audit-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-secondary);
+  font: var(--weight-medium) var(--text-badge)/var(--lh-badge) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.topology-lane-body {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.topology-lane-empty {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+.topology-card {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--border-hairline, 1px) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+
+.topology-card[data-tone='warning'] {
+  border-color: color-mix(in oklab, var(--color-warning-dot) 30%, var(--color-line));
+}
+
+.topology-card[data-tone='danger'] {
+  border-color: color-mix(in oklab, var(--color-danger-dot) 32%, var(--color-line));
+}
+
+.topology-card-main {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.topology-card-trigger {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.topology-card-trigger:disabled {
+  cursor: default;
+}
+
+.topology-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.topology-status-pill,
+.comms-delivery-pill {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-secondary);
+  font: var(--weight-medium) var(--text-xs)/1 var(--font-sans);
+  white-space: nowrap;
+}
+
+.topology-status-pill[data-tone='warning'],
+.comms-delivery-pill[data-tone='warning'] {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+}
+
+.topology-status-pill[data-tone='danger'],
+.comms-delivery-pill[data-tone='danger'] {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+}
+
+.topology-status-pill[data-tone='live'] {
+  background: var(--color-live-soft);
+  color: var(--color-live-ink);
+}
+
+.topology-status-pill[data-tone='success'],
+.comms-delivery-pill[data-tone='success'] {
+  background: var(--color-success-soft);
+  color: var(--color-success-ink);
+}
+
+.topology-revision {
+  flex-shrink: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.topology-card-title {
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-ui);
+  overflow-wrap: anywhere;
+}
+
+.topology-card-actor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+.topology-avatar,
+.comms-pill-avatar {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.topology-unassigned-icon {
+  flex-shrink: 0;
+  color: var(--color-warning-ink);
+}
+
+.topology-submission-tag {
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.topology-blocker-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.topology-blocker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-danger-dot) 30%, var(--color-line));
+  border-radius: var(--radius-full);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+  font: var(--weight-medium) var(--text-xs)/var(--lh-caption) var(--font-sans);
+  cursor: pointer;
+}
+
+.topology-blocker-chip[data-static='true'] {
+  cursor: default;
+}
+
+.topology-card-detail {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  overflow-wrap: anywhere;
+}
+
+.topology-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--border-hairline, 1px) solid var(--color-line);
+}
+
+.topology-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  border: var(--border-hairline, 1px) solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: var(--weight-medium) var(--text-ui)/var(--lh-ui) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.topology-action-btn[data-tone='warning'] {
+  border-color: color-mix(in oklab, var(--color-warning-dot) 42%, var(--color-line));
+  background: var(--color-warning-tint);
+  color: var(--color-warning-ink);
+}
+
+.topology-done-lane {
+  gap: var(--space-2);
+}
+
+.topology-done-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-height-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink);
+  font: var(--weight-medium) var(--text-ui)/var(--lh-ui) var(--font-sans);
+  cursor: pointer;
+}
+
+.topology-done-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-2);
+}
+
+.topology-executor-view {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.topology-executor-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.topology-executor-name-wrap {
+  display: grid;
+  min-width: 0;
+}
+
+.topology-executor-title-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.topology-executor-runtime {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+.topology-executor-counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.topology-mini-count {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-secondary);
+  font: var(--weight-medium) var(--text-xs)/1 var(--font-sans);
+  white-space: nowrap;
+}
+
+.topology-mini-count[data-tone='warning'] {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+}
+
+.topology-mini-count[data-tone='danger'] {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+}
+
+.topology-mini-count[data-tone='live'] {
+  background: var(--color-live-soft);
+  color: var(--color-live-ink);
+}
+
+.topology-idle-members {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline, 1px) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+.topology-idle-member-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.topology-idle-member-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+/* Comms Audit Feed: the search box is the shared 32px recipe (components.css .search-field); this only sizes it. */
+.comms-audit-search {
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+
+.comms-audit-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.comms-audit-filters {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.comms-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Filter chips: quiet by default; the active one takes the selected fill instead of a solid primary block. */
+.comms-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: var(--border-hairline, 1px) solid var(--color-line);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink-secondary);
+  font: var(--weight-regular) var(--text-xs)/var(--lh-caption) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+
+.comms-filter-pill[aria-pressed='true'] {
+  border-color: var(--color-line-strong);
+  background: var(--color-surface-selected);
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+}
+
+.comms-audit-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comms-audit-item {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--border-hairline, 1px) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.comms-audit-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+
+.comms-audit-route {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+.comms-actor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--text-ui);
+  line-height: var(--lh-ui);
+}
+
+.comms-actor strong {
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.comms-route-arrow {
+  flex-shrink: 0;
+  color: var(--color-ink-faint);
+}
+
+.comms-audit-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.comms-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  font: var(--weight-medium) var(--text-xs)/1 var(--font-sans);
+  white-space: nowrap;
+}
+
+.comms-audit-preview {
+  margin: 0;
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.comms-audit-preview.is-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.comms-audit-row-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.comms-expand-btn,
+.comms-task-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--control-height-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-link);
+  font: var(--weight-medium) var(--text-xs)/var(--lh-caption) var(--font-sans);
+  cursor: pointer;
+}
+
+.comms-task-link {
+  max-width: 100%;
+  margin-left: auto;
+  text-align: left;
+}
+
+.comms-task-link > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comms-task-link > svg {
+  flex-shrink: 0;
+}
+
+.comms-task-link:disabled {
+  color: var(--color-ink-muted);
+  cursor: default;
+}
+
+:root[data-light='off'] .topology-card,
+:root[data-light='off'] .delegation-view-btn[aria-pressed='true'] {
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .delegation-view-btn:not([aria-pressed='true']):hover {
+    color: var(--color-ink);
+  }
+  .topology-card:hover {
+    border-color: var(--color-line-strong);
+    background: var(--color-surface-hover);
+  }
+  .topology-action-btn:not(:disabled):hover,
+  .topology-scope-participant:not(:disabled):hover,
+  .topology-blocker-chip:not([data-static='true']):hover {
+    border-color: var(--color-control-line);
+  }
+  .topology-done-toggle:hover {
+    color: var(--color-ink-secondary);
+  }
+  .comms-filter-pill:not([aria-pressed='true']):hover {
+    border-color: var(--color-line-strong);
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+  .comms-expand-btn:hover,
+  .comms-task-link:not(:disabled):hover {
+    text-decoration: underline;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .delegation-view-btn,
+  .topology-action-btn,
+  .topology-done-toggle,
+  .comms-filter-pill,
+  .comms-expand-btn,
+  .comms-task-link {
+    min-height: var(--touch-target, 44px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delegation-view-btn,
+  .topology-card,
+  .comms-filter-pill {
+    transition: none;
+  }
+}
+
+:root[data-reduced-motion='true'] :is(.delegation-view-btn, .topology-card, .comms-filter-pill) {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .delegation-view-switch,
+  .topology-lane,
+  .topology-executor-group,
+  .topology-card,
+  .topology-scope-warnings,
+  .topology-scope-warning-row,
+  .topology-action-btn,
+  .topology-blocker-chip,
+  .comms-filter-pill,
+  .comms-audit-item {
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+  .delegation-view-btn[aria-pressed='true'],
+  .comms-filter-pill[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

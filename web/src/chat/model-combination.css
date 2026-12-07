@@ -1,0 +1,169 @@
+.model-configuration-picker .choice-popover-body { max-height: 360px; }
+.model-configuration-picker .choice-popover-option { min-height: 36px; padding: var(--space-1) var(--space-2); gap: var(--space-2); }
+.model-configuration-picker .model-choice-with-favorite .choice-popover-text { gap: 0; }
+.model-configuration-picker .model-choice-primary { display: flex; align-items: baseline; gap: var(--space-1); min-width: 0; }
+.model-configuration-picker .model-choice-primary > strong {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-configuration-picker .model-choice-meta-tag {
+  flex: 0 0 auto;
+  color: var(--color-ink-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-caption);
+  white-space: nowrap;
+}
+.model-configuration-picker .choice-popover-text > .model-choice-sub {
+  display: block;
+  -webkit-line-clamp: unset;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-current-heading { align-items: center; }
+.model-current-heading > strong { flex: 1; }
+.model-compact-actions { display: inline-flex; align-items: center; gap: var(--space-0); margin-left: auto; }
+.model-current-heading > .icon-button { margin-left: auto; }
+.model-current-heading > .model-compact-actions + .icon-button { margin-left: 0; }
+.model-custom-entry { display: grid; gap: var(--space-3); padding: var(--space-4); }
+.model-custom-entry > label { font-weight: var(--weight-medium); }
+.model-custom-entry > input { min-width: 0; width: 100%; }
+.model-custom-entry > p { margin: 0; color: var(--color-ink-muted); font-size: var(--text-ui); }
+.model-custom-actions { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.model-configuration-picker .choice-popover-text > .model-choice-id { display: block; font-size: var(--text-xs); line-height: var(--lh-caption); overflow-wrap: anywhere; }
+
+/* Horizontal segmented source strip (hidden when only 原生 exists). */
+.model-source-bar { padding: var(--space-2) var(--space-3); border-bottom: var(--border-hairline) solid var(--color-line); }
+.model-source-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0);
+  max-width: 100%;
+  padding: var(--space-0);
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-fill);
+}
+.model-source-strip::-webkit-scrollbar { display: none; }
+.model-source-pill {
+  flex: 0 0 auto;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  line-height: var(--lh-caption);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) { .model-source-pill:hover:not(:disabled) { color: var(--color-ink); } }
+.model-source-pill[aria-pressed='true'] {
+  background: var(--color-segment-active);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-segment);
+}
+.model-source-pill:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; }
+.model-source-pill:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Thinking depth applies to the chosen model: a labelled section under the list, its options on an even grid so
+   six or seven levels wrap into aligned rows instead of stretched leftovers. The section keeps the popover's own
+   hairline (choice-popover.css .model-effort-fact::before); codex-host likewise stacks Thinking and the Model cell as
+   two separated sections (repo/codex-host/apps/web-ui/packages/client/ui-model-selection/src/client/ModelSelect.module.css:470-476). */
+.model-configuration-picker .model-effort-fact {
+  /* Grid, not a column flexbox: a column flexbox sizes the option grid at its narrowest width (one option per row)
+     and then stretches the rows apart once the real width is known. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-top: 0;
+}
+.model-effort-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  line-height: var(--lh-caption);
+}
+.model-effort-heading > strong { margin-left: auto; color: var(--color-ink-secondary); font-weight: var(--weight-medium); }
+.model-effort-track {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: var(--space-0);
+  padding: var(--space-0);
+  border-radius: var(--radius-md);
+  background: var(--color-fill);
+}
+.model-effort-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: var(--control-height-sm);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  line-height: var(--lh-caption);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+.model-effort-pill > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (hover: hover) { .model-effort-pill:hover:not(:disabled) { color: var(--color-ink); } }
+.model-effort-pill[aria-pressed='true'] {
+  background: var(--color-segment-active);
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+  box-shadow: var(--shadow-segment);
+}
+.model-effort-pill:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; }
+.model-effort-pill:disabled { opacity: .45; cursor: not-allowed; }
+.model-configuration-picker .model-effort-fact small { color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+
+.model-combination-summary { display: grid; gap: var(--space-3); margin: 0 0 var(--space-5); }
+.model-combination-summary > div { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: start; gap: var(--space-4); }
+.model-combination-summary dt { color: var(--color-ink-muted); font-size: var(--text-ui); }
+.model-combination-summary dd { margin: 0; color: var(--color-ink); font-size: var(--text-ui); overflow-wrap: anywhere; }
+.model-combination-summary dd > small { display: block; margin-top: var(--space-0); color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.model-combination-dialog .modal-body > .notice { margin-top: var(--space-4); }
+.model-combination-dialog .modal-footer { flex-wrap: wrap; }
+@media (min-width: 761px) {
+  .modal.anchored-choice.choice-popover.model-configuration-picker:not(.effort-popover):not(.unified-model-popover),
+  .modal.choice-popover.model-configuration-picker:not(.effort-popover):not(.unified-model-popover),
+  .modal.model-configuration-picker { width: 336px; }
+}
+@media (max-width: 760px) {
+  .model-configuration-picker .choice-popover-option { min-height: var(--touch-target); padding: var(--space-2) var(--space-3); }
+  .model-source-pill, .model-effort-pill { min-height: 36px; height: 36px; }
+  .model-combination-summary > div { grid-template-columns: 76px minmax(0, 1fr); gap: var(--space-3); }
+}
+@media (forced-colors: active) {
+  .model-source-pill[aria-pressed='true'], .model-effort-pill[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

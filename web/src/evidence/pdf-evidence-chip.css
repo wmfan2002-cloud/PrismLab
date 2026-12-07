@@ -1,0 +1,266 @@
+/*
+ * Version-anchored PDF evidence chip (page, excerpt, optional bbox region, stale-version marker).
+ * codex-host / t3code surface language: one hairline pill, ink ladder, no filled chrome.
+ * Strict CSP: every colour and metric is a token; state lives in `[data-stale]`.
+ */
+
+.pdf-evidence-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pdf-evidence-chip {
+  display: inline-flex;
+  align-items: stretch;
+  min-width: 0;
+  max-width: min(340px, 100%);
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 10%, transparent);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  color: var(--color-ink);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+:root[data-theme='dark'] .pdf-evidence-chip {
+  border-color: color-mix(in oklab, var(--color-ink) 12%, transparent);
+  background: var(--color-surface-raised);
+}
+
+:root[data-light='off'] .pdf-evidence-chip {
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .pdf-evidence-chip:hover {
+    border-color: color-mix(in oklab, var(--color-ink) 20%, transparent);
+    background: var(--color-raised-hover);
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+.pdf-evidence-chip[data-stale='true'] {
+  border-color: color-mix(in oklab, var(--color-warning-ink) 38%, var(--color-line));
+}
+
+.pdf-evidence-chip-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 10px 4px 4px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.pdf-evidence-chip-main:active {
+  background: var(--color-surface-press);
+}
+
+.pdf-evidence-chip-main:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.pdf-evidence-chip-main:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.pdf-evidence-chip-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-danger-ink) 18%, transparent);
+  border-radius: var(--radius-full);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+}
+
+.pdf-evidence-chip-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.pdf-evidence-chip-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pdf-evidence-chip-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdf-evidence-chip-version,
+.pdf-evidence-chip-page {
+  flex: 0 0 auto;
+  color: var(--color-ink-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+
+.pdf-evidence-chip-version {
+  color: var(--color-ink-muted);
+}
+
+.pdf-evidence-chip-kind,
+.pdf-evidence-chip-note,
+.pdf-evidence-chip-stale {
+  display: inline-flex;
+  align-items: center;
+  height: 17px;
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-badge);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pdf-evidence-chip-kind {
+  background: var(--color-fill);
+  color: var(--color-ink-secondary);
+}
+
+.pdf-evidence-chip-note {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+
+.pdf-evidence-chip-stale {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.pdf-evidence-chip-quote {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdf-evidence-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  flex: 0 0 24px;
+  margin: 2px 4px 2px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ink-faint);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .pdf-evidence-chip-remove:not(:disabled):hover {
+    background: var(--color-danger-soft);
+    color: var(--color-danger-ink);
+  }
+}
+
+.pdf-evidence-chip-remove:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.pdf-evidence-chip-remove:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .pdf-evidence-chip-main {
+    min-height: var(--touch-target, 44px);
+  }
+
+  .pdf-evidence-chip-remove {
+    width: var(--touch-target, 44px);
+    min-width: var(--touch-target, 44px);
+    min-height: var(--touch-target, 44px);
+    flex-basis: var(--touch-target, 44px);
+    margin: 1px 2px 1px 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .pdf-evidence-chip {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdf-evidence-chip,
+  .pdf-evidence-chip-main,
+  .pdf-evidence-chip-remove {
+    transition: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .pdf-evidence-chip,
+:root[data-reduced-motion='true'] .pdf-evidence-chip-main,
+:root[data-reduced-motion='true'] .pdf-evidence-chip-remove {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .pdf-evidence-chip {
+    border: 1px solid ButtonText;
+    box-shadow: none;
+  }
+
+  .pdf-evidence-chip-mark,
+  .pdf-evidence-chip-kind,
+  .pdf-evidence-chip-note,
+  .pdf-evidence-chip-stale {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .pdf-evidence-chip-main:focus-visible,
+  .pdf-evidence-chip-remove:focus-visible {
+    outline: 2px solid Highlight;
+    box-shadow: none;
+  }
+}

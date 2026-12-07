@@ -1,0 +1,161 @@
+/*
+ * Native background work lifecycle list.
+ * Harmonized with codex-host / t3code calm studio craft and styles/tokens.css:
+ * OKLab ink hairlines across all 4 presets (slate/paper/iris/graphite) in light & dark mode,
+ * UI chrome weights capped <= 500, tabular-nums on counts & timestamps,
+ * coarse-pointer 44px touch targets, reduced-motion, and forced-colors support.
+ */
+
+.native-background-work {
+  min-width: 0;
+  margin-top: var(--space-4);
+}
+
+.native-background-work > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.native-background-work h4,
+.native-background-work h5 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-ui);
+}
+
+.native-background-work h5 {
+  margin-top: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.native-background-work .native-background-note {
+  margin: var(--space-2) 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-ui);
+  line-height: var(--lh-prose);
+  font-variant-numeric: tabular-nums;
+}
+
+.native-background-attempt {
+  font-variant-numeric: tabular-nums;
+}
+
+.native-background-attempt > ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+
+.native-background-attempt li {
+  padding: var(--space-2) var(--space-1);
+  border-bottom: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  font-size: var(--text-ui);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.native-background-attempt li:hover {
+  background: color-mix(in oklab, var(--color-ink) 3.5%, transparent);
+}
+
+.native-background-attempt li > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.native-background-attempt strong {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.native-background-attempt [data-state='failed'] {
+  color: var(--color-danger-ink);
+}
+
+.native-background-attempt [data-state='unknown'] {
+  color: var(--color-warning-ink);
+}
+
+.native-background-attempt summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--color-ink-muted);
+  font-weight: var(--weight-medium);
+  border-radius: var(--radius-xs);
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.native-background-attempt summary:hover {
+  color: var(--color-ink);
+}
+
+.native-background-attempt summary:focus-visible {
+  outline: 1.5px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+.native-background-attempt dl {
+  margin: var(--space-2) 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.native-background-attempt dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 90px) minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-1) 0;
+}
+
+.native-background-attempt dt {
+  color: var(--color-ink-muted);
+}
+
+.native-background-attempt dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .native-background-work :is(button, .button, .icon-button) {
+    min-width: var(--touch-target, 44px);
+    min-height: var(--touch-target, 44px);
+  }
+
+  .native-background-attempt summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target, 44px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .native-background-attempt li,
+  .native-background-attempt summary {
+    transition: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .native-background-attempt li,
+:root[data-reduced-motion='true'] .native-background-attempt summary {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .native-background-attempt > ul,
+  .native-background-attempt li {
+    border-color: ButtonBorder;
+  }
+
+  .native-background-attempt summary:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

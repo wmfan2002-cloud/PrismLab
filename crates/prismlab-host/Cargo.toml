@@ -1,0 +1,40 @@
+[package]
+name = "prismlab-host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "PrismLab owned workspace and durable native process host"
+
+[dependencies]
+prismlab-domain = { path = "../prismlab-domain" }
+prismlab-runtime = { path = "../prismlab-runtime" }
+prismlab-application = { path = "../prismlab-application" }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.150"
+getrandom = "=0.3.4"
+ring = "=0.17.14"
+toml = "=0.9.12"
+toml_edit = { version = "=0.24.1", default-features = false, features = ["parse", "display"] }
+jsonc-parser = { version = "=0.34.0", default-features = false, features = ["cst", "serde_json"] }
+ureq = { version = "=3.1.4", default-features = false, features = ["rustls"] }
+oauth2 = { version = "=5.0.0", default-features = false }
+rustls = { version = "=0.23.46", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+winapi-util = "=0.1.11"
+winreg = "=0.55.0"
+
+[dev-dependencies]
+rusqlite = "=0.37.0"
+
+[[example]]
+name = "host_fixture"
+path = "tests/support/host_fixture.rs"
+
+[[example]]
+name = "channel_fixture"
+path = "tests/support/channel_fixture.rs"
+
+[lints]
+workspace = true

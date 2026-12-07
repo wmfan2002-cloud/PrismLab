@@ -1,0 +1,300 @@
+/*
+ * Native login card & terminal handoff (NativeLoginCard.tsx / NativeLoginTerminal.tsx).
+ * Reference values: 14/20 section heading & disclosure triggers, 12/18 captions & fact labels, 13/20 monospace
+ * command & paths, 11/16 status badge, <=500 weight (UI_REFERENCE_VALUES §1-2).
+ */
+.native-login-card {
+  padding: var(--space-4);
+  border: var(--border-hairline, 1px) solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-ink);
+}
+:root[data-theme='dark'] .native-login-card {
+  background: var(--color-surface-raised);
+  border-color: color-mix(in oklab, var(--color-ink) 11%, transparent);
+  box-shadow: inset 0 1px 0 var(--color-rim), var(--shadow-xs);
+}
+/* Inside the Agent 配置 card (.settings-writers), sit as a flat section with a top hairline like WriterCard sections. */
+.settings-takeover .settings-writers > .native-login-card,
+:root[data-theme='dark'] .settings-takeover .settings-writers > .native-login-card,
+.workspace-shell .settings-workspace .settings-writers > .native-login-card,
+:root[data-theme='dark'] .workspace-shell .settings-workspace .settings-writers > .native-login-card {
+  padding: var(--space-4);
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.native-login-card > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+}
+.native-login-card > header > svg { flex: none; color: var(--color-ink-muted); }
+.native-login-card h3 {
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: var(--lh-ui);
+  font-weight: var(--weight-medium);
+}
+.native-login-card > header > .icon-button { margin-left: auto; }
+
+.native-login-state {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  font-variant-numeric: tabular-nums;
+}
+.native-login-state-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-fill);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-badge);
+  line-height: var(--lh-badge);
+  font-weight: var(--weight-medium);
+}
+.native-login-state-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+.native-login-state[data-state='logged_in'] .native-login-state-badge {
+  background: var(--color-success-soft);
+  color: var(--color-success-ink);
+}
+.native-login-state[data-state='logged_out'] .native-login-state-badge,
+.native-login-state.logged-out .native-login-state-badge {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+}
+.native-login-state.logged-out { color: var(--color-warning-ink); }
+.native-login-state-method { color: var(--color-ink-muted); }
+
+.native-login-card p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+.native-login-card .notice { margin-top: var(--space-2); }
+
+/* Collapsible disclosures match WriterCard's settings-writer-details pattern. */
+.native-login-card details {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-line-subtle, var(--color-line));
+}
+.native-login-card details + details { margin-top: var(--space-2); }
+.native-login-card summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+  padding-block: var(--space-0);
+  border-radius: var(--radius-md);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-ui);
+  line-height: var(--lh-ui);
+  font-weight: var(--weight-regular);
+  list-style: none;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+.native-login-card summary::-webkit-details-marker { display: none; }
+.native-login-card summary > svg {
+  flex: none;
+  color: var(--color-ink-muted);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+.native-login-card details[open] > summary { color: var(--color-ink); }
+.native-login-card details[open] > summary > svg { transform: rotate(180deg); }
+@media (hover: hover) {
+  .native-login-card summary:hover { color: var(--color-ink); }
+}
+.native-login-card summary:focus-visible { outline: 1.5px solid var(--color-focus); outline-offset: 2px; }
+.native-login-card details section {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--border-hairline, 1px) solid var(--color-line-subtle, var(--color-line));
+}
+.native-login-card details section:first-of-type { margin-top: var(--space-2); }
+.native-login-card h4 {
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: var(--lh-ui);
+  font-weight: var(--weight-medium);
+}
+.native-login-card a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-height-sm);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+.native-login-card a:focus-visible { outline: 1.5px solid var(--color-focus); outline-offset: 2px; }
+
+.native-login-command {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 36px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border: var(--border-hairline, 1px) solid var(--color-code-line);
+  border-radius: var(--radius-md);
+  background: var(--color-code-bg);
+}
+.native-login-command > span {
+  flex: none;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+.native-login-command > code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: var(--text-code);
+  line-height: var(--lh-code);
+  font-variant-ligatures: none;
+}
+.native-login-command .message-copy { width: var(--control-height-sm); height: var(--control-height-sm); }
+
+.native-login-guide-source {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  font-variant-numeric: tabular-nums;
+}
+.native-login-guides > label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+.native-login-guides .select { width: auto; min-height: var(--control-height-sm); font-size: var(--text-xs); }
+.native-login-env { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.native-login-env li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.native-login-env li > code { font-size: var(--text-code); line-height: var(--lh-code); font-variant-numeric: tabular-nums; font-variant-ligatures: none; }
+.native-login-env li > :is(span, small) { color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+
+.native-login-terminal { margin-top: var(--space-3); }
+.native-login-card .native-login-source-label {
+  margin: 0 0 var(--space-1);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+.native-login-sources {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+}
+.native-login-sources > div {
+  display: grid;
+  grid-template-columns: 126px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+.native-login-sources dt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-regular);
+}
+.native-login-sources dd { min-width: 0; margin: 0; }
+.native-login-sources code {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--color-ink-secondary);
+  font-size: var(--text-code);
+  line-height: var(--lh-code);
+  font-variant-ligatures: none;
+}
+.native-login-card .native-login-instruction {
+  margin: var(--space-2) 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+.native-login-terminal-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+}
+.native-login-terminal-action > span {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+.native-login-card .native-login-terminal-notice {
+  color: var(--color-success-ink, var(--color-ink-secondary));
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+
+.native-login-footer {
+  display: flex;
+  align-items: center;
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-line-subtle, var(--color-line));
+}
+.native-login-footer > .button { margin-left: calc(-1 * var(--space-2)); }
+
+:root[data-light='off'] .native-login-card {
+  border-color: var(--color-line-strong);
+  box-shadow: none;
+}
+@media (max-width: 520px) {
+  .native-login-sources > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-0); }
+  .native-login-card { padding: var(--space-4); }
+}
+@media (pointer: coarse) {
+  .native-login-card summary, .native-login-card .select, .native-login-footer > .button,
+  .native-login-card a, .native-login-card > header > .icon-button, .native-login-command .message-copy {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .native-login-card, .native-login-card :is(a, button, summary, summary > svg, .select) { transition: none; }
+}
+:root[data-reduced-motion='true'] .native-login-card :is(a, button, summary, summary > svg, .select) { transition: none; }
+@media (forced-colors: active) {
+  .native-login-card { border-color: CanvasText; box-shadow: none; }
+  .native-login-command { border: var(--border-hairline, 1px) solid CanvasText; }
+  .native-login-state-badge { border: 1px solid CanvasText; }
+  .native-login-card :is(a, button, summary, .select):focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+}

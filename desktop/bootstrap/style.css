@@ -1,0 +1,104 @@
+/*
+ * PrismLab Desktop bootstrap page (connecting / recovering / error / exit states before the Web app loads).
+ * Values mirror web/src/styles/tokens.css v2 "quiet workbench" (2026-11-05). This page ships as the Tauri
+ * frontendDist, separate from the Web bundle, so it keeps its own small copy. CSP is style-src 'self':
+ * no <style> blocks or style="" attributes; state changes go through data-state and the hidden attribute.
+ */
+:root {
+  color-scheme: light dark;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --canvas: #fcfcfd;
+  --surface: #ffffff;
+  --line: #e8e8ec;
+  --ink: #1d1d1f;
+  --ink-secondary: #48484d;
+  --ink-muted: #6e6e73;
+  --accent: #5b5bd6;
+  --accent-soft: #f0f0fe;
+  --accent-ink: #5753c6;
+  --warning-ink: #8a5300;
+  --warning-soft: #fdf4e3;
+  --danger-ink: #b42318;
+  --danger-soft: #fdeeec;
+  --success-ink: #1e6b3a;
+  --success-soft: #e7f5ec;
+  --neutral-ink: #52525b;
+  --neutral-soft: #f1f1f4;
+  --shadow-sm: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 3px rgb(0 0 0 / 0.06);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #0e0e10; --surface: #1b1b1e; --line: #2c2c31;
+    --ink: #ededf0; --ink-secondary: #c7c7cc; --ink-muted: #a1a1a8;
+    --accent: #8784f2; --accent-soft: #2a2944; --accent-ink: #b4b1ff;
+    --warning-ink: #f0c36b; --warning-soft: #33280f; --danger-ink: #ff9b8f; --danger-soft: #3a1e1b;
+    --success-ink: #86d6a0; --success-soft: #18301f; --neutral-ink: #c4c4cc; --neutral-soft: #26262b;
+    --shadow-sm: 0 0 0 0.5px rgb(255 255 255 / 0.06), 0 1px 3px rgb(0 0 0 / 0.3);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--canvas); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px 8vh;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 14px/1.6 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  --state-ink: var(--accent-ink);
+  --state-soft: var(--accent-soft);
+}
+body[data-state='recovering'], body[data-state='warning'] { --state-ink: var(--warning-ink); --state-soft: var(--warning-soft); }
+body[data-state='error'] { --state-ink: var(--danger-ink); --state-soft: var(--danger-soft); }
+body[data-state='attached'] { --state-ink: var(--success-ink); --state-soft: var(--success-soft); }
+body[data-state='info'] { --state-ink: var(--neutral-ink); --state-soft: var(--neutral-soft); }
+
+.boot { width: min(440px, 100%); }
+.boot-brand { display: flex; align-items: center; gap: 10px; margin: 0 0 20px 4px; }
+.boot-brand .prism { display: block; flex-shrink: 0; }
+.boot-brand strong { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+.boot-tag { font-size: 13px; color: var(--ink-muted); }
+.boot-card { padding: 28px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.boot-state {
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; margin: 0; padding: 0 10px;
+  border-radius: 999px; background: var(--state-soft); color: var(--state-ink);
+  font-size: 12px; font-weight: 500; line-height: 1;
+}
+.boot-dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+h1 { margin: 16px 0 6px; font-size: 20px; font-weight: 600; line-height: 1.3; letter-spacing: -0.2px; }
+.boot-message { margin: 0; color: var(--ink-secondary); overflow-wrap: anywhere; }
+.boot-progress { position: relative; height: 2px; margin-top: 24px; overflow: hidden; border-radius: 999px; background: var(--line); }
+.boot-progress span {
+  position: absolute; inset: 0 auto 0 0; width: 36%; border-radius: inherit; background: var(--accent);
+  animation: boot-slide 1.4s var(--ease-standard) infinite;
+}
+.boot-help { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-muted); }
+
+.boot-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.boot-button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.boot-button.primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.boot-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.boot-button:disabled { opacity: 0.65; cursor: wait; }
+.boot-action-error { margin: 12px 0 0; color: var(--danger-ink); font-size: 13px; }
+
+@keyframes boot-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(280%); }
+}
+
+@media (max-width: 480px) {
+  body { place-items: start center; padding-top: 18vh; }
+  .boot-card { padding: 20px; }
+  h1 { font-size: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-progress span { width: 100%; opacity: 0.4; animation: none; }
+}

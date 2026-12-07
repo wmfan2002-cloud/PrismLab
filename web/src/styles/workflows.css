@@ -1,0 +1,114 @@
+/* Workflow-level layout. Shared tokens, not another theme. */
+.chat-context-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin-top: var(--space-1); min-width: 0; }
+.workspace-shell .chat-context-line .chat-subtitle { margin: 0; }
+.chat-context-line .coordinator-process { margin: 0; }
+.conversation-state { display: inline-flex; align-items: center; gap: 6px; color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.conversation-state > i { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--color-ink-faint); }
+.conversation-status-details { position: relative; min-width: 0; }
+.conversation-status-details > summary { display: flex; align-items: center; gap: var(--space-1); min-height: 24px; border-radius: var(--radius-xs); color: var(--color-ink-muted); cursor: pointer; list-style: none; transition: color var(--duration-fast) var(--ease-standard); }
+.conversation-status-details > summary::-webkit-details-marker { display: none; }
+.conversation-status-details > summary:hover { color: var(--color-ink); }
+.conversation-status-details > summary:focus-visible { outline: 1.5px solid var(--color-focus); outline-offset: 2px; }
+.conversation-status-details > summary > svg { transition: transform var(--duration-fast) var(--ease-standard); }
+.conversation-status-details[open] > summary > svg { transform: rotate(180deg); }
+/* Reserve the narrow layout's 130px top offset and a bottom viewport gutter. */
+.conversation-status-popover { position: absolute; z-index: var(--z-panel); top: calc(100% + 8px); left: 0; width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 130px - var(--space-4)); padding: var(--space-4); overflow-y: auto; overscroll-behavior: contain; border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 11%, transparent); border-radius: var(--radius-md); background: var(--color-surface-raised); box-shadow: var(--shadow-md); }
+.conversation-status-popover > strong { display: block; margin-bottom: var(--space-2); font-size: var(--text-ui); font-weight: var(--weight-medium); }
+.workspace-shell .chat-context-actions { gap: var(--space-0); }
+.chat-context-actions > .button { gap: var(--space-1); padding-inline: var(--space-2); font-size: var(--text-ui); }
+.chat-context-line .chat-start-explanation { margin: -2px 0; }
+
+.native-question-form { display: grid; gap: var(--space-5); margin-block: var(--space-5); }
+.native-form-question { min-width: 0; margin: 0; padding: 0; border: 0; }
+.native-form-question legend { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-medium); }
+.native-form-question legend > span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-full); color: var(--color-accent-ink); background: var(--color-accent-soft); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.native-form-question > p { margin-block: var(--space-2) var(--space-3); }
+.native-form-options { display: grid; gap: var(--space-2); }
+.native-form-option { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 9%, transparent); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: inset 0 1px 0 var(--color-rim); cursor: pointer; transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard); }
+.native-form-option:hover { background: var(--color-surface-hover); border-color: color-mix(in oklab, var(--color-ink) 14%, transparent); }
+.native-form-option:has(input:checked) { border-color: color-mix(in oklab, var(--color-ink) 28%, transparent); background: var(--color-surface-selected); box-shadow: inset 0 1px 0 var(--color-rim), 0 0 0 var(--border-hairline, 1px) color-mix(in oklab, var(--color-ink) 28%, transparent); }
+.native-form-option:has(input:focus-visible) { outline: 1.5px solid var(--color-focus); outline-offset: 2px; }
+.native-form-option input { flex: 0 0 auto; margin-top: 4px; }
+.native-form-option > span { display: grid; gap: var(--space-1); min-width: 0; }
+.native-form-option strong { font-weight: var(--weight-medium); }
+.native-form-option small { color: var(--color-ink-muted); font-size: var(--text-ui); line-height: var(--lh-ui-prose); }
+.native-form-question:disabled { opacity: .65; }
+
+/* Project-wide overview: teams are comparable rows, shared versions are a separate reading column. */
+.modal.project-command-center { width: min(1180px, calc(100vw - 48px)); max-width: none; height: min(850px, calc(100dvh - 48px)); }
+.project-command-center > .modal-header { flex-shrink: 0; }
+.project-command-center .progress-heading { padding: var(--space-5) var(--space-6); }
+.project-command-center .progress-heading h2 { font-size: var(--text-2xl); line-height: var(--lh-heading); }
+.project-command-center > .notice { margin: 0 var(--space-6) var(--space-3); }
+.project-overview-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; flex: 1; min-height: 0; overflow: hidden; }
+.project-command-center .project-overview-section { min-width: 0; margin: 0; padding: var(--space-5) var(--space-6); overflow-y: auto; overscroll-behavior: contain; }
+.project-command-center .project-overview-section > header { margin-bottom: var(--space-4); }
+.project-command-center .project-publications { padding-inline: var(--space-5); border-left: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 9%, transparent); background: var(--color-canvas); }
+.project-command-center .project-publications > .button { margin-bottom: var(--space-5); width: 100%; }
+.project-command-center .project-team-list { display: flex; flex-direction: column; align-items: stretch; gap: 0; border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 9%, transparent); }
+.project-command-center .team-overview-toolbar { gap: var(--space-3); margin-bottom: var(--space-4); }
+.project-command-center .team-overview-search { flex: 1 1 180px; }
+.project-command-center .team-overview-card { padding: var(--space-5) 0; border: 0; border-bottom: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 9%, transparent); border-radius: 0; background: transparent; box-shadow: none; }
+.project-command-center .team-overview-card > header { align-items: center; margin: 0 0 var(--space-4); }
+.project-command-center .team-overview-card > header > div { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+.project-command-center .team-overview-card h4 { font-size: var(--text-lg); line-height: var(--lh-prose); }
+.project-command-center .team-overview-card > header > .button { flex-shrink: 0; }
+.team-overview-content { display: grid; grid-template-columns: minmax(150px, .8fr) minmax(0, 1.2fr); gap: var(--space-5); }
+.team-configuration, .team-current-work { min-width: 0; }
+.project-command-center .team-member { gap: var(--space-2); align-items: flex-start; }
+.project-command-center .team-member > div { gap: 2px; }
+.project-command-center .team-member-mark { width: 28px; height: 28px; flex-basis: 28px; border-radius: var(--radius-sm); }
+.project-command-center .team-member-role, .project-command-center .team-member-config { font-size: var(--text-xs); }
+.project-command-center .team-work-heading { margin: 0 0 var(--space-2); padding: 0; border: 0; }
+.project-command-center .team-work-heading h5 { font-size: var(--text-ui); }
+.project-command-center .team-work-heading > span { font-size: var(--text-xs); }
+.project-command-center .team-work-list { gap: var(--space-3); }
+.project-command-center .team-work-list li { padding-left: var(--space-3); border-left: 2px solid color-mix(in oklab, var(--color-ink) 12%, transparent); }
+.project-command-center .team-work-list strong { font-size: var(--text-ui); }
+.project-command-center .team-work-list li > span { font-size: var(--text-xs); }
+.project-command-center .team-attention { padding: var(--space-2); margin-bottom: var(--space-3); }
+.project-command-center .team-published-group { margin-top: var(--space-4); }
+.project-command-center .progress-record { padding: var(--space-3) 0; border: 0; border-bottom: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 9%, transparent); border-radius: 0; background: transparent; }
+.project-command-center .progress-record-meta { font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1030px) {
+  .project-overview-layout { grid-template-columns: minmax(0, 1fr) 260px; }
+  .team-overview-content { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+}
+@media (max-width: 760px) {
+  .workspace-shell .chat-header { padding-block: var(--space-2); gap: var(--space-1); }
+  .workspace-shell .chat-header-identity { flex-basis: 100%; }
+  .workspace-shell .chat-header-controls { margin-top: var(--space-1); }
+  .chat-context-actions > .button { min-height: var(--touch-target); }
+  .conversation-status-details > summary { min-height: var(--touch-target); margin-block: -8px; }
+  .conversation-status-popover { position: fixed; top: 130px; left: 16px; }
+  .modal.project-command-center { width: 100%; height: calc(100dvh - 12px); max-height: calc(100dvh - 12px); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .project-command-center .progress-heading { padding: var(--space-4); }
+  .project-overview-layout { display: block; overflow-y: auto; }
+  .project-command-center .project-overview-section { overflow: visible; padding: var(--space-4); }
+  .project-command-center .project-publications { border-left: 0; border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 9%, transparent); }
+  .project-command-center .team-overview-toolbar { display: flex; flex-direction: column-reverse; align-items: stretch; }
+  .project-command-center .team-overview-search { flex-basis: auto; }
+  .project-command-center .team-overview-card > header { align-items: flex-start; }
+}
+
+.conversation-status-details, .conversation-state { font-variant-numeric: tabular-nums; }
+
+@media (pointer: coarse) {
+  .chat-context-actions > .button { min-height: var(--touch-target); }
+  .conversation-status-details > summary { min-height: var(--touch-target); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conversation-status-details > summary > svg { transition-duration: 0.01ms !important; }
+}
+:is(:root[data-resting]:not([data-resting='false']), body[data-resting='true'], :root[data-reduced-motion='true']) .conversation-status-details > summary > svg { transition-duration: 0.01ms !important; }
+
+@supports not selector(::-webkit-scrollbar) {
+  .conversation-status-popover, .project-command-center .project-overview-section { scrollbar-width: thin; }
+}
+
+@media (forced-colors: active) {
+  .conversation-status-popover, .native-form-option { border-color: CanvasText; }
+  .native-form-option:has(input:checked) { outline: 1px solid Highlight; }
+}

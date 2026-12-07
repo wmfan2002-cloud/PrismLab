@@ -1,0 +1,131 @@
+name: Engineering quality
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUSTUP_TOOLCHAIN: '1.90.0'
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  quality:
+    name: Rust quality (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Prepare fixed Rust toolchain
+        run: rustup toolchain install 1.90.0 --profile minimal --component rustfmt --component clippy
+      - name: Prepare locked dependencies
+        run: cargo fetch --locked
+      - name: Run offline quality gate
+        run: ./scripts/check.ps1
+
+  coverage:
+    name: Each core crate (80% lines and functions)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Prepare fixed Rust toolchain and LLVM tools
+        run: rustup toolchain install 1.90.0 --profile minimal --component llvm-tools-preview
+      - name: Prepare fixed coverage tool
+        run: cargo install cargo-llvm-cov --version 0.6.21 --locked
+      - name: Prepare locked dependencies
+        run: cargo fetch --locked
+      - name: Run offline core coverage gate
+        run: ./scripts/check.ps1 -Coverage
+      - name: Upload domain coverage report
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: prismlab-domain-coverage
+          path: target/coverage/prismlab-domain.lcov
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload runtime coverage report
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: prismlab-runtime-coverage
+          path: target/coverage/prismlab-runtime.lcov
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload application coverage report
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: prismlab-application-coverage
+          path: target/coverage/prismlab-application.lcov
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload host coverage report
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: prismlab-host-coverage
+          path: target/coverage/prismlab-host.lcov
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Web service coverage report
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: prismlab-web-coverage
+          path: target/coverage/prismlab-web.lcov
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload collaboration coverage report
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: prismlab-collaboration-coverage
+          path: target/coverage/prismlab-collaboration.lcov
+          if-no-files-found: error
+          retention-days: 14
+
+  web:
+    name: Web type checks, tests and production build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Prepare fixed Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.20.0'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install locked Web dependencies
+        run: npm --prefix web ci
+      - name: Run Web quality gate
+        run: ./scripts/check-web.ps1
+      - name: Run Web coverage gate
+        run: ./scripts/check-web.ps1 -Coverage
+      - name: Upload Web client coverage report
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: prismlab-web-client-coverage
+          path: web/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 14

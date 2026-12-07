@@ -1,0 +1,25 @@
+[workspace]
+members = ["crates/prismlab-domain", "crates/prismlab-runtime", "crates/prismlab-application", "crates/prismlab-host", "crates/prismlab-web", "crates/prismlab-collaboration"]
+resolver = "3"
+
+[workspace.package]
+version = "0.2.11"
+edition = "2024"
+rust-version = "1.90.0"
+publish = false
+
+[workspace.lints.rust]
+# deny, not forbid: exactly one reviewed Windows-only module in prismlab-runtime
+# (process/lifetime/windows_job.rs) opts out; see docs/development/ENGINEERING.md.
+unsafe_code = "deny"
+unused_must_use = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "thin"
+debug = "line-tables-only"
+# Keep symbols until a release packaging process has archived them.
+strip = "none"

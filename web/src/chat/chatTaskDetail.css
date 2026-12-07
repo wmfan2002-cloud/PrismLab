@@ -1,0 +1,78 @@
+.modal.chat-task-detail-modal { width: min(860px, calc(100vw - 48px)); height: min(900px, calc(100dvh - 40px)); max-width: none; }
+.chat-task-detail-modal > .modal-header {
+  flex-shrink: 0;
+  min-height: var(--topbar-height, 44px);
+  padding: 0 var(--space-5);
+  border-bottom: var(--border-hairline, 1px) solid var(--color-line);
+  background: var(--color-surface-sunken);
+}
+.chat-task-detail-modal > .modal-header h2 {
+  font-size: var(--text-ui);
+  line-height: var(--lh-ui);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-secondary);
+}
+.chat-task-detail-modal > .task-inspector { position: static; flex: 1; min-height: 0; width: auto; height: auto; border: 0; box-shadow: none; }
+.chat-task-detail-modal .detail-header {
+  padding: var(--space-4) var(--space-6);
+  border-bottom: var(--border-hairline, 1px) solid var(--color-line);
+}
+.chat-task-detail-modal .detail-header h2 {
+  margin-top: 0;
+  font-size: var(--text-lg);
+  line-height: var(--lh-prose);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-tight);
+}
+.chat-task-feedback { padding: var(--space-3) var(--space-5); }
+.chat-task-feedback .notice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.chat-task-saved {
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-5);
+  border-bottom: var(--border-hairline, 1px) solid var(--color-line);
+  color: var(--color-accent-ink);
+  background: var(--color-accent-soft);
+  font-size: var(--text-ui);
+  line-height: var(--lh-ui);
+}
+
+/* Embedded inspector inside the chat right drawer (~360–400px). */
+.context-surface.chat-task-detail-modal > .task-inspector { min-height: 0; top: auto; right: auto; bottom: auto; }
+.context-surface.chat-task-detail-modal .detail-header {
+  flex-shrink: 0;
+  max-height: 40%;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-hairline, 1px) solid var(--color-line);
+}
+.context-surface.chat-task-detail-modal .detail-header h2 { font-size: var(--text-lg); line-height: var(--lh-prose); font-weight: var(--weight-medium); }
+.context-surface.chat-task-detail-modal .detail-meta { gap: var(--space-1) var(--space-2); margin-top: var(--space-2); font-variant-numeric: tabular-nums; }
+.context-surface.chat-task-detail-modal .task-control-strip { flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-3); }
+.context-surface.chat-task-detail-modal .task-actions { margin-left: calc(-1 * var(--space-2)); }
+.context-surface.chat-task-detail-modal .detail-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  padding-inline: var(--space-4);
+}
+.context-surface.chat-task-detail-modal .detail-tabs > button { min-width: 0; padding-inline: var(--space-1); justify-content: center; }
+/* Keep pill track compact (2px inset) and align its outer edge with the 16px body gutter. */
+.context-surface.chat-task-detail-modal .task-detail-views { flex-wrap: wrap; margin: var(--space-3) var(--space-4) 0; padding: 2px; }
+.context-surface.chat-task-detail-modal .detail-body { padding: var(--space-4); }
+.context-surface.chat-task-detail-modal .task-overview { gap: var(--space-4); }
+.context-surface.chat-task-detail-modal .task-overview-submission { padding: var(--space-3); }
+.context-surface.chat-task-detail-modal .chat-task-feedback,
+.context-surface.chat-task-detail-modal .chat-task-saved { padding: var(--space-2) var(--space-4); }
+
+@media (hover: none), (pointer: coarse) {
+  .context-surface.chat-task-detail-modal .detail-tabs > button,
+  .context-surface.chat-task-detail-modal .task-detail-views > button {
+    min-height: var(--touch-target, 44px);
+  }
+}
+@media (max-width: 760px) {
+  .modal.chat-task-detail-modal { width: 100%; height: calc(100dvh - 8px); max-height: calc(100dvh - 8px); margin: var(--space-2) 0 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+  .chat-task-detail-modal > .modal-header { padding: 0 var(--space-4); }
+  .chat-task-detail-modal .detail-header { padding: var(--space-3) var(--space-4); }
+  .chat-task-detail-modal .modal-header-actions .button { min-height: var(--touch-target, 44px); }
+}

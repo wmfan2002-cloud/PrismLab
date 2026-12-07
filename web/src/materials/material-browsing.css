@@ -1,0 +1,57 @@
+@layer legacy {
+  .material-library-search-row { position: relative; min-width: 0; }
+  .material-library-search-row > .field { width: 100%; }
+  .materials-workspace .material-library-search-row input { padding-right: 40px; }
+  .material-library-search-row .material-search-clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border-radius: var(--radius-xs); transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+  .material-library-search-row .material-search-clear:focus-visible,
+  .material-shelf .shelf-search-clear:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+  .material-shelf .shelf-search { padding-right: var(--space-1); }
+  .material-shelf .shelf-search > svg, .material-shelf .shelf-search-clear { flex-shrink: 0; }
+  .material-shelf .shelf-search-clear { border-radius: var(--radius-xs); transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+  .material-shelf .shelf-search input { min-width: 0; }
+  .material-shelf .shelf-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+  .material-shelf-results { margin: 0 0 var(--space-3); color: var(--color-ink-muted); font-size: var(--text-ui); font-variant-numeric: tabular-nums; line-height: var(--lh-ui-prose); }
+  .materials-workspace .material-index-heading { flex-wrap: wrap; font-size: var(--text-ui); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
+  .material-index-recovery { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-bottom: var(--space-3); color: var(--color-ink-secondary); font-size: var(--text-ui); line-height: var(--lh-ui-prose); }
+  .materials-library > .material-index-recovery { margin-inline: var(--space-4); }
+  .material-index-recovery > span { min-width: 0; overflow-wrap: anywhere; }
+  .material-index-recovery > .button { flex-shrink: 0; }
+  .material-index-version { margin: 0; padding: var(--space-1) var(--space-3) var(--space-3); color: var(--color-accent-ink); font-size: var(--text-ui); font-variant-numeric: tabular-nums; line-height: var(--lh-ui-prose); overflow-wrap: anywhere; }
+  .materials-list .material-index-version { padding-inline: var(--space-2); }
+  .material-shelf-pagination { flex-wrap: wrap; font-size: var(--text-ui); font-variant-numeric: tabular-nums; }
+  .material-shelf-pagination > .button { flex-shrink: 0; }
+  .materials-workspace .material-saved-feedback { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+  .material-saved-feedback > span { min-width: 0; overflow-wrap: anywhere; }
+  .material-saved-feedback > .button { flex-shrink: 0; }
+
+  @media (hover: none), (pointer: coarse) {
+    .materials-workspace .material-library-search-row input { padding-right: 50px; }
+    .material-library-search-row .material-search-clear,
+    .material-shelf .shelf-search-clear { min-height: var(--touch-target, 44px); min-width: var(--touch-target, 44px); }
+    .material-shelf .shelf-search input,
+    .material-shelf-pagination > .button,
+    .material-index-recovery > .button,
+    .material-saved-feedback > .button { min-height: var(--touch-target, 44px); }
+  }
+
+  @media (max-width: 760px) {
+    .materials-workspace .material-library-search-row input { padding-right: 50px; }
+    .material-library-search-row .material-search-clear, .material-shelf .shelf-search-clear { min-height: var(--touch-target); min-width: var(--touch-target); }
+    .material-shelf .shelf-search input, .material-shelf-pagination > .button, .material-index-recovery > .button, .material-saved-feedback > .button { min-height: var(--touch-target); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .material-library-search-row .material-search-clear,
+    .material-shelf .shelf-search-clear { transition: none; }
+  }
+
+  :root[data-reduced-motion='true'] .material-library-search-row .material-search-clear,
+  :root[data-reduced-motion='true'] .material-shelf .shelf-search-clear { transition: none; }
+
+  @media (forced-colors: active) {
+    .material-library-search-row .material-search-clear,
+    .material-shelf .shelf-search-clear { border: 1px solid ButtonText; }
+    .material-library-search-row .material-search-clear:focus-visible,
+    .material-shelf .shelf-search-clear:focus-visible { outline: 2px solid Highlight; }
+  }
+}

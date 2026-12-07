@@ -1,0 +1,636 @@
+/*
+ * PrismLab Pure-CSS Visual Effects: Palette Tokens, Composer Skins,
+ * Working Activity Trails, Sidebar Running Beams, and Progress Particle Orb.
+ * Original PrismLab design; strict CSP (zero inline styles), font-weight <= 500,
+ * full Light/Dark + 4-preset parity + data-light='off' + reduced-motion + resting + forced-colors.
+ */
+
+@property --pl-beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@layer components {
+  /* ------------------------------------------------------------------------
+   * 1. Shared FX Palette Channels (--fx-c0..c3) across Light & Dark
+   * ------------------------------------------------------------------------ */
+  :root,
+  :root[data-fx-palette='prism'] {
+    --fx-c0: #2563eb;
+    --fx-c1: #7c3aed;
+    --fx-c2: #db2777;
+    --fx-c3: #f59e0b;
+  }
+
+  :root[data-theme='dark'],
+  :root[data-theme='dark'][data-fx-palette='prism'] {
+    --fx-c0: #60a5fa;
+    --fx-c1: #a78bfa;
+    --fx-c2: #f472b6;
+    --fx-c3: #fbbf24;
+  }
+
+  :root[data-fx-palette='aurora'] {
+    --fx-c0: #0284c7;
+    --fx-c1: #10b981;
+    --fx-c2: #6366f1;
+    --fx-c3: #14b8a6;
+  }
+
+  :root[data-theme='dark'][data-fx-palette='aurora'] {
+    --fx-c0: #38bdf8;
+    --fx-c1: #34d399;
+    --fx-c2: #818cf8;
+    --fx-c3: #2dd4bf;
+  }
+
+  :root[data-fx-palette='neon'] {
+    --fx-c0: #06b6d4;
+    --fx-c1: #9333ea;
+    --fx-c2: #e11d48;
+    --fx-c3: #2563eb;
+  }
+
+  :root[data-theme='dark'][data-fx-palette='neon'] {
+    --fx-c0: #22d3ee;
+    --fx-c1: #c084fc;
+    --fx-c2: #fb7185;
+    --fx-c3: #60a5fa;
+  }
+
+  :root[data-fx-palette='accent'] {
+    --fx-c0: var(--color-accent);
+    --fx-c1: var(--color-link);
+    --fx-c2: color-mix(in oklab, var(--color-accent) 72%, var(--color-ink));
+    --fx-c3: color-mix(in oklab, var(--color-accent) 52%, var(--color-surface));
+  }
+
+  :root[data-theme='dark'][data-fx-palette='accent'] {
+    --fx-c0: var(--color-accent);
+    --fx-c1: var(--color-link);
+    --fx-c2: color-mix(in oklab, var(--color-link) 76%, #ffffff);
+    --fx-c3: color-mix(in oklab, var(--color-accent) 62%, var(--color-link));
+  }
+
+  /* ------------------------------------------------------------------------
+   * 2. Composer Skins (glass / prism / obsidian)
+   * Styled cleanly on .composer-input-wrap so activity trails on
+   * .composer-nested-shell compose simultaneously with zero pseudo collision.
+   * ------------------------------------------------------------------------ */
+
+  /* Glass skin: frosted translucent backdrop blur + crystalline specular rim */
+  :root[data-composer-skin='glass'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap {
+    background: color-mix(in oklab, var(--color-surface) 74%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.35);
+    backdrop-filter: blur(18px) saturate(1.35);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      0 0 0 1px color-mix(in oklab, var(--color-ink) 10%, transparent),
+      0 10px 30px -8px color-mix(in oklab, var(--color-ink) 9%, transparent);
+  }
+
+  :root[data-theme='dark'][data-composer-skin='glass'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap {
+    background: color-mix(in oklab, var(--color-surface-raised) 62%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    backdrop-filter: blur(20px) saturate(1.4);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 0 0 1px rgba(255, 255, 255, 0.12),
+      0 16px 36px -12px rgba(0, 0, 0, 0.54);
+  }
+
+  :root[data-composer-skin='glass'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:focus-within {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.96),
+      0 0 0 1px color-mix(in oklab, var(--fx-c0) 44%, var(--color-line-strong)),
+      0 0 0 3px color-mix(in oklab, var(--fx-c0) 11%, transparent),
+      0 12px 34px -8px color-mix(in oklab, var(--color-ink) 11%, transparent);
+  }
+
+  :root[data-theme='dark'][data-composer-skin='glass'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:focus-within {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 0 0 1px color-mix(in oklab, var(--fx-c0) 50%, rgba(255, 255, 255, 0.16)),
+      0 0 0 3px color-mix(in oklab, var(--fx-c0) 16%, transparent),
+      0 18px 40px -12px rgba(0, 0, 0, 0.62);
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    :root[data-composer-skin='glass'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap {
+      background: var(--color-surface);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :root[data-composer-skin='glass'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap {
+      background: var(--color-surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  /* Prism skin: 1px XOR-masked iridescent frame that intensifies cleanly on focus-within */
+  :root[data-composer-skin='prism'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap {
+    isolation: isolate;
+    background: var(--color-surface);
+    box-shadow:
+      inset 0 1px 0 var(--color-rim),
+      0 8px 26px -8px color-mix(in oklab, var(--fx-c1) 14%, transparent),
+      var(--composer-lift);
+  }
+
+  :root[data-composer-skin='prism'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(from 135deg, var(--fx-c0), var(--fx-c1), var(--fx-c2), var(--fx-c3), var(--fx-c0));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    opacity: 0.52;
+    pointer-events: none;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  :root[data-theme='dark'][data-composer-skin='prism'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap::before {
+    opacity: 0.64;
+  }
+
+  :root[data-composer-skin='prism'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:focus-within {
+    box-shadow:
+      inset 0 1px 0 var(--color-rim),
+      0 0 0 3px color-mix(in oklab, var(--fx-c1) 12%, transparent),
+      0 12px 32px -8px color-mix(in oklab, var(--fx-c1) 20%, transparent);
+  }
+
+  :root[data-composer-skin='prism'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:focus-within::before {
+    opacity: 0.96;
+  }
+
+  /* Obsidian skin: porcelain-crystal alabaster in light mode / smoked obsidian specular in dark mode */
+  :root:not([data-theme='dark'])[data-composer-skin='obsidian'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap {
+    background: linear-gradient(
+      180deg,
+      #ffffff 0%,
+      color-mix(in oklab, var(--color-surface) 90%, var(--color-fill)) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      inset 0 -1px 0 rgba(15, 23, 42, 0.04),
+      0 0 0 1px color-mix(in oklab, var(--color-ink) 11%, transparent),
+      0 10px 28px -8px rgba(15, 23, 42, 0.09),
+      0 2px 6px rgba(15, 23, 42, 0.04);
+  }
+
+  :root:not([data-theme='dark'])[data-composer-skin='obsidian'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:focus-within {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      inset 0 -1px 0 rgba(15, 23, 42, 0.05),
+      0 0 0 1px color-mix(in oklab, var(--color-ink) 24%, transparent),
+      0 0 0 3px color-mix(in oklab, var(--color-ink) 6%, transparent),
+      0 14px 32px -8px rgba(15, 23, 42, 0.12);
+  }
+
+  :root[data-theme='dark'][data-composer-skin='obsidian'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap {
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--color-surface-raised) 86%, #050507) 0%,
+      color-mix(in oklab, var(--color-canvas) 92%, #000000) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.13),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+      0 0 0 1px rgba(255, 255, 255, 0.09),
+      0 16px 38px -10px rgba(0, 0, 0, 0.72),
+      0 4px 10px rgba(0, 0, 0, 0.44);
+  }
+
+  :root[data-theme='dark'][data-composer-skin='obsidian'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap:focus-within {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+      0 0 0 1px rgba(255, 255, 255, 0.18),
+      0 0 0 3px rgba(255, 255, 255, 0.06),
+      0 18px 42px -10px rgba(0, 0, 0, 0.78);
+  }
+
+  /* ------------------------------------------------------------------------
+   * 3. Composer Working Activity Trail (subtle / beam / aurora)
+   * Activates ONLY when [data-running='true'].
+   * ------------------------------------------------------------------------ */
+
+  /* Subtle: calm breathing accent border glow */
+  @keyframes pl-trail-subtle-breathe {
+    0%, 100% {
+      box-shadow:
+        inset 0 1px 0 var(--color-rim),
+        0 0 0 1px color-mix(in oklab, var(--fx-c0) 32%, var(--color-line)),
+        0 0 14px -4px color-mix(in oklab, var(--fx-c0) 20%, transparent),
+        var(--composer-lift);
+    }
+    50% {
+      box-shadow:
+        inset 0 1px 0 var(--color-rim),
+        0 0 0 1px color-mix(in oklab, var(--fx-c0) 56%, var(--color-line)),
+        0 0 22px -2px color-mix(in oklab, var(--fx-c0) 34%, transparent),
+        var(--composer-lift);
+    }
+  }
+
+  :root[data-activity-trail='subtle'] .chat-composer.chat-composer-compact .composer-nested-shell[data-running='true'] > .composer-input-wrap {
+    animation: pl-trail-subtle-breathe 2.6s ease-in-out infinite;
+  }
+
+  /* Beam: rotating conic border comet (1.5px XOR-masked perimeter) + soft blurred outer halo */
+  @keyframes pl-beam-spin {
+    from {
+      --pl-beam-angle: 0deg;
+    }
+    to {
+      --pl-beam-angle: 360deg;
+    }
+  }
+
+  :root[data-activity-trail='beam'] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true'] {
+    isolation: isolate;
+  }
+
+  :root[data-activity-trail='beam'] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: 2;
+    border-radius: calc(var(--composer-radius, 18px) + 1px);
+    padding: 1.5px;
+    background: conic-gradient(
+      from var(--pl-beam-angle),
+      transparent 0deg,
+      transparent 220deg,
+      var(--fx-c0) 272deg,
+      var(--fx-c1) 310deg,
+      var(--fx-c2) 338deg,
+      var(--fx-c3) 354deg,
+      transparent 360deg
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    animation: pl-beam-spin 2.8s linear infinite;
+  }
+
+  :root[data-activity-trail='beam'] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::before {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    z-index: -1;
+    border-radius: calc(var(--composer-radius, 18px) + 3px);
+    background: conic-gradient(
+      from var(--pl-beam-angle),
+      transparent 0deg,
+      transparent 230deg,
+      var(--fx-c0) 280deg,
+      var(--fx-c1) 316deg,
+      var(--fx-c2) 344deg,
+      transparent 360deg
+    );
+    filter: blur(11px);
+    opacity: 0.24;
+    pointer-events: none;
+    animation: pl-beam-spin 2.8s linear infinite;
+  }
+
+  :root[data-theme='dark'][data-activity-trail='beam'] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::before {
+    opacity: 0.34;
+  }
+
+  /* Aurora: soft multi-lobe ambient horizon glow washing gently under running composer */
+  @keyframes pl-aurora-horizon {
+    0% {
+      transform: translateX(-3%) scaleX(0.98);
+      opacity: 0.42;
+    }
+    50% {
+      transform: translateX(3%) scaleX(1.02);
+      opacity: 0.62;
+    }
+    100% {
+      transform: translateX(-2%) scaleX(0.99);
+      opacity: 0.48;
+    }
+  }
+
+  :root[data-activity-trail='aurora'] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true'] {
+    isolation: isolate;
+  }
+
+  :root[data-activity-trail='aurora'] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::before {
+    content: '';
+    position: absolute;
+    inset: -8px -6px -14px;
+    z-index: -1;
+    border-radius: calc(var(--composer-radius, 18px) + 10px);
+    background:
+      radial-gradient(46% 62% at 22% 84%, color-mix(in oklab, var(--fx-c0) 42%, transparent), transparent 72%),
+      radial-gradient(48% 64% at 54% 92%, color-mix(in oklab, var(--fx-c1) 40%, transparent), transparent 72%),
+      radial-gradient(44% 58% at 82% 82%, color-mix(in oklab, var(--fx-c2) 38%, transparent), transparent 72%);
+    filter: blur(18px);
+    pointer-events: none;
+    animation: pl-aurora-horizon 5.2s ease-in-out infinite alternate;
+  }
+
+  :root[data-theme='dark'][data-activity-trail='aurora'] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::before {
+    background:
+      radial-gradient(46% 62% at 22% 84%, color-mix(in oklab, var(--fx-c0) 48%, transparent), transparent 72%),
+      radial-gradient(48% 64% at 54% 92%, color-mix(in oklab, var(--fx-c1) 44%, transparent), transparent 72%),
+      radial-gradient(44% 58% at 82% 82%, color-mix(in oklab, var(--fx-c2) 42%, transparent), transparent 72%);
+  }
+
+  :root[data-activity-trail='aurora'] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::after {
+    content: '';
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: -1px;
+    z-index: 2;
+    height: 1.5px;
+    border-radius: var(--radius-full);
+    background: linear-gradient(90deg, transparent, var(--fx-c0) 24%, var(--fx-c1) 52%, var(--fx-c2) 78%, transparent);
+    opacity: 0.72;
+    pointer-events: none;
+  }
+
+  /* ------------------------------------------------------------------------
+   * 4. Sidebar Running Activity Trail (sweep / pulse)
+   * Shifts automatically to warm amber on [data-indicator='needs_attention'].
+   * Uses background-position sweep so context menus on [data-menu-open='true']
+   * are never clipped by overflow: hidden.
+   * ------------------------------------------------------------------------ */
+  :root:is([data-sidebar-beam='sweep'], [data-sidebar-beam='pulse']) .tree-conversation-row[data-indicator='running'] {
+    --sb-c0: var(--fx-c0);
+    --sb-c1: var(--fx-c1);
+    --sb-c2: var(--fx-c2);
+  }
+
+  :root:is([data-sidebar-beam='sweep'], [data-sidebar-beam='pulse']) .tree-conversation-row[data-indicator='needs_attention'] {
+    --sb-c0: #f59e0b;
+    --sb-c1: #fbbf24;
+    --sb-c2: #ea580c;
+  }
+
+  :root[data-theme='dark']:is([data-sidebar-beam='sweep'], [data-sidebar-beam='pulse']) .tree-conversation-row[data-indicator='needs_attention'] {
+    --sb-c0: #fbbf24;
+    --sb-c1: #fde047;
+    --sb-c2: #f97316;
+  }
+
+  @keyframes pl-sidebar-sweep {
+    0% {
+      background-position: 125% 0;
+      opacity: 0.45;
+    }
+    50% {
+      opacity: 0.92;
+    }
+    100% {
+      background-position: -125% 0;
+      opacity: 0.45;
+    }
+  }
+
+  :root[data-sidebar-beam='sweep'] .tree-conversation-row:is([data-indicator='running'], [data-indicator='needs_attention'])::before {
+    content: '';
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 0;
+    width: 2.5px;
+    border-radius: var(--radius-full);
+    background: linear-gradient(180deg, var(--sb-c0), var(--sb-c1), var(--sb-c2));
+    box-shadow: 0 0 8px color-mix(in oklab, var(--sb-c0) 50%, transparent);
+    pointer-events: none;
+  }
+
+  :root[data-sidebar-beam='sweep'] .tree-conversation-row:is([data-indicator='running'], [data-indicator='needs_attention'])::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 0;
+    height: 1.5px;
+    border-radius: var(--radius-full);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--sb-c0) 28%,
+      var(--sb-c1) 50%,
+      var(--sb-c2) 72%,
+      transparent 100%
+    );
+    background-size: 220% 100%;
+    pointer-events: none;
+    animation: pl-sidebar-sweep 2.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  @keyframes pl-sidebar-pulse-frame {
+    0%, 100% {
+      opacity: 0.42;
+    }
+    50% {
+      opacity: 0.88;
+    }
+  }
+
+  @keyframes pl-sidebar-pulse-bloom {
+    0%, 100% {
+      opacity: 0.32;
+    }
+    50% {
+      opacity: 0.72;
+    }
+  }
+
+  :root[data-sidebar-beam='pulse'] .tree-conversation-row:is([data-indicator='running'], [data-indicator='needs_attention']) {
+    isolation: isolate;
+  }
+
+  :root[data-sidebar-beam='pulse'] .tree-conversation-row:is([data-indicator='running'], [data-indicator='needs_attention'])::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, var(--sb-c0), var(--sb-c1), var(--sb-c2));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    animation: pl-sidebar-pulse-frame 2.4s ease-in-out infinite;
+  }
+
+  :root[data-sidebar-beam='pulse'] .tree-conversation-row:is([data-indicator='running'], [data-indicator='needs_attention'])::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(
+      62% 130% at 6% 50%,
+      color-mix(in oklab, var(--sb-c0) 20%, transparent),
+      color-mix(in oklab, var(--sb-c1) 8%, transparent) 48%,
+      transparent 76%
+    );
+    pointer-events: none;
+    animation: pl-sidebar-pulse-bloom 2.4s ease-in-out infinite;
+  }
+
+  /* ------------------------------------------------------------------------
+   * 5. 3D Progress Particle Orb Compact Pill
+   * ------------------------------------------------------------------------ */
+  .composer-progress-orb {
+    display: inline-flex;
+    flex: 0 0 28px;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-full);
+    background: color-mix(in oklab, var(--fx-c0) 8%, var(--color-fill));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fx-c0) 22%, transparent);
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  :root[data-theme='dark'] .composer-progress-orb {
+    background: color-mix(in oklab, var(--fx-c0) 12%, var(--color-surface-sunken));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fx-c0) 28%, transparent);
+  }
+
+  .progress-orb-canvas {
+    display: block;
+    width: 26px;
+    height: 26px;
+  }
+}
+
+@layer overrides {
+  /* Reduced motion: freeze loops into calm static indicators */
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-activity-trail] .chat-composer.chat-composer-compact .composer-nested-shell[data-running='true'] > .composer-input-wrap,
+    :root[data-activity-trail] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::before,
+    :root[data-activity-trail] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::after,
+    :root[data-sidebar-beam] .tree-conversation-row::before,
+    :root[data-sidebar-beam] .tree-conversation-row::after {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    :root[data-activity-trail='beam'] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::before {
+      opacity: 0.16;
+    }
+
+    :root[data-activity-trail='aurora'] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::before {
+      opacity: 0.36;
+      transform: none;
+    }
+
+    :root[data-sidebar-beam='sweep'] .tree-conversation-row:is([data-indicator='running'], [data-indicator='needs_attention'])::after {
+      background-position: 50% 0;
+      opacity: 0.56;
+    }
+  }
+
+  :root[data-reduced-motion='true'] :is(
+    .chat-composer.chat-composer-compact .composer-nested-shell[data-running='true'] > .composer-input-wrap,
+    .tree-conversation-row
+  ),
+  :root[data-reduced-motion='true'] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::before,
+  :root[data-reduced-motion='true'] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::after,
+  :root[data-reduced-motion='true'] .tree-conversation-row::before,
+  :root[data-reduced-motion='true'] .tree-conversation-row::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  :root[data-reduced-motion='true'][data-sidebar-beam='sweep'] .tree-conversation-row:is([data-indicator='running'], [data-indicator='needs_attention'])::after {
+    background-position: 50% 0;
+    opacity: 0.56;
+  }
+
+  /* Background-rest state: pause all visual-fx loops immediately */
+  :root[data-resting]:not([data-resting='false']) .chat-composer.chat-composer-compact .composer-nested-shell[data-running='true'] > .composer-input-wrap,
+  :root[data-resting]:not([data-resting='false']) .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::before,
+  :root[data-resting]:not([data-resting='false']) .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::after,
+  :root[data-resting]:not([data-resting='false']) .tree-conversation-row::before,
+  :root[data-resting]:not([data-resting='false']) .tree-conversation-row::after {
+    animation: none !important;
+  }
+
+  /* Flat lighting tier (data-light='off'): disable glass blur & luminous halos, keep crisp hairlines */
+  :root[data-light='off'][data-composer-skin] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap {
+    background: var(--color-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px var(--color-line-strong);
+  }
+
+  :root[data-light='off'][data-composer-skin='prism'] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap::before {
+    opacity: 0.72;
+  }
+
+  :root[data-light='off'][data-activity-trail='beam'] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::before,
+  :root[data-light='off'][data-activity-trail='aurora'] .chat-composer.chat-composer-compact > .composer-nested-shell[data-running='true']::before {
+    display: none;
+  }
+
+  :root[data-light='off'][data-activity-trail='subtle'] .chat-composer.chat-composer-compact .composer-nested-shell[data-running='true'] > .composer-input-wrap {
+    animation: none;
+    box-shadow: 0 0 0 1px var(--fx-c0);
+  }
+
+  :root[data-light='off'][data-sidebar-beam='sweep'] .tree-conversation-row::before {
+    box-shadow: none;
+  }
+
+  :root[data-light='off'][data-sidebar-beam='pulse'] .tree-conversation-row::after {
+    display: none;
+  }
+
+  /* Windows High Contrast (forced-colors: active) */
+  @media (forced-colors: active) {
+    :root[data-composer-skin] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap {
+      background: Canvas;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+
+    :root[data-composer-skin] .chat-composer.chat-composer-compact .composer-nested-shell > .composer-input-wrap::before,
+    :root[data-activity-trail] .chat-composer.chat-composer-compact > .composer-nested-shell::before,
+    :root[data-activity-trail] .chat-composer.chat-composer-compact > .composer-nested-shell::after,
+    :root[data-sidebar-beam] .tree-conversation-row::before,
+    :root[data-sidebar-beam] .tree-conversation-row::after {
+      display: none !important;
+      animation: none !important;
+    }
+
+    :root[data-sidebar-beam] .tree-conversation-row:is([data-indicator='running'], [data-indicator='needs_attention']) {
+      outline: 1px solid Highlight;
+      outline-offset: -1px;
+    }
+
+    .composer-progress-orb {
+      border: 1px solid CanvasText;
+      background: Canvas;
+      box-shadow: none;
+    }
+  }
+}

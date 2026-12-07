@@ -1,0 +1,126 @@
+{
+ "pack": "hermes-ml",
+ "category": "机器学习工程",
+ "license": "MIT",
+ "copyright": "Copyright (c) 2025 Nous Research",
+ "source": "https://github.com/NousResearch/hermes-agent",
+ "commit": "e782db3f00b3",
+ "note": "从来源仓库中挑选的部分技能，只收录文本文件；图片等二进制文件、超过 200 KiB 的文件、上游项目的整份文档转储与自测脚本未收录。各技能的原作者见其 SKILL.md 的 author 字段，自带的 LICENSE 与 NOTICE 一并保留。",
+ "skills": [
+  {
+   "folder": "accelerate",
+   "files": 4,
+   "left_out": 0
+  },
+  {
+   "folder": "chroma",
+   "files": 2,
+   "left_out": 0
+  },
+  {
+   "folder": "evaluating-llms-harness",
+   "files": 5,
+   "left_out": 0
+  },
+  {
+   "folder": "faiss",
+   "files": 2,
+   "left_out": 0
+  },
+  {
+   "folder": "flash-attention",
+   "files": 3,
+   "left_out": 0
+  },
+  {
+   "folder": "llama-cpp",
+   "files": 7,
+   "left_out": 0
+  },
+  {
+   "folder": "serving-llms-vllm",
+   "files": 5,
+   "left_out": 0
+  },
+  {
+   "folder": "lambda-labs",
+   "files": 3,
+   "left_out": 0
+  },
+  {
+   "folder": "modal",
+   "files": 3,
+   "left_out": 0
+  },
+  {
+   "folder": "segment-anything-model",
+   "files": 3,
+   "left_out": 0
+  },
+  {
+   "folder": "nemo-curator",
+   "files": 3,
+   "left_out": 0
+  },
+  {
+   "folder": "peft",
+   "files": 3,
+   "left_out": 0
+  },
+  {
+   "folder": "pytorch-fsdp",
+   "files": 3,
+   "left_out": 1
+  },
+  {
+   "folder": "pytorch-lightning",
+   "files": 4,
+   "left_out": 0
+  },
+  {
+   "folder": "dspy",
+   "files": 4,
+   "left_out": 0
+  },
+  {
+   "folder": "saelens",
+   "files": 4,
+   "left_out": 0
+  },
+  {
+   "folder": "simpo",
+   "files": 4,
+   "left_out": 0
+  },
+  {
+   "folder": "slime",
+   "files": 3,
+   "left_out": 0
+  },
+  {
+   "folder": "tensorrt-llm",
+   "files": 4,
+   "left_out": 0
+  },
+  {
+   "folder": "torchtitan",
+   "files": 5,
+   "left_out": 0
+  },
+  {
+   "folder": "axolotl",
+   "files": 5,
+   "left_out": 0
+  },
+  {
+   "folder": "unsloth",
+   "files": 2,
+   "left_out": 3
+  },
+  {
+   "folder": "jupyter-notebook",
+   "files": 1,
+   "left_out": 0
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="PrismLab">
+  <defs>
+    <linearGradient id="plate" x1="7" y1="2" x2="25" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffdf7"/><stop offset="1" stop-color="#ebe5db"/>
+    </linearGradient>
+  </defs>
+  <rect x=".5" y=".5" width="31" height="31" rx="7" fill="#d9d2c8"/>
+  <rect x="1" y="1" width="30" height="29.8" rx="6.5" fill="url(#plate)"/>
+  <path fill="#272831" d="M10.75 7.04 15.55 4.25q.45-.26.9 0l4.8 2.79-1.67 2.9L16 7.85l-3.58 2.09Z
+    M22.35 7.68l3.55 2.06q.8.46.8 1.35V15h-3.36v-2.52l-2.72-1.6Z
+    M26.7 17v3.91q0 .89-.8 1.35l-3.55 2.06-1.73-3.2 2.72-1.6V17Z
+    M21.25 24.96l-4.8 2.79q-.45.26-.9 0l-4.8-2.79 1.67-2.9L16 24.15l3.58-2.09Z
+    M9.65 24.32 6.1 22.26q-.8-.46-.8-1.35V17h3.36v2.52l2.72 1.6Z
+    M5.3 15v-3.91q0-.89.8-1.35l3.55-2.06 1.73 3.2-2.72 1.6V15Z"/>
+  <path fill="#484a56" d="M10.75 7.04l4.8-2.79q.24-.14.45-.14v3.74l-3.58 2.09ZM5.69 10.08l3.96-2.4 1.73 3.2-2.72 1.6Z"/>
+  <path fill="#5142c0" d="M16 10.12 21.15 13.1v5.8L16 21.88l-5.15-2.98v-5.8Z"/>
+  <path fill="#aea0ff" d="M16 10.12V12l-2.86 4-2.29-2.9Z"/>
+  <path fill="#342c91" d="M16 12l5.15 1.1-2.29 2.9ZM10.85 18.9l2.29-2.9L16 20Z"/>
+  <path fill="#7e66ef" d="M18.86 16l2.29 2.9L16 20Z"/>
+  <path fill="#6a5ee3" d="m16 12 2.86 4L16 20l-2.86-4Z"/>
+</svg>

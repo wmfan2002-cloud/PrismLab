@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>PrismLab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-state="connecting">
+<main class="boot">
+  <div class="boot-brand">
+    <img class="prism" src="prismlab-startup.svg" width="24" height="24" alt="" draggable="false">
+    <strong>PrismLab</strong><span class="boot-tag" id="version">Desktop</span>
+  </div>
+  <section class="boot-card" aria-labelledby="title">
+    <p class="boot-state"><span class="boot-dot" aria-hidden="true"></span><span id="state">连接中</span></p>
+    <h1 id="title">正在打开工作台</h1>
+    <p id="message" class="boot-message" role="status">正在核对本地服务与工作区。</p>
+    <div id="progress" class="boot-progress" aria-hidden="true"><span></span></div>
+    <p id="help" class="boot-help" hidden>关闭此窗口后重新打开即可重试；已有项目与任务会保留。</p>
+    <div id="actions" class="boot-actions" hidden>
+      <button id="use-existing" class="boot-button primary" type="button">打开现有工作台处理退出</button>
+      <button id="recheck" class="boot-button" type="button">重新检查</button>
+    </div>
+    <p id="action-error" class="boot-action-error" role="alert" hidden></p>
+  </section>
+</main>
+<script src="status.js"></script>
+</body>
+</html>

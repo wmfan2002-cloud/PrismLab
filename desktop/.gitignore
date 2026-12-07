@@ -1,0 +1,11 @@
+/node_modules/
+/.cargo-home/
+/src-tauri/target/
+/src-tauri/gen/
+/src-tauri/binaries/
+/src-tauri/resources/
+/src-tauri/icons/*
+!/src-tauri/icons/icon.png
+!/src-tauri/icons/icon.ico
+!/src-tauri/icons/tray-*.png
+!/src-tauri/icons/tray-export.mjs

@@ -1,0 +1,230 @@
+/*
+ * Native process resource telemetry (CPU, RSS, process tree table).
+ * Harmonized with codex-host / t3code calm studio craft and styles/tokens.css:
+ * OKLab ink hairlines across all 4 presets (slate/paper/iris/graphite) in light & dark mode,
+ * UI chrome weights capped <= 500, tabular-nums on CPU/RSS/PID/interval readouts,
+ * @supports-guarded thin scrollbars, coarse-pointer 44px touch targets, reduced-motion, and forced-colors.
+ */
+
+.native-process-resources {
+  min-width: 0;
+  color: var(--color-ink);
+}
+
+.native-process-resources > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.native-process-resources h4 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-ui);
+}
+
+.process-resource-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+.process-resource-metrics > div {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.process-resource-metrics dt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.process-resource-metrics dd {
+  margin: var(--space-1) 0 0;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-prose);
+  overflow-wrap: anywhere;
+}
+
+.native-process-resources .process-resource-note {
+  margin: var(--space-2) 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-ui);
+  line-height: var(--lh-prose);
+  font-variant-numeric: tabular-nums;
+}
+
+.native-process-resources .process-resource-warning {
+  margin: var(--space-2) 0;
+  color: var(--color-warning-ink);
+  font-size: var(--text-ui);
+  line-height: var(--lh-prose);
+  font-variant-numeric: tabular-nums;
+}
+
+.process-resource-processes,
+.process-resource-basis {
+  margin-top: var(--space-2);
+  font-size: var(--text-ui);
+}
+
+.process-resource-processes > summary,
+.process-resource-basis > summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--color-ink-muted);
+  font-weight: var(--weight-medium);
+  border-radius: var(--radius-xs);
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.process-resource-processes > summary:hover,
+.process-resource-basis > summary:hover {
+  color: var(--color-ink);
+}
+
+.process-resource-processes > summary:focus-visible,
+.process-resource-basis > summary:focus-visible {
+  outline: 1.5px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+.process-resource-table-wrap {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  margin-top: var(--space-2);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .process-resource-table-wrap {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
+}
+
+.process-resource-table-wrap::-webkit-scrollbar {
+  height: var(--scrollbar-size, 6px);
+}
+
+.process-resource-table-wrap::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.process-resource-table-wrap::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-full);
+  background: var(--color-scrollbar);
+}
+
+.process-resource-table-wrap::-webkit-scrollbar-thumb:hover {
+  background: var(--color-scrollbar-hover);
+}
+
+.process-resource-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.process-resource-table-wrap th {
+  color: var(--color-ink-muted);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  border-bottom: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 10%, transparent);
+}
+
+.process-resource-table-wrap td {
+  border-bottom: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 7%, transparent);
+}
+
+.process-resource-table-wrap th,
+.process-resource-table-wrap td {
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  white-space: nowrap;
+}
+
+.process-resource-table-wrap tbody tr {
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.process-resource-table-wrap tbody tr:hover {
+  background: color-mix(in oklab, var(--color-ink) 3.5%, transparent);
+}
+
+.process-resource-table-wrap td > span {
+  margin-left: var(--space-1);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+}
+
+.process-resource-basis > p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-ink-muted);
+  line-height: var(--lh-caption);
+}
+
+.conversation-status-popover .native-process-resources {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+
+.worker-run-controls > .native-process-resources {
+  margin: var(--space-4) 0;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .native-process-resources :is(button, .button, .icon-button) {
+    min-width: var(--touch-target, 44px);
+    min-height: var(--touch-target, 44px);
+  }
+
+  .process-resource-processes > summary,
+  .process-resource-basis > summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target, 44px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .process-resource-processes > summary,
+  .process-resource-basis > summary,
+  .process-resource-table-wrap tbody tr {
+    transition: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .process-resource-processes > summary,
+:root[data-reduced-motion='true'] .process-resource-basis > summary,
+:root[data-reduced-motion='true'] .process-resource-table-wrap tbody tr {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .process-resource-metrics > div,
+  .process-resource-table-wrap th,
+  .process-resource-table-wrap td,
+  .conversation-status-popover .native-process-resources {
+    border-color: ButtonBorder;
+  }
+
+  .process-resource-processes > summary:focus-visible,
+  .process-resource-basis > summary:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

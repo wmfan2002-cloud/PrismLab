@@ -1,0 +1,299 @@
+/* Diff-line notes, unified/split grid layout, context folding & note navigator. Tokens only, zero inline styles. */
+.diff-scroll:has(> .diff-table.with-notes),
+.diff-scroll:has(> .diff-split-grid.with-notes) { container-type: inline-size; }
+
+.diff-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+}
+.diff-toolbar-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+.diff-stat-add { color: var(--color-diff-add-ink, var(--color-success-ink)); }
+.diff-stat-del { color: var(--color-diff-del-ink, var(--color-danger-ink)); }
+
+.diff-layout-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-xs);
+  background: var(--color-fill);
+}
+.diff-layout-switch > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font: 500 var(--text-xs)/16px var(--font-sans);
+  cursor: pointer;
+}
+.diff-layout-switch > button:hover { color: var(--color-ink); }
+.diff-layout-switch > button[aria-pressed='true'] {
+  background: var(--color-segment-active);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-xs);
+}
+.diff-layout-switch > button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; }
+
+.diff-note-jumper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 1px 4px 1px 7px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.diff-note-jump {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+.diff-note-jump:hover { background: var(--color-surface-hover); color: var(--color-ink); }
+.diff-note-jump:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; }
+
+/* Context fold separator */
+.diff-fold-row > td,
+.diff-split-full.diff-fold-row {
+  padding: 0;
+  border-block: 1px solid var(--color-line);
+  background: var(--color-diff-hunk-bg, var(--color-surface-sunken));
+}
+.diff-fold-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 22px;
+  padding: 2px var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font: 400 var(--text-xs)/16px var(--font-sans);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.diff-fold-trigger:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-ink);
+}
+.diff-fold-trigger:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* Semantic 3px left accent stripe + shaded gutters + inline word-level diff marks */
+.diff-table .diff-line.add > td:first-child,
+.diff-split-cell.add {
+  box-shadow: inset 3px 0 0 var(--color-diff-add-ink, var(--color-success-ink));
+}
+.diff-table .diff-line.del > td:first-child,
+.diff-split-cell.del {
+  box-shadow: inset 3px 0 0 var(--color-diff-del-ink, var(--color-danger-ink));
+}
+.diff-table .diff-number,
+.diff-split-cell .diff-number {
+  background: color-mix(in oklab, var(--color-ink) 2.6%, transparent);
+  border-right: 1px solid var(--color-line);
+}
+.diff-table .diff-line.add .diff-number,
+.diff-split-cell.add .diff-number {
+  background: var(--color-diff-add-gutter, color-mix(in srgb, var(--color-diff-add-ink, var(--color-success-ink)) 14%, transparent));
+  color: var(--color-diff-add-ink, var(--color-success-ink));
+}
+.diff-table .diff-line.del .diff-number,
+.diff-split-cell.del .diff-number {
+  background: var(--color-diff-del-gutter, color-mix(in srgb, var(--color-diff-del-ink, var(--color-danger-ink)) 14%, transparent));
+  color: var(--color-diff-del-ink, var(--color-danger-ink));
+}
+.diff-text mark.wd-add,
+.diff-text mark.wd-del {
+  padding: 0 1px;
+  border-radius: 2px;
+  color: inherit;
+}
+.diff-text mark.wd-add {
+  background: var(--color-diff-add-word, color-mix(in srgb, #16a34a 24%, transparent));
+}
+.diff-text mark.wd-del {
+  background: var(--color-diff-del-word, color-mix(in srgb, #dc2626 22%, transparent));
+}
+
+/* Split layout via pure CSS Grid */
+.diff-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-width: 100%;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--lh-caption);
+}
+.diff-split-full {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.diff-split-full.diff-line.hunk {
+  padding: 2px var(--space-2);
+  background: var(--color-diff-hunk-bg);
+  color: var(--color-diff-hunk-ink);
+  white-space: pre;
+  overflow-x: auto;
+}
+.diff-split-full.diff-line.meta {
+  padding: 2px var(--space-2);
+  color: var(--color-ink-muted);
+  white-space: pre;
+  overflow-x: auto;
+}
+.diff-split-cell {
+  display: grid;
+  grid-template-columns: 3.2em 16px minmax(0, 1fr);
+  align-items: start;
+  min-width: 0;
+  padding-right: var(--space-2);
+}
+.diff-split-grid.with-notes .diff-split-cell {
+  grid-template-columns: 22px 3.2em 16px minmax(0, 1fr);
+}
+.diff-split-cell.side-left {
+  border-right: 1px solid var(--color-line);
+}
+.diff-split-cell.empty {
+  background: var(--color-surface-sunken);
+  min-height: 18px;
+}
+.diff-split-cell .diff-number {
+  width: auto;
+  padding: 0 5px;
+  color: var(--color-ink-faint);
+  text-align: right;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.diff-split-cell .diff-sign {
+  width: auto;
+  padding: 0 2px;
+  text-align: center;
+  font-weight: var(--weight-medium);
+  user-select: none;
+}
+.diff-split-cell .diff-text {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.diff-split-cell.add { background: var(--color-diff-add-bg); }
+.diff-split-cell.add .diff-sign,
+.diff-split-cell.add .diff-text { color: var(--color-diff-add-ink, var(--color-success-ink)); }
+.diff-split-cell.del { background: var(--color-diff-del-bg); }
+.diff-split-cell.del .diff-sign,
+.diff-split-cell.del .diff-text { color: var(--color-diff-del-ink, var(--color-danger-ink)); }
+.diff-split-cell.selected { background: var(--color-accent-soft); }
+.diff-split-cell.noted .diff-number { background: var(--color-accent-soft); color: var(--color-accent-ink); }
+.diff-split-cell .diff-note-gutter { display: inline-flex; align-items: center; justify-content: center; }
+.diff-split-cell .diff-note-add.icon-button {
+  width: 18px; height: 18px; min-width: 0; min-height: 0; border-radius: var(--radius-xs); color: var(--color-ink-faint); opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+.diff-split-cell:hover .diff-note-add.icon-button,
+.diff-split-cell .diff-note-add.icon-button:focus-visible { opacity: 1; }
+.diff-split-full.diff-note-row {
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  background: var(--color-surface-sunken);
+  font-family: var(--font-sans);
+}
+
+/* Diff note markers & inline editor */
+.diff-table.with-notes .diff-note-gutter { width: 1%; padding: 0 0 0 var(--space-0); vertical-align: top; }
+.diff-table .diff-note-add.icon-button {
+  width: 20px; height: 18px; min-width: 0; min-height: 0; border-radius: var(--radius-xs); color: var(--color-ink-faint); opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+.diff-line:hover .diff-note-add.icon-button, .diff-note-add.icon-button:focus-visible { opacity: 1; }
+.diff-table .diff-note-add.icon-button:hover,
+.diff-split-cell .diff-note-add.icon-button:hover { background: var(--color-accent-soft); color: var(--color-accent-ink); }
+.diff-table .diff-note-add.icon-button:disabled,
+.diff-split-cell .diff-note-add.icon-button:disabled { opacity: 0; }
+.diff-line.selected td { background: var(--color-accent-soft); }
+.diff-line.noted .diff-number { background: var(--color-accent-soft); color: var(--color-accent-ink); }
+
+.diff-note-row > td { padding: var(--space-1) var(--space-2) var(--space-2); background: var(--color-surface-sunken); white-space: normal; font-family: var(--font-sans); }
+.diff-note-row + .diff-line > td { border-top: 1px solid var(--color-line); }
+.diff-note-row.is-active-note .diff-note-card {
+  box-shadow: 0 0 0 1px var(--color-focus), var(--shadow-sm);
+}
+.diff-note-card, .diff-note-editor {
+  position: sticky; left: var(--space-2); box-sizing: border-box; width: min(640px, calc(100cqw - 2 * var(--space-2)));
+  border-radius: var(--radius-sm); background: var(--color-surface-raised); box-shadow: var(--shadow-sm);
+}
+.diff-note-card { display: flex; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+.diff-note-icon { flex-shrink: 0; margin-top: 3px; color: var(--color-ink-muted); }
+.diff-note-body { display: grid; gap: var(--space-1); min-width: 0; }
+.diff-note-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; color: var(--color-ink-muted); font-size: var(--text-xs); }
+.diff-note-text { margin: 0; color: var(--color-ink); font-size: var(--text-ui); line-height: var(--lh-ui-prose); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.diff-note-editor { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3) var(--space-3); }
+.diff-note-target { display: flex; align-items: center; gap: var(--space-1); margin: 0; color: var(--color-ink-muted); font-size: var(--text-xs); }
+.diff-note-target svg { color: var(--color-ink-muted); }
+.diff-note-editor textarea {
+  box-sizing: border-box; width: 100%; min-height: 76px; padding: var(--space-2) var(--space-3); resize: vertical;
+  border: 1px solid var(--color-line-strong); border-radius: var(--radius-sm); background: var(--color-surface);
+  color: var(--color-ink); font: inherit; font-size: var(--text-ui); line-height: var(--lh-ui-prose);
+}
+.diff-note-editor textarea:hover:not(:disabled) { border-color: var(--color-ink-faint); }
+.diff-note-editor textarea:focus-visible { outline: none; border-color: var(--color-focus); box-shadow: 0 0 0 1px var(--color-focus); }
+.diff-note-help { margin: 0; color: var(--color-ink-muted); font-size: var(--text-xs); line-height: var(--lh-caption); }
+.diff-note-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.diff-note-actions .diff-note-help { flex: 1 1 200px; }
+@container (max-width: 520px) { .diff-note-actions .diff-note-help { flex-basis: 100%; } }
+
+.diff-note-touch-controls { display: none; }
+@media (max-width: 760px), (hover: none), (pointer: coarse) {
+  .diff-table.with-notes .diff-note-gutter,
+  .diff-split-grid.with-notes .diff-note-gutter { display: none; }
+  .diff-split-grid.with-notes .diff-split-cell { grid-template-columns: 3.2em 16px minmax(0, 1fr); }
+  .diff-note-touch-controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); padding: var(--space-2); border-bottom: 1px solid var(--color-line); }
+  .diff-note-touch-controls label { flex: 1 1 120px; display: grid; gap: var(--space-1); min-width: 0; color: var(--color-ink-muted); font-size: var(--text-xs); }
+  .diff-note-touch-controls select { width: 100%; min-height: 44px; padding: var(--space-2); border: 1px solid var(--color-control-line); border-radius: var(--radius-sm); color: var(--color-ink); background: var(--color-surface); font: inherit; font-size: var(--text-ui); }
+  .diff-note-touch-controls .button { min-height: 44px; }
+  .diff-fold-trigger { min-height: 36px; }
+}
+@media (max-width: 640px) {
+  .diff-split-grid { grid-template-columns: minmax(0, 1fr); }
+  .diff-split-cell.side-left { border-right: 0; }
+  .diff-split-cell.empty { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .diff-table .diff-note-add.icon-button,
+  .diff-split-cell .diff-note-add.icon-button,
+  .diff-fold-trigger { transition: none; }
+}

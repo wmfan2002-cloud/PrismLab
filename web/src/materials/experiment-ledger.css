@@ -1,0 +1,523 @@
+/*
+ * Experiment Ledger panel, reader, proposal cards, and shelf list.
+ * Harmonized with codex-host / t3code calm studio craft and styles/tokens.css:
+ * OKLab ink hairlines across all 4 presets (slate/paper/iris/graphite) in light & dark mode,
+ * UI chrome weights capped <= 500, tabular-nums on metrics & revisions,
+ * coarse-pointer 44px touch targets, reduced-motion, and forced-colors support.
+ */
+
+.experiment-ledger-panel,
+.experiment-ledger-reader {
+  min-width: 0;
+}
+
+.experiment-ledger-panel > header,
+.experiment-ledger-reader > header,
+.experiment-ledger-entry > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.experiment-ledger-panel h4,
+.experiment-ledger-reader h4,
+.experiment-ledger-entry h5,
+.experiment-ledger-proposal h5,
+.experiment-ledger-form h4,
+.experiment-ledger-form h5,
+.experiment-ledger-history h6,
+.experiment-ledger-rebase h5,
+.experiment-ledger-shelf h3,
+.experiment-ledger-shelf h4 {
+  margin: 0;
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+}
+
+.experiment-ledger-panel h4,
+.experiment-ledger-reader h4,
+.experiment-ledger-entry h5,
+.experiment-ledger-proposal h5,
+.experiment-ledger-form h4 {
+  font-size: var(--text-ui);
+  line-height: var(--lh-ui);
+}
+
+.experiment-ledger-reader > header,
+.experiment-ledger-proposals > h4,
+.experiment-ledger-form h4,
+.experiment-ledger-rebase h5 {
+  font-variant-numeric: tabular-nums;
+}
+
+.experiment-ledger-entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.experiment-ledger-entry {
+  min-width: 0;
+  padding: var(--space-4);
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  overflow-wrap: anywhere;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .experiment-ledger-entry:hover {
+    border-color: color-mix(in oklab, var(--color-ink) 14%, transparent);
+  }
+}
+
+.experiment-ledger-entry > header {
+  margin-bottom: var(--space-3);
+}
+
+.experiment-ledger-entry > header span {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-ui);
+  color: var(--color-ink-secondary);
+}
+
+.experiment-ledger-values {
+  font-size: var(--text-ui);
+  line-height: var(--lh-prose);
+  font-variant-numeric: tabular-nums;
+}
+
+.experiment-ledger-value {
+  display: block;
+  color: var(--color-ink);
+  font: var(--weight-medium) var(--text-lg) / var(--lh-prose) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.experiment-ledger-values dl {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.experiment-ledger-values dl > div {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.experiment-ledger-values dt,
+.experiment-ledger-provenance p > span,
+.experiment-ledger-source-scope {
+  color: var(--color-ink-muted);
+}
+
+.experiment-ledger-values dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.experiment-ledger-provenance {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  font-size: var(--text-ui);
+  line-height: var(--lh-prose);
+  font-variant-numeric: tabular-nums;
+}
+
+.experiment-ledger-provenance p {
+  margin: 0 0 var(--space-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.experiment-ledger-provenance p > span {
+  display: block;
+}
+
+.experiment-ledger-origin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.experiment-ledger-origin > span {
+  color: var(--color-ink-secondary);
+}
+
+.experiment-ledger-origin .technical-details {
+  width: 100%;
+}
+
+.experiment-ledger-sources {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.experiment-ledger-sources li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 6%, transparent);
+}
+
+.experiment-ledger-sources li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.experiment-ledger-sources li > span {
+  overflow-wrap: anywhere;
+}
+
+.experiment-ledger-sources .technical-details {
+  width: 100%;
+}
+
+.experiment-ledger-history {
+  margin-top: var(--space-4);
+  font-size: var(--text-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.experiment-ledger-history summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  border-radius: var(--radius-xs);
+  color: var(--color-ink-secondary);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .experiment-ledger-history summary:hover {
+    color: var(--color-ink);
+  }
+}
+
+.experiment-ledger-history summary:focus-visible,
+.experiment-ledger-raw > summary:focus-visible {
+  outline: 1.5px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+.experiment-ledger-history > section {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+
+.experiment-ledger-history h6 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+}
+
+.experiment-ledger-raw {
+  margin-top: var(--space-5);
+  font-size: var(--text-ui);
+}
+
+.experiment-ledger-raw > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  color: var(--color-ink-secondary);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .experiment-ledger-raw > summary:hover {
+    color: var(--color-ink);
+  }
+}
+
+.experiment-ledger-proposals {
+  margin-top: var(--space-6);
+}
+
+.experiment-ledger-proposals > h4 {
+  margin-bottom: var(--space-2);
+}
+
+.experiment-ledger-proposal {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-xs);
+  font-variant-numeric: tabular-nums;
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .experiment-ledger-proposal:hover {
+    border-color: color-mix(in oklab, var(--color-ink) 14%, transparent);
+  }
+}
+
+.experiment-ledger-proposal h5 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-ui);
+}
+
+.experiment-ledger-proposal p,
+.experiment-ledger-form p,
+.experiment-ledger-rebase p,
+.experiment-ledger-empty {
+  font-size: var(--text-ui);
+  line-height: var(--lh-prose);
+  color: var(--color-ink-secondary);
+}
+
+.experiment-ledger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.experiment-ledger-form {
+  min-width: 0;
+  margin-block: var(--space-5);
+  padding: var(--space-4);
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 9%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-xs);
+}
+
+.experiment-ledger-form h4 {
+  margin: 0 0 var(--space-3);
+}
+
+.experiment-ledger-form .form-fields {
+  min-width: 0;
+}
+
+.experiment-ledger-form .field-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: var(--space-3);
+}
+
+.experiment-ledger-form textarea,
+.experiment-ledger-form input,
+.experiment-ledger-form select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.experiment-ledger-rebase {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+
+.experiment-ledger-shelf {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.experiment-ledger-shelf-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-5);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .experiment-ledger-shelf-body {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
+}
+
+.experiment-ledger-shelf-body::-webkit-scrollbar {
+  width: var(--scrollbar-size, 6px);
+  height: var(--scrollbar-size, 6px);
+}
+
+.experiment-ledger-shelf-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.experiment-ledger-shelf-body::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-full);
+  background: var(--color-scrollbar);
+}
+
+@media (hover: hover) {
+  .experiment-ledger-shelf-body::-webkit-scrollbar-thumb:hover {
+    background: var(--color-scrollbar-hover);
+  }
+}
+
+.experiment-ledger-shelf ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+}
+
+.experiment-ledger-shelf li > button {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
+  margin: 0;
+  border: 0;
+  border-bottom: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 8%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .experiment-ledger-shelf li > button:not(:disabled):hover {
+    background: color-mix(in oklab, var(--color-ink) 4.4%, transparent);
+  }
+}
+
+.experiment-ledger-shelf li > button:not(:disabled):active {
+  background: color-mix(in oklab, var(--color-ink) 7%, transparent);
+}
+
+.experiment-ledger-shelf li > button:focus-visible {
+  outline: 1.5px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.experiment-ledger-shelf li > button > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-muted);
+}
+
+.experiment-ledger-shelf li > button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.experiment-ledger-shelf li > button strong {
+  font-weight: var(--weight-medium);
+}
+
+.experiment-ledger-shelf li > button small {
+  display: block;
+  color: var(--color-ink-muted);
+  margin-top: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .experiment-ledger-panel :is(button, .button),
+  .experiment-ledger-reader :is(button, .button),
+  .experiment-ledger-shelf :is(button, .button, .icon-button),
+  .experiment-ledger-history summary,
+  .experiment-ledger-raw > summary {
+    min-height: var(--touch-target, 44px);
+  }
+
+  .experiment-ledger-shelf .icon-button {
+    min-width: var(--touch-target, 44px);
+  }
+}
+
+@media (max-width: 760px) {
+  .experiment-ledger-panel .button,
+  .experiment-ledger-history summary,
+  .experiment-ledger-raw > summary,
+  .experiment-ledger-shelf li > button {
+    min-height: var(--touch-target, 44px);
+  }
+
+  .experiment-ledger-entry,
+  .experiment-ledger-proposal,
+  .experiment-ledger-form {
+    padding: var(--space-3);
+  }
+
+  .experiment-ledger-shelf-body {
+    padding: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .experiment-ledger-entry,
+  .experiment-ledger-proposal,
+  .experiment-ledger-history summary,
+  .experiment-ledger-raw > summary,
+  .experiment-ledger-shelf li > button {
+    transition: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .experiment-ledger-entry,
+:root[data-reduced-motion='true'] .experiment-ledger-proposal,
+:root[data-reduced-motion='true'] .experiment-ledger-history summary,
+:root[data-reduced-motion='true'] .experiment-ledger-raw > summary,
+:root[data-reduced-motion='true'] .experiment-ledger-shelf li > button {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .experiment-ledger-entry,
+  .experiment-ledger-proposal,
+  .experiment-ledger-form {
+    border-color: ButtonBorder;
+    box-shadow: none;
+  }
+
+  .experiment-ledger-provenance,
+  .experiment-ledger-sources li,
+  .experiment-ledger-history > section,
+  .experiment-ledger-rebase,
+  .experiment-ledger-shelf ul,
+  .experiment-ledger-shelf li > button {
+    border-color: ButtonBorder;
+  }
+
+  .experiment-ledger-history summary:focus-visible,
+  .experiment-ledger-raw > summary:focus-visible,
+  .experiment-ledger-shelf li > button:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

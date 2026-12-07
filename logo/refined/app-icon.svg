@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-label="PrismLab">
+  <defs>
+    <linearGradient id="porcelain" x1="23" y1="4" x2="107" y2="124" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f8f5ef"/><stop offset=".54" stop-color="#f1eee7"/><stop offset="1" stop-color="#e9e5de"/>
+    </linearGradient>
+    <radialGradient id="crystal-glow" cx="64" cy="64" r="24" gradientUnits="userSpaceOnUse">
+      <stop offset=".12" stop-color="#fff" stop-opacity=".38"/><stop offset=".44" stop-color="#f5f1ff" stop-opacity=".27"/><stop offset=".74" stop-color="#8d83ff" stop-opacity=".17"/><stop offset="1" stop-color="#8d83ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="plate-edge" x1="32" y1="4" x2="94" y2="126" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffdf8"/><stop offset=".48" stop-color="#e9e4db"/><stop offset="1" stop-color="#c8bfb4"/>
+    </linearGradient>
+    <linearGradient id="metal-edge" x1="29" y1="23" x2="99" y2="105" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c9c6c0"/><stop offset=".49" stop-color="#a29e9c"/><stop offset="1" stop-color="#e4dfd5"/>
+    </linearGradient>
+    <linearGradient id="slate-top" x1="45" y1="17" x2="65" y2="45" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5c5e69"/><stop offset="1" stop-color="#474a54"/>
+    </linearGradient>
+    <linearGradient id="slate-left" x1="27" y1="39" x2="34" y2="88" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#444650"/><stop offset="1" stop-color="#2d2d36"/>
+    </linearGradient>
+    <linearGradient id="slate-right" x1="76" y1="16" x2="100" y2="51" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#363943"/><stop offset="1" stop-color="#282a33"/>
+    </linearGradient>
+    <linearGradient id="ring-cut" x1="32" y1="30" x2="89" y2="103" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#62636e"/><stop offset=".42" stop-color="#272832"/><stop offset="1" stop-color="#585a66"/>
+    </linearGradient>
+    <linearGradient id="gem-crown" x1="51" y1="50" x2="68" y2="41" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7866ec"/><stop offset="1" stop-color="#6f78ee"/>
+    </linearGradient>
+    <linearGradient id="gem-glint" x1="50" y1="51" x2="59" y2="65" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b8b2ff"/><stop offset="1" stop-color="#7b6be2"/>
+    </linearGradient>
+    <linearGradient id="gem-kite" x1="62" y1="48" x2="66" y2="79" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6775d9"/><stop offset=".49" stop-color="#4645bc"/><stop offset="1" stop-color="#6366e2"/>
+    </linearGradient>
+    <linearGradient id="gem-shadow-plane" x1="65" y1="48" x2="80" y2="69" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2e2a9e"/><stop offset="1" stop-color="#20217f"/>
+    </linearGradient>
+    <linearGradient id="gem-pavilion" x1="53" y1="65" x2="74" y2="83" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#23217e"/><stop offset="1" stop-color="#5140d0"/>
+    </linearGradient>
+    <linearGradient id="gem-violet" x1="68" y1="69" x2="82" y2="78" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#453bc3"/><stop offset="1" stop-color="#7c57ed"/>
+    </linearGradient>
+    <linearGradient id="gem-edge-light" x1="54" y1="45" x2="73" y2="77" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f4edff" stop-opacity=".86"/><stop offset=".58" stop-color="#a69aff" stop-opacity=".22"/><stop offset="1" stop-color="#e0c8ff" stop-opacity=".68"/>
+    </linearGradient>
+    <path id="north" d="M43.85 28.12 61.64 17.53q2.36-1.4 4.72 0l17.79 10.59-6.62 11.45-11.86-7.18q-1.67-1.01-3.34 0l-11.86 7.18Z"/>
+    <path id="northwest" d="M40.81 30.02 25.22 39.28q-2.12 1.25-2.12 4.16V62.2h13.61v-9.77q0-2.68 2.18-4l8.56-5.17Z"/>
+    <g id="segments">
+      <use href="#north"/><use href="#north" transform="translate(0 128) scale(1 -1)"/>
+      <use href="#northwest"/><use href="#northwest" transform="translate(128) scale(-1 1)"/>
+      <use href="#northwest" transform="translate(0 128) scale(1 -1)"/><use href="#northwest" transform="rotate(180 64 64)"/>
+    </g>
+    <clipPath id="ring-clip"><use href="#north"/><use href="#north" transform="translate(0 128) scale(1 -1)"/>
+      <use href="#northwest"/><use href="#northwest" transform="translate(128) scale(-1 1)"/>
+      <use href="#northwest" transform="translate(0 128) scale(1 -1)"/><use href="#northwest" transform="rotate(180 64 64)"/></clipPath>
+    <path id="gem-outline" d="M64 40.73 83.75 52.37v23.68L64 87.65 44.25 76.05V52.37Z"/>
+    <filter id="ring-shadow" x="-.12" y="-.12" width="1.24" height="1.26"><feGaussianBlur stdDeviation="2.05"/></filter>
+    <filter id="gem-shadow" x="-.3" y="-.3" width="1.6" height="1.6"><feGaussianBlur stdDeviation="2.15"/></filter>
+  </defs>
+
+  <!-- 瓷板侧缘保留暖灰色，外侧保持透明。 -->
+  <path fill="url(#plate-edge)" d="M27.6 2.5h72.8c15.1 0 25.1 10 25.1 25.1v72.8c0 15.1-10 25.1-25.1 25.1H27.6c-15.1 0-25.1-10-25.1-25.1V27.6c0-15.1 10-25.1 25.1-25.1Z"/>
+  <path fill="url(#porcelain)" d="M27.8 3.25h72.4c14.4 0 24.55 9.3 24.55 24.55v72.4c0 15.4-9.5 24.55-24.55 24.55H27.8c-15.3 0-24.55-9.15-24.55-24.55V27.8C3.25 12.55 12.5 3.25 27.8 3.25Z"/>
+  <path fill="none" stroke="#fffdf9" stroke-opacity=".49" stroke-width=".32" d="M3.58 48.2V29.86C3.58 13.33 13.33 3.49 29.86 3.49H79"/>
+
+  <use href="#segments" transform="translate(.79 2.35)" fill="#453f42" opacity=".34" filter="url(#ring-shadow)"/>
+  <use href="#segments" fill="#191a21" stroke="url(#metal-edge)" stroke-width="1.18" stroke-linejoin="round"/>
+  <g clip-path="url(#ring-clip)">
+    <!-- 六段环的亮面与倒角采用同一方向的光。 -->
+    <path fill="url(#slate-top)" d="M43.45 27.89 64 15.72v14.34l-12.67 7.3Z"/>
+    <path fill="url(#slate-right)" d="M64 15.72 84.55 27.89l-7.88 9.47L64 30.06Z"/>
+    <path fill="#0f1016" d="M43.45 27.89 51.33 37.36 64 30.06l12.67 7.3 7.88-9.47-6.69 12.4-13.86-7.82-13.86 7.82Z"/>
+    <path fill="url(#slate-top)" d="M22.55 40.35 41.08 29.55l3.4 9.66-9.61 7.18Z"/>
+    <path fill="url(#slate-left)" d="M22.55 40.35 34.87 46.39l.11 13.86-12.43 2.09Z"/>
+    <path fill="#111218" d="M41.08 29.55 48 41.19l-9.52 8.2-1.58 13.21H22.49l12.49-2.35V52.1q0-3.77 2.36-5.45l7.14-5.06Z"/>
+    <path fill="url(#slate-right)" d="M86.92 29.55 105.45 40.35 93.13 46.39l-9.61-7.18Z"/>
+    <path fill="#1c1d23" d="M105.45 40.35 93.13 46.39l-.11 13.86 12.43 2.09Z"/>
+    <path fill="url(#ring-cut)" d="M86.98 29.74 83.63 40.19l8.36 5.19q2.13 1.5 2.13 4.74v10.13l-2.94 2.15-1.15-12.98-9.94-7.8Z"/>
+    <path fill="#15161c" d="M94.12 60.25 105.45 62.34h-14.3Z"/>
+    <path fill="url(#slate-left)" d="M22.6 65.6 34.8 67.8l.08 14.63-12.28 8.28Z"/>
+    <path fill="url(#ring-cut)" d="M22.6 65.6h14.18v10.67q0 3.1 2.67 4.79l8.67 5.49-3.26 2.43-8.41-5.11q-1.65-1.14-1.65-4.28V67.8Z"/>
+    <path fill="#1c1d24" d="M22.6 90.71 34.88 82.43l9.98 6.55-4.13 10.16Z"/>
+    <path fill="#18191f" d="M105.4 65.6 93.2 67.8l-.08 14.63 12.28 8.28Z"/>
+    <path fill="url(#ring-cut)" d="M105.4 65.6H91.22v10.67q0 3.1-2.67 4.79l-8.67 5.49 3.26 2.43 8.41-5.11q1.65-1.14 1.65-4.28V67.8Z"/>
+    <path fill="#131419" d="M105.4 90.71 93.12 82.43l-9.98 6.55 4.13 10.16Z"/>
+    <path fill="#1b1b22" d="M43.45 100.11 51.4 90.2 64 98.04l12.6-7.84 7.95 9.91L64 112.28Z"/>
+    <path fill="#16171d" d="M64 98.04l12.6-7.84 7.95 9.91L64 112.28Z"/>
+    <path fill="url(#ring-cut)" d="M43.45 100.11l6.69-12.36 12.32 6.6q1.54.91 3.08 0l12.32-6.6 6.69 12.36-7.95-9.91-10.87 6.59q-1.73 1.05-3.46 0L51.4 90.2Z"/>
+  </g>
+
+  <circle cx="64" cy="64" r="24" fill="url(#crystal-glow)"/>
+  <use href="#gem-outline" transform="translate(.7 2.72)" fill="#342c9a" opacity=".37" filter="url(#gem-shadow)"/>
+  <use href="#gem-outline" fill="#4542ba"/>
+  <path fill="url(#gem-crown)" d="M64 40.73v7.59l-19.75 4.05Z"/>
+  <path fill="#4b44be" d="M64 40.73 83.75 52.37 64 48.32Z"/>
+  <path fill="#6865db" d="M64 40.73 72.02 49.96 64 48.32Z" opacity=".53"/>
+  <path fill="#4138a8" d="M44.25 52.37 52.65 64.2 44.25 76.05Z"/>
+  <path fill="#554aca" d="M44.25 52.37 52.65 64.2 47.45 71.53Z"/>
+  <path fill="url(#gem-glint)" d="M44.25 52.37 64 48.32 52.65 64.2Z"/>
+  <path fill="url(#gem-shadow-plane)" d="M64 48.32 83.75 52.37 75.35 64.2Z"/>
+  <path fill="#4133ad" d="M83.75 52.37v23.68L75.35 64.2Z"/>
+  <path fill="#5544c8" d="M83.75 52.37 80.91 67.75 75.35 64.2Z" opacity=".79"/>
+  <path fill="url(#gem-pavilion)" d="M44.25 76.05 52.65 64.2 64 79.72Z"/>
+  <path fill="#3431a5" d="M44.25 76.05 64 79.72v7.93Z"/>
+  <path fill="#494ace" d="M64 79.72v7.93l-8.12-9.44Z" opacity=".78"/>
+  <path fill="url(#gem-violet)" d="M75.35 64.2 83.75 76.05 64 79.72Z"/>
+  <path fill="#5744db" d="M83.75 76.05 64 87.65v-7.93Z"/>
+  <path fill="url(#gem-kite)" d="M64 48.32 75.35 64.2 64 79.72 52.65 64.2Z"/>
+  <path fill="#7777e6" d="M64 48.32 60.09 66.82 52.65 64.2ZM75.35 64.2 64 79.72l6.27-16.62Z" opacity=".16"/>
+  <path fill="none" stroke="url(#gem-edge-light)" stroke-width=".31" stroke-linejoin="round" d="M44.25 52.37 64 48.32 52.65 64.2M64 48.32 75.35 64.2 64 79.72 83.75 76.05M83.75 52.37 75.35 64.2l8.4 11.85"/>
+</svg>

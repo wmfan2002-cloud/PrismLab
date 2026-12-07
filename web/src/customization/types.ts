@@ -1,0 +1,28 @@
+import type { Requirements } from '../api';
+
+export type BuiltinTool = 'Read' | 'Edit' | 'Bash' | 'PowerShell';
+export type ModelSelection = { kind: 'inherit' } | { kind: 'explicit'; id: string };
+export type ToolResourceRef = { resource_id: string; version: string; kind: 'mcp' | 'skill' };
+export type FrozenToolResource = { reference: ToolResourceRef; name: string; source: 'private_user_library'; requirements: string[]; data_flow: string[] };
+export type FrozenToolSet = { snapshot_id: string; capture_id: string; scope: { project_id: string; conversation_id: string }; resources: FrozenToolResource[] };
+export type ToolSelection = { kind: 'inherit' } | { kind: 'inherit_plus_pinned'; resources: ToolResourceRef[] } | { kind: 'selected'; builtin_tools: BuiltinTool[]; mcp_servers: string[]; skills: string[] };
+export type ExecutionIntent = { model: ModelSelection; tools: ToolSelection; per_run_max_turns: number | null };
+export type RoleDefinition = { role_id: string; label: string; instructions: string };
+export type StepDefinition = { step_id: string; title: string; role_id: string; requirements: Requirements; depends_on: string[]; review_policy: 'coordinator_or_user' | 'user_required'; execution: ExecutionIntent };
+export type Definition = { name: string; description: string; roles: RoleDefinition[]; steps: StepDefinition[] };
+export type TemplateRef = { template_id: string; version: string };
+export type TemplateView = { template_id: string; version: string; builtin: boolean; copied_from: TemplateRef | null; definition: Definition };
+export type PlanView = { plan_id: string; version: string; state: 'draft' | 'materialized'; template_ref: TemplateRef | null; definition: Definition; role_bindings: Record<string, string>; tasks: { step_id: string; task_id: string }[]; created_by?: string | null };
+export type TemplateCreate = { command_id: string; template_id: string; definition: Definition; copied_from: TemplateRef | null };
+export type TemplateUpdate = { command_id: string; expected_version: string; definition: Definition };
+export type PlanCreate = { command_id: string; plan_id: string; template_ref: TemplateRef | null; definition: Definition; role_bindings: Record<string, string> };
+export type PlanUpdate = { command_id: string; expected_version: string; definition: Definition; role_bindings: Record<string, string> };
+export type ConfigurationExpectation = { instance_version: string; mode: 'automatic' | 'fine'; reasoning_effort?: string | null; pinned_resources?: FrozenToolResource[] };
+export type ConfiguredModel = { kind: 'inherit' | 'explicit'; id: string | null; source: 'native' | 'instance' | 'task' };
+export type ConfiguredTools = { strategy: 'native_inherited' | 'claude_fine_restricted' | 'inherit_plus_pinned'; builtin_tools: string[] | null; external_mcp: 'inherited_unknown' | 'disabled'; skills: 'inherited_unknown' | 'disabled'; selection_supported: boolean; requested_resources?: FrozenToolResource[]; frozen_set?: FrozenToolSet | null };
+export type ExecutionPreview = { configured_task: boolean; instance_id: string; expected_configuration: ConfigurationExpectation | null; available: boolean; blockers: { code: string; message: string }[]; model: ConfiguredModel; tools: ConfiguredTools; per_run_max_turns: number | null; project_turns_remaining: number | null };
+export type DependencyView = { task_id: string; step_id: string; title: string; current_revision: number; satisfied: boolean; acceptance_id: string | null };
+export type TaskCustomization = { plan_id: string; plan_version: string; step_id: string; template_ref: TemplateRef | null; role: RoleDefinition; default_instance_id: string; review_policy: 'coordinator_or_user' | 'user_required'; execution: ExecutionIntent; dependencies: DependencyView[] };
+export type ExecutionSnapshot = { template_ref: TemplateRef | null; plan_id: string; plan_version: string; step_id: string; instance: { instance_id: string; version: string; label: string; runtime: 'claude' | 'codex'; reasoning_effort?: string | null }; role: RoleDefinition; mode: 'automatic' | 'fine'; model: ConfiguredModel; tools: ConfiguredTools; per_run_max_turns: number | null; project_max_turns_at_dispatch: number; dependencies: { task_id: string; revision: number; acceptance_id: string }[]; native_configuration_source: 'owned_instance_profile' };
+export type RunBudgetGrant = { command_id: string; previous_limit: number; new_limit: number; reason: string };
+export type RunBudgetWrite = { command_id: string; expected_version: string; expected_limit: number; new_limit: number; reason: string };

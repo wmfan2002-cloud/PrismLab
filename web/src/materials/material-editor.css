@@ -1,0 +1,142 @@
+.material-editor-field { min-width: 0; }
+.material-field-issue {
+  margin: var(--space-2) 0 0;
+  color: var(--color-danger-ink);
+  font-size: var(--text-ui);
+  line-height: var(--lh-ui-prose);
+  overflow-wrap: anywhere;
+  scroll-margin-block: var(--space-3);
+}
+
+.material-editor :is(h3, h4, label, .field-label, summary),
+.material-editor-field :is(label, .field-label) {
+  font-weight: var(--weight-medium);
+}
+
+.material-editor :is(.material-version-label, .material-origin-summary, .material-conflict > h3, .material-conflict li, .material-editor-relations > summary, .material-writing textarea) {
+  font-variant-numeric: tabular-nums;
+}
+
+.material-editor-field :is(input, textarea, select) {
+  border-width: var(--border-hairline, 1px);
+  transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+
+.material-editor .material-writing-toolbar {
+  gap: var(--space-2);
+}
+
+.material-editor .material-writing-preview {
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 9%, transparent);
+  box-shadow: inset 0 1px 0 var(--color-rim);
+}
+
+.material-editor .material-editor-relations {
+  border-top: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-ink) 10%, transparent);
+}
+
+.material-editor .material-editor-relations > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-sm);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-xs);
+  transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .material-editor .material-editor-relations > summary:hover {
+    color: var(--color-ink);
+    background: var(--color-surface-hover);
+  }
+}
+
+.material-editor .material-editor-relations > summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.material-editor .material-conflict {
+  border: var(--border-hairline, 1px) solid color-mix(in oklab, var(--color-warning-ink) 28%, var(--color-line));
+  box-shadow: inset 0 1px 0 var(--color-rim), var(--shadow-xs);
+}
+
+:root[data-light='off'] .material-editor .material-writing-preview,
+:root[data-light='off'] .material-editor .material-conflict {
+  box-shadow: none;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .material-editor-body,
+  .material-writing textarea {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .material-editor :is(
+    input:not([type='checkbox'], [type='radio']),
+    select,
+    .button,
+    .icon-button,
+    summary
+  ) {
+    min-height: var(--touch-target, 44px);
+  }
+  .material-editor .icon-button {
+    min-width: var(--touch-target, 44px);
+  }
+}
+
+@media (max-width: 760px) {
+  .material-editor :is(
+    input:not([type='checkbox'], [type='radio']),
+    select,
+    .button,
+    .icon-button,
+    summary
+  ) {
+    min-height: var(--touch-target, 44px);
+  }
+  .material-editor .icon-button {
+    min-width: var(--touch-target, 44px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .material-editor *, .material-editor *::before, .material-editor *::after,
+  .material-editor-field *, .material-editor-field *::before, .material-editor-field *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+:root[data-reduced-motion='true'] .material-editor *,
+:root[data-reduced-motion='true'] .material-editor *::before,
+:root[data-reduced-motion='true'] .material-editor *::after,
+:root[data-reduced-motion='true'] .material-editor-field *,
+:root[data-reduced-motion='true'] .material-editor-field *::before,
+:root[data-reduced-motion='true'] .material-editor-field *::after {
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+@media (forced-colors: active) {
+  .material-editor-field :is(input, textarea, select):focus-visible,
+  .material-editor .material-editor-relations > summary:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .material-editor .material-writing-preview,
+  .material-editor .material-conflict,
+  .material-editor .material-editor-relations {
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+  .material-field-issue { color: CanvasText; }
+}

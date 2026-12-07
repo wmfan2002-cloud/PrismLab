@@ -1,0 +1,8 @@
+{"id":1,"result":{"userAgent":"codex_synthetic/0.0","platformFamily":"windows","platformOs":"windows","codexHome":"D:/synthetic-private/codex"}}
+{"id":2,"result":{"thread":{"id":"thread-1","sessionId":"tree-root-not-resume-id","status":{"type":"idle"},"turns":[]},"model":"synthetic-model","modelProvider":"synthetic-provider","cwd":"D:/synthetic-workspace"}}
+{"method":"thread/started","params":{"thread":{"id":"thread-1","status":{"type":"idle"},"turns":[]}}}
+{"id":3,"result":{"turn":{"id":"turn-1","status":"inProgress","items":[],"error":null}}}
+{"method":"turn/started","params":{"threadId":"thread-1","turn":{"id":"turn-1","status":"inProgress","items":[],"error":null}}}
+{"method":"item/agentMessage/delta","params":{"threadId":"thread-1","turnId":"turn-1","itemId":"message-1","delta":"Synthetic report."}}
+{"method":"item/completed","params":{"threadId":"thread-1","turnId":"turn-1","completedAtMs":1000,"item":{"type":"agentMessage","id":"message-1","text":"Synthetic report.","phase":"final_answer"}}}
+{"method":"turn/completed","params":{"threadId":"thread-1","turn":{"id":"turn-1","status":"completed","items":[],"error":null}}}
