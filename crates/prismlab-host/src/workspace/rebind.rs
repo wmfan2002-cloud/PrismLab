@@ -865,7 +865,8 @@ fn cleanup_workspace_after_for_undo(edit: &WorkspaceBindingEdit) -> Result<(), E
 
 fn verify_workspace_edit(edit: &WorkspaceBindingEdit, undo: bool) -> Result<(), E> {
     if undo {
-        let has_legacy = read_binding(&edit.legacy_path)?.as_deref() == Some(edit.before.as_slice());
+        let has_legacy =
+            read_binding(&edit.legacy_path)?.as_deref() == Some(edit.before.as_slice());
         if edit.same_bucket {
             let has_bucket =
                 read_binding(&edit.new_bucket_path)?.as_deref() == Some(edit.before.as_slice());

@@ -63,9 +63,9 @@ pub enum McpFailure {
 impl std::fmt::Display for McpFailure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Starting => f.write_str(
-                "工具服务正在启动（首次启动可能需要下载程序包），请稍后再调用一次。",
-            ),
+            Self::Starting => {
+                f.write_str("工具服务正在启动（首次启动可能需要下载程序包），请稍后再调用一次。")
+            }
             Self::Unavailable(reason) => write!(f, "工具服务无法使用：{reason}"),
             Self::Timeout => f.write_str("工具服务在限定时间内没有返回，这次调用的结果未知。"),
             Self::Rejected(reason) => write!(f, "工具服务拒绝了请求：{reason}"),
@@ -159,15 +159,23 @@ fn redact(text: &str, secrets: &[String]) -> String {
 fn private_safe(value: &Value, secrets: &[String]) -> Value {
     match value {
         Value::String(text) => Value::String(hide_secrets(text, secrets)),
-        Value::Array(values) => Value::Array(values.iter().map(|value| private_safe(value, secrets)).collect()),
+        Value::Array(values) => Value::Array(
+            values
+                .iter()
+                .map(|value| private_safe(value, secrets))
+                .collect(),
+        ),
         Value::Object(values) => {
             let mut result = serde_json::Map::new();
             for (index, (key, value)) in values.iter().enumerate() {
-                let key = if hide_secrets(key, secrets) == *key { key.clone() } else {
+                let key = if hide_secrets(key, secrets) == *key {
+                    key.clone()
+                } else {
                     let mut suffix = 1_usize;
                     let mut hidden = format!("[已隐藏字段 {}]", index + 1);
                     while values.contains_key(&hidden) || result.contains_key(&hidden) {
-                        hidden = format!("[已隐藏字段 {}-{suffix}]", index + 1); suffix += 1;
+                        hidden = format!("[已隐藏字段 {}-{suffix}]", index + 1);
+                        suffix += 1;
                     }
                     hidden
                 };
@@ -207,7 +215,9 @@ fn resolve_program(command: &str) -> Result<(PathBuf, Vec<OsString>), String> {
     };
     let Some(found) = found else {
         let needs = match command {
-            "npx" | "npm" | "node" | "pnpm" | "bunx" | "bun" => "它随 Node.js（或对应的包管理器）安装。",
+            "npx" | "npm" | "node" | "pnpm" | "bunx" | "bun" => {
+                "它随 Node.js（或对应的包管理器）安装。"
+            }
             "uvx" | "uv" => "它随 uv 安装。",
             _ => "",
         };
@@ -259,7 +269,9 @@ fn resolve_program(command: &str) -> Result<(PathBuf, Vec<OsString>), String> {
 /// The JavaScript file an npm command shim runs: the first `"%dp0%\…js"`
 /// it names, when that file exists beneath the shim's own folder.
 fn shim_script(shim: &Path) -> Option<PathBuf> {
-    let text = std::fs::read(shim).ok().filter(|text| text.len() <= 16 * 1024)?;
+    let text = std::fs::read(shim)
+        .ok()
+        .filter(|text| text.len() <= 16 * 1024)?;
     let text = String::from_utf8_lossy(&text);
     const START: &str = "\"%dp0%\\";
     text.match_indices(START).find_map(|(at, _)| {
@@ -332,7 +344,8 @@ impl Connection {
         let link = match launch.transport {
             McpTransport::Stdio => {
                 let command = launch.command.as_deref().unwrap_or_default();
-                let (program, leading) = resolve_program(command).map_err(McpFailure::Unavailable)?;
+                let (program, leading) =
+                    resolve_program(command).map_err(McpFailure::Unavailable)?;
                 let mut spec = ProcessSpec::new(program, workspace).clear_environment();
                 for (name, value) in std::env::vars_os() {
                     if name.to_str().is_some_and(is_safe_mcp_host_env) {
@@ -402,13 +415,21 @@ impl Connection {
             )?;
             for tool in page["tools"].as_array().into_iter().flatten() {
                 if let Some(name) = tool["name"].as_str() {
-                    let schema = tool.get("inputSchema").cloned().unwrap_or_else(|| json!({"type":"object"}));
-                    if redact(name, &connection.secrets) != name || private_safe(&schema, &connection.secrets) != schema {
+                    let schema = tool
+                        .get("inputSchema")
+                        .cloned()
+                        .unwrap_or_else(|| json!({"type":"object"}));
+                    if redact(name, &connection.secrets) != name
+                        || private_safe(&schema, &connection.secrets) != schema
+                    {
                         return Err(McpFailure::Unavailable("工具服务的名称或参数定义包含私有配置值，无法向Agent提供；请修正服务定义后重新连接。".into()));
                     }
                     connection.tools.push(McpTool {
                         name: name.into(),
-                        description: redact(tool["description"].as_str().unwrap_or(""), &connection.secrets),
+                        description: redact(
+                            tool["description"].as_str().unwrap_or(""),
+                            &connection.secrets,
+                        ),
                         input_schema: schema,
                     });
                 }
@@ -453,14 +474,15 @@ impl Connection {
                         }
                     }
                     Ok(TransportEvent::FrameError(_)) => *stray += 1,
-                    Ok(TransportEvent::StreamClosed(Stream::Stderr)) | Err(RecvTimeoutError::Disconnected) => break,
+                    Ok(TransportEvent::StreamClosed(Stream::Stderr))
+                    | Err(RecvTimeoutError::Disconnected) => break,
                     Ok(_) | Err(RecvTimeoutError::Timeout) => {}
                 }
             }
-            if let Ok(Some(exit)) = process.try_wait() {
-                if let Some(code) = exit.code {
-                    reason.push_str(&format!("（退出码 {code}）"));
-                }
+            if let Ok(Some(exit)) = process.try_wait()
+                && let Some(code) = exit.code
+            {
+                reason.push_str(&format!("（退出码 {code}）"));
             }
             reason.push('。');
             if stderr.is_empty() {
@@ -491,7 +513,12 @@ impl Connection {
 
     /// One request and its answer. Other frames are passed over; a request
     /// from the server other than `ping` is declined.
-    fn request(&mut self, method: &str, params: Value, deadline: Instant) -> Result<Value, McpFailure> {
+    fn request(
+        &mut self,
+        method: &str,
+        params: Value,
+        deadline: Instant,
+    ) -> Result<Value, McpFailure> {
         let id = self.next_id;
         self.next_id += 1;
         let frame = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params});
@@ -532,7 +559,9 @@ impl Connection {
                     {
                         return Ok(answer);
                     }
-                    if let (Some(request), Some(method)) = (answer.get("id"), answer["method"].as_str()) {
+                    if let (Some(request), Some(method)) =
+                        (answer.get("id"), answer["method"].as_str())
+                    {
                         let reply = if method == "ping" {
                             json!({"jsonrpc": "2.0", "id": request, "result": {}})
                         } else {
@@ -548,7 +577,8 @@ impl Connection {
                         stderr.drain(..cut);
                     }
                 }
-                Ok(TransportEvent::StreamClosed(Stream::Stdout)) | Err(RecvTimeoutError::Disconnected) => {
+                Ok(TransportEvent::StreamClosed(Stream::Stdout))
+                | Err(RecvTimeoutError::Disconnected) => {
                     return Err(self.ended());
                 }
                 Ok(TransportEvent::FrameError(_)) => *stray += 1,
@@ -565,7 +595,12 @@ impl Connection {
     /// One HTTP exchange. The answer is a JSON body or an event stream that
     /// carries it; `expect` is the request identifier to wait for, `None` for
     /// a notification.
-    fn post(&mut self, frame: &Value, deadline: Instant, expect: Option<u64>) -> Result<Value, McpFailure> {
+    fn post(
+        &mut self,
+        frame: &Value,
+        deadline: Instant,
+        expect: Option<u64>,
+    ) -> Result<Value, McpFailure> {
         let Link::Http {
             agent,
             url,
@@ -579,11 +614,16 @@ impl Connection {
         if deadline <= Instant::now() {
             return Err(McpFailure::Timeout);
         }
-        let oauth_token = oauth.as_ref().map(|source| source.access_token(deadline))
-            .transpose().map_err(|error| McpFailure::Unavailable(error.to_string()))?;
+        let oauth_token = oauth
+            .as_ref()
+            .map(|source| source.access_token(deadline))
+            .transpose()
+            .map_err(|error| McpFailure::Unavailable(error.to_string()))?;
         if let Some(token) = &oauth_token {
             for secret in &token.redactions {
-                if !self.secrets.contains(secret) { self.secrets.push(secret.clone()); }
+                if !self.secrets.contains(secret) {
+                    self.secrets.push(secret.clone());
+                }
             }
         }
         let Some(budget) = deadline.checked_duration_since(Instant::now()) else {
@@ -599,7 +639,8 @@ impl Connection {
         if let Some(session) = session.as_deref() {
             request = request.header("mcp-session-id", session);
         }
-        let body = serde_json::to_vec(frame).map_err(|_| McpFailure::Unavailable("请求无法编码".into()))?;
+        let body = serde_json::to_vec(frame)
+            .map_err(|_| McpFailure::Unavailable("请求无法编码".into()))?;
         let mut request = request
             .body(body)
             .map_err(|_| McpFailure::Unavailable("地址或请求头不合法".into()))?;
@@ -615,9 +656,13 @@ impl Connection {
         }
         if let Some(token) = &oauth_token {
             let mut value = ureq::http::HeaderValue::from_str(&format!("Bearer {}", token.token))
-                .map_err(|_| McpFailure::Unavailable("MCP授权令牌无法作为请求头使用，请重新授权。".into()))?;
+                .map_err(|_| {
+                McpFailure::Unavailable("MCP授权令牌无法作为请求头使用，请重新授权。".into())
+            })?;
             value.set_sensitive(true);
-            request.headers_mut().insert(ureq::http::header::AUTHORIZATION, value);
+            request
+                .headers_mut()
+                .insert(ureq::http::header::AUTHORIZATION, value);
         }
         let request = agent
             .configure_request(request)
@@ -635,8 +680,12 @@ impl Connection {
         match status {
             200..=299 => {}
             401 | 403 => {
-                if status == 401 && let (Some(source), Some(token)) = (oauth.as_ref(), oauth_token.as_ref()) {
-                    source.rejected(token).map_err(|error| McpFailure::Unavailable(error.to_string()))?;
+                if status == 401
+                    && let (Some(source), Some(token)) = (oauth.as_ref(), oauth_token.as_ref())
+                {
+                    source
+                        .rejected(token)
+                        .map_err(|error| McpFailure::Unavailable(error.to_string()))?;
                 }
                 return Err(McpFailure::Unavailable(
                     if oauth.is_some() {
@@ -646,7 +695,11 @@ impl Connection {
                     }.into(),
                 ));
             }
-            _ => return Err(McpFailure::Unavailable(format!("工具服务返回 HTTP {status}。"))),
+            _ => {
+                return Err(McpFailure::Unavailable(format!(
+                    "工具服务返回 HTTP {status}。"
+                )));
+            }
         }
         let Some(expect) = expect else {
             return Ok(Value::Null);
@@ -663,7 +716,10 @@ impl Connection {
             .take(FRAME_MAX as u64)
             .read_to_end(&mut bytes)
             .map_err(|error| {
-                if matches!(error.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock) {
+                if matches!(
+                    error.kind(),
+                    std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock
+                ) {
                     McpFailure::Timeout
                 } else {
                     McpFailure::Unavailable("读取工具服务的响应时中断。".into())
@@ -706,7 +762,9 @@ fn outcome(result: &Value, secrets: &[String]) -> McpOutcome {
         }
     }
     if parts.is_empty()
-        && let Some(structured) = result.get("structuredContent").filter(|value| !value.is_null())
+        && let Some(structured) = result
+            .get("structuredContent")
+            .filter(|value| !value.is_null())
     {
         parts.push(private_safe(structured, secrets).to_string());
     }
@@ -796,7 +854,9 @@ impl McpHub {
                 started.changed.notify_all();
             });
         if spawned.is_err() {
-            return Err(McpFailure::Unavailable("无法启动工具服务的启动线程。".into()));
+            return Err(McpFailure::Unavailable(
+                "无法启动工具服务的启动线程。".into(),
+            ));
         }
         Ok(slot)
     }
@@ -843,8 +903,15 @@ impl McpHub {
     }
 
     /// The tools of the server, starting it when needed.
-    pub fn tools(&self, launch: &McpLaunch, workspace: &Path, wait: Duration) -> Result<Vec<McpTool>, McpFailure> {
-        self.with(launch, workspace, wait, |connection| Ok(connection.tools.clone()))
+    pub fn tools(
+        &self,
+        launch: &McpLaunch,
+        workspace: &Path,
+        wait: Duration,
+    ) -> Result<Vec<McpTool>, McpFailure> {
+        self.with(launch, workspace, wait, |connection| {
+            Ok(connection.tools.clone())
+        })
     }
 
     /// Calls one tool. `wait` bounds both a start still in progress and the

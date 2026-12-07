@@ -5,7 +5,10 @@ use std::{
     convert::Infallible,
     future::Future,
     pin::Pin,
-    sync::{Arc, Mutex, atomic::{AtomicBool, AtomicU64, Ordering}},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
     task::{Context, Poll},
     time::Duration,
 };
@@ -87,23 +90,41 @@ impl EventBus {
         if ring.len() == CAPACITY {
             ring.pop_front();
         }
-        ring.push_back(Event { seq, topic, scope_key, data });
+        ring.push_back(Event {
+            seq,
+            topic,
+            scope_key,
+            data,
+        });
         drop(ring);
         self.changed.send_if_modified(|latest| {
-            if *latest < seq { *latest = seq; true } else { false }
+            if *latest < seq {
+                *latest = seq;
+                true
+            } else {
+                false
+            }
         });
         seq
     }
 
     pub(crate) fn agents_changed(&self) {
-        let mut generation = self.agents_generation.lock().unwrap_or_else(|error| error.into_inner());
+        let mut generation = self
+            .agents_generation
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         *generation += 1;
-        self.publish("agents", String::new(), serde_json::json!({"generation":*generation}));
+        self.publish(
+            "agents",
+            String::new(),
+            serde_json::json!({"generation":*generation}),
+        );
     }
 
     pub(crate) fn operation(&self, kind: &'static str, id: &str, state: &str) {
         self.publish(
-            "operation", format!("{kind}:{id}"),
+            "operation",
+            format!("{kind}:{id}"),
             serde_json::json!({"kind":kind,"id":id,"state":state}),
         );
     }
@@ -121,14 +142,23 @@ impl EventBus {
 
     #[cfg(test)]
     pub(crate) fn recorded(&self, topic: &str) -> Vec<Value> {
-        self.ring.lock().unwrap().iter().filter(|event| event.topic == topic)
-            .map(|event| event.data.clone()).collect()
+        self.ring
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|event| event.topic == topic)
+            .map(|event| event.data.clone())
+            .collect()
     }
 
     fn batch(&self, after: u64) -> Batch {
         let ring = self.ring.lock().unwrap_or_else(|error| error.into_inner());
         let latest = self.seq.load(Ordering::Acquire);
-        if after > latest || ring.front().is_some_and(|first| after < first.seq.saturating_sub(1)) {
+        if after > latest
+            || ring
+                .front()
+                .is_some_and(|first| after < first.seq.saturating_sub(1))
+        {
             return Batch::Lagged(latest);
         }
         let mut merged = BTreeMap::new();
@@ -141,53 +171,85 @@ impl EventBus {
     }
 }
 
-enum Batch { Lagged(u64), Events(Vec<Event>) }
+enum Batch {
+    Lagged(u64),
+    Events(Vec<Event>),
+}
 
 pub(crate) fn routes(bus: Arc<EventBus>) -> Router {
-    Router::new().route("/api/v1/events", get(stream)).with_state(bus)
+    Router::new()
+        .route("/api/v1/events", get(stream))
+        .with_state(bus)
 }
 
 fn resume_id(headers: &HeaderMap) -> Result<Option<u64>, ApiError> {
     let mut values = headers.get_all("last-event-id").iter();
-    let Some(value) = values.next() else { return Ok(None); };
-    if values.next().is_some() { return Err(ApiError::invalid()); }
+    let Some(value) = values.next() else {
+        return Ok(None);
+    };
+    if values.next().is_some() {
+        return Err(ApiError::invalid());
+    }
     crate::dto::decimal(value.to_str().map_err(|_| ApiError::invalid())?).map(Some)
 }
 
 async fn stream(
-    State(bus): State<Arc<EventBus>>, RawQuery(query): RawQuery, headers: HeaderMap,
+    State(bus): State<Arc<EventBus>>,
+    RawQuery(query): RawQuery,
+    headers: HeaderMap,
 ) -> Result<Response, ApiError> {
-    if query.is_some() { return Err(ApiError::invalid()); }
+    if query.is_some() {
+        return Err(ApiError::invalid());
+    }
     // The outer security::protect middleware validates the credential. Keep
     // the transport's header-only requirement explicit here as well.
     let mut authorization = headers.get_all(header::AUTHORIZATION).iter();
-    let bearer = authorization.next().and_then(|value| value.to_str().ok())
+    let bearer = authorization
+        .next()
+        .and_then(|value| value.to_str().ok())
         .and_then(|value| value.strip_prefix("Bearer "));
     if authorization.next().is_some() || bearer.is_none_or(str::is_empty) {
         return Err(ApiError::authentication());
     }
     let known = resume_id(&headers)?;
-    let permit = bus.streams.clone().try_acquire_owned().map_err(|_| ApiError {
-        status: StatusCode::TOO_MANY_REQUESTS, code: "stream_limit",
-        message: "推送连接已达上限，请关闭多余连接后重试。",
-    })?;
+    let permit = bus
+        .streams
+        .clone()
+        .try_acquire_owned()
+        .map_err(|_| ApiError {
+            status: StatusCode::TOO_MANY_REQUESTS,
+            code: "stream_limit",
+            message: "推送连接已达上限，请关闭多余连接后重试。",
+        })?;
     let mut changed = bus.changed.subscribe();
     let current = *changed.borrow_and_update();
     let events = Stream {
-        bus, changed, cursor: known.unwrap_or(current), sent: Instant::now(),
+        bus,
+        changed,
+        cursor: known.unwrap_or(current),
+        sent: Instant::now(),
         _permit: permit,
     };
     let mut response = Response::new(Body::new(EventBody::Ready(events)));
-    response.headers_mut().insert(header::CONTENT_TYPE,
-        HeaderValue::from_static("text/event-stream; charset=utf-8"));
-    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    response.headers_mut().insert("x-accel-buffering", HeaderValue::from_static("no"));
+    response.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/event-stream; charset=utf-8"),
+    );
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+        .headers_mut()
+        .insert("x-accel-buffering", HeaderValue::from_static("no"));
     Ok(response)
 }
 
 struct Stream {
-    bus: Arc<EventBus>, changed: watch::Receiver<u64>, cursor: u64,
-    sent: Instant, _permit: OwnedSemaphorePermit,
+    bus: Arc<EventBus>,
+    changed: watch::Receiver<u64>,
+    cursor: u64,
+    sent: Instant,
+    _permit: OwnedSemaphorePermit,
 }
 
 impl Stream {
@@ -219,7 +281,10 @@ impl Stream {
                         let mut frame = String::new();
                         for event in events {
                             self.cursor = event.seq;
-                            frame.push_str(&format!("id: {}\nevent: {}\ndata: {}\n\n", event.seq, event.topic, event.data));
+                            frame.push_str(&format!(
+                                "id: {}\nevent: {}\ndata: {}\n\n",
+                                event.seq, event.topic, event.data
+                            ));
                         }
                         (Bytes::from(frame), Some(self))
                     }
@@ -239,14 +304,19 @@ impl Stream {
 }
 
 type Pending = Pin<Box<dyn Future<Output = (Bytes, Option<Stream>)> + Send>>;
-enum EventBody { Ready(Stream), Waiting(Pending), Done }
+enum EventBody {
+    Ready(Stream),
+    Waiting(Pending),
+    Done,
+}
 
 impl HttpBody for EventBody {
     type Data = Bytes;
     type Error = Infallible;
-    fn poll_frame(self: Pin<&mut Self>, cx: &mut Context<'_>)
-        -> Poll<Option<Result<Frame<Bytes>, Infallible>>>
-    {
+    fn poll_frame(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Bytes>, Infallible>>> {
         let this = self.get_mut();
         match std::mem::replace(this, Self::Done) {
             Self::Ready(events) => {
@@ -254,16 +324,23 @@ impl HttpBody for EventBody {
                 Poll::Ready(Some(Ok(Frame::data(Bytes::from_static(READY)))))
             }
             Self::Waiting(mut pending) => match pending.as_mut().poll(cx) {
-                Poll::Pending => { *this = Self::Waiting(pending); Poll::Pending }
+                Poll::Pending => {
+                    *this = Self::Waiting(pending);
+                    Poll::Pending
+                }
                 Poll::Ready((frame, rest)) => {
-                    if let Some(events) = rest { *this = Self::Waiting(Box::pin(events.next())); }
+                    if let Some(events) = rest {
+                        *this = Self::Waiting(Box::pin(events.next()));
+                    }
                     Poll::Ready(Some(Ok(Frame::data(frame))))
                 }
             },
             Self::Done => Poll::Ready(None),
         }
     }
-    fn is_end_stream(&self) -> bool { matches!(self, Self::Done) }
+    fn is_end_stream(&self) -> bool {
+        matches!(self, Self::Done)
+    }
 }
 
 #[cfg(test)]

@@ -113,12 +113,16 @@ pub(crate) fn endpoint_host(
 /// A user-selected CONNECT proxy origin. Keep URL credentials and implicit
 /// schemes out of both the saved public view and the check's durable receipt.
 pub(super) fn http_proxy(value: &str) -> Result<String, AgentConfigError> {
-    let bad = || AgentConfigError::InvalidInput(
-        "代理应为 http:// 或 https:// 的主机与端口，不含账号、密码、路径、查询或片段。",
-    );
+    let bad = || {
+        AgentConfigError::InvalidInput(
+            "代理应为 http:// 或 https:// 的主机与端口，不含账号、密码、路径、查询或片段。",
+        )
+    };
     if !text(value, 2048)
         || value.chars().any(char::is_whitespace)
-        || value.chars().any(|c| matches!(c, '@' | '?' | '#' | '\\' | '%'))
+        || value
+            .chars()
+            .any(|c| matches!(c, '@' | '?' | '#' | '\\' | '%'))
     {
         return Err(bad());
     }
@@ -159,9 +163,8 @@ pub(super) fn channel(input: &ChannelInput, secret: Option<&str>) -> Result<(), 
         return Err(AgentConfigError::InvalidInput("模型列表超过上限。"));
     }
     const MAX_TOKEN_COUNT: u64 = 9_007_199_254_740_991;
-    let valid_tokens = |values: &[String]| {
-        values.len() <= 16 && values.iter().all(|value| text(value, 64))
-    };
+    let valid_tokens =
+        |values: &[String]| values.len() <= 16 && values.iter().all(|value| text(value, 64));
     let mut ids = BTreeSet::new();
     for model in &input.models {
         if !text(&model.id, 256)

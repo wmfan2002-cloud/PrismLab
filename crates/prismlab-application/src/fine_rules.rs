@@ -119,8 +119,7 @@ pub struct FineRuleGrant {
 
 impl FineRuleGrant {
     pub fn effective_domains(&self) -> GranularApprovalDomains {
-        self.domains
-            .unwrap_or_else(|| self.rules.default_domains())
+        self.domains.unwrap_or_else(|| self.rules.default_domains())
     }
 }
 
@@ -338,8 +337,14 @@ mod tests {
         let task_rules = FineToolRules::task_default();
         let all_ask_rules = FineToolRules::AllAsk {};
 
-        for rules in [DomainApprovalPolicy::Ask, DomainApprovalPolicy::AllowInScope] {
-            for sandbox in [DomainApprovalPolicy::Ask, DomainApprovalPolicy::AllowInScope] {
+        for rules in [
+            DomainApprovalPolicy::Ask,
+            DomainApprovalPolicy::AllowInScope,
+        ] {
+            for sandbox in [
+                DomainApprovalPolicy::Ask,
+                DomainApprovalPolicy::AllowInScope,
+            ] {
                 let domains = GranularApprovalDomains {
                     rules,
                     sandbox,

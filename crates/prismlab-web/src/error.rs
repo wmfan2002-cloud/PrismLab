@@ -515,9 +515,7 @@ impl From<prismlab_collaboration::CollaborationError> for ApiError {
                 "当前模式或配置尚不支持安全启动，请检查实例配置；未静默切换执行模式。"
             }
             E::CoordinatorLocked => "仍有进行中的工作，不能更换主控。",
-            E::WorkerInstanceBusy => {
-                "该执行者仍有进行中的任务，暂不能更改运行时基础配置。"
-            }
+            E::WorkerInstanceBusy => "该执行者仍有进行中的任务，暂不能更改运行时基础配置。",
             E::TurnActive => "当前轮次执行中，不能立即重启；请选择本轮结束后重启。",
             E::VersionConflict => "项目状态已更新，请重新载入核对。",
             E::IdempotencyConflict => "命令标识已用于不同内容。",

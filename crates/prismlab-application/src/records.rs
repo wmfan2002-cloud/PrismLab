@@ -484,10 +484,21 @@ pub(crate) fn apply(
             coordinator.clone().map(InstanceId::new).transpose()?,
             reason.clone(),
         )?,
-        Command::RebindCoordinator { command_id, coordinator, reason } => task.rebind_coordinator(
-            command_id.clone(), coordinator.clone().map(InstanceId::new).transpose()?, reason.clone(),
+        Command::RebindCoordinator {
+            command_id,
+            coordinator,
+            reason,
+        } => task.rebind_coordinator(
+            command_id.clone(),
+            coordinator.clone().map(InstanceId::new).transpose()?,
+            reason.clone(),
         )?,
-        Command::WithdrawRun { run, command_id, reason, at_ms } => task.withdraw_unstarted_run(
+        Command::WithdrawRun {
+            run,
+            command_id,
+            reason,
+            at_ms,
+        } => task.withdraw_unstarted_run(
             &RunId::new(run.clone())?,
             command_id.clone(),
             actor.actor()?,

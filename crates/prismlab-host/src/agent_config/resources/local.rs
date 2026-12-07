@@ -1005,7 +1005,9 @@ impl AgentConfigService {
             definition: definition.view(),
             sources: found.view.sources.clone(),
             skill_import: match &definition {
-                StoredDefinition::Skill { bundle, .. } => Some(super::SkillImportReview::new(bundle, None)),
+                StoredDefinition::Skill { bundle, .. } => {
+                    Some(super::SkillImportReview::new(bundle, None))
+                }
                 _ => None,
             },
             skill_files: match &definition {

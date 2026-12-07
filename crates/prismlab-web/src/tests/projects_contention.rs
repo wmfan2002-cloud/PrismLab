@@ -38,11 +38,20 @@ async fn project_list_waits_for_a_concurrent_service_snapshot_without_reporting_
     // Finish that independent work before measuring the service preview's
     // exact one-slot-per-conversation admission below.
     tokio::time::timeout(Duration::from_secs(3), async {
-        while states.iter().any(|state| state.warming_coordinator.load(Ordering::Acquire)) {
+        while states
+            .iter()
+            .any(|state| state.warming_coordinator.load(Ordering::Acquire))
+        {
             tokio::task::yield_now().await;
         }
-    }).await.expect("conversation warmups did not finish");
-    assert!(states.iter().all(|state| state.work_slots.available_permits() == WORK_SLOTS));
+    })
+    .await
+    .expect("conversation warmups did not finish");
+    assert!(
+        states
+            .iter()
+            .all(|state| state.work_slots.available_permits() == WORK_SLOTS)
+    );
     for state in &states {
         let mut owner = state.owned.lock().unwrap();
         let version = owner.state().unwrap().version;
@@ -80,12 +89,17 @@ async fn project_list_waits_for_a_concurrent_service_snapshot_without_reporting_
     })
     .await;
     if let Err(error) = admitted {
-        let permits = states.iter().map(|state| state.work_slots.available_permits()).collect::<Vec<_>>();
+        let permits = states
+            .iter()
+            .map(|state| state.work_slots.available_permits())
+            .collect::<Vec<_>>();
         let finished = service.is_finished();
         let _ = release.send(());
         holder.await.unwrap();
         service.abort();
-        panic!("service preview admission timed out: {error:?}; available permits: {permits:?}; finished: {finished}");
+        panic!(
+            "service preview admission timed out: {error:?}; available permits: {permits:?}; finished: {finished}"
+        );
     }
     let shared_gate_available = server.service.gate.try_read().is_ok();
     let available_owner = states.first().unwrap();
@@ -96,7 +110,10 @@ async fn project_list_waits_for_a_concurrent_service_snapshot_without_reporting_
     let during_snapshot = tokio::time::timeout(Duration::from_millis(50), &mut listing).await;
     release.send(()).unwrap();
     holder.await.unwrap();
-    assert!(shared_gate_available, "a preview must allow concurrent admission");
+    assert!(
+        shared_gate_available,
+        "a preview must allow concurrent admission"
+    );
     independent_read.unwrap().unwrap();
     assert!(
         during_snapshot.is_err(),

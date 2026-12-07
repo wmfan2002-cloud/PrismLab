@@ -202,7 +202,10 @@ fn a_reselected_coordinator_waits_for_the_previous_process_to_close() {
     let record = owner.application.session(&session).unwrap();
     assert_eq!(record.attempts.len(), 2);
     assert_eq!(record.attempts[0].state, SessionAttemptState::Closed);
-    assert_eq!(record.current_attempt().state, SessionAttemptState::Starting);
+    assert_eq!(
+        record.current_attempt().state,
+        SessionAttemptState::Starting
+    );
     assert_eq!(started(&harness), processes + 1);
     tick(&mut owner, 2);
     let next = harness.peer("main");

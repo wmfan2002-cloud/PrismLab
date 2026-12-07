@@ -3,7 +3,10 @@
 //! masked observation of native authentication are selected. The caller edits
 //! and saves through the ordinary channel form.
 
-use std::{fmt, path::{Path, PathBuf}};
+use std::{
+    fmt,
+    path::{Path, PathBuf},
+};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -32,8 +35,11 @@ pub struct NativeChannelDraft {
 
 impl fmt::Debug for NativeChannelDraft {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("NativeChannelDraft").field("source_id", &self.source_id)
-            .field("protocol", &self.protocol).field("models", &self.models.len()).finish_non_exhaustive()
+        f.debug_struct("NativeChannelDraft")
+            .field("source_id", &self.source_id)
+            .field("protocol", &self.protocol)
+            .field("models", &self.models.len())
+            .finish_non_exhaustive()
     }
 }
 
@@ -110,25 +116,37 @@ fn normalized_base_url(value: &str) -> String {
 }
 
 pub(super) fn drafts(
-    runtime: ConfigRuntime, target: &Path, secondary: Option<&Path>, bytes: Option<&[u8]>,
+    runtime: ConfigRuntime,
+    target: &Path,
+    secondary: Option<&Path>,
+    bytes: Option<&[u8]>,
 ) -> Result<NativeChannelDrafts, AgentConfigError> {
     let mut out = NativeChannelDrafts {
-        runtime, target_path: target.into(), additional_paths: secondary.into_iter().map(Path::to_owned).collect(),
-        drafts: Vec::new(), notices: Vec::new(),
+        runtime,
+        target_path: target.into(),
+        additional_paths: secondary.into_iter().map(Path::to_owned).collect(),
+        drafts: Vec::new(),
+        notices: Vec::new(),
     };
-    if bytes.is_none() { out.notice("native_configuration_absent"); return Ok(out); }
+    if bytes.is_none() {
+        out.notice("native_configuration_absent");
+        return Ok(out);
+    }
     let doc = NativeDocument::parse(runtime, bytes)?;
     match runtime {
         ConfigRuntime::Claude => {
             let endpoint = field(&doc, &["env", "ANTHROPIC_BASE_URL"])?;
-            let selected = field(&doc, &["model"])?
-                .or(field(&doc, &["env", "ANTHROPIC_MODEL"])?);
+            let selected = field(&doc, &["model"])?.or(field(&doc, &["env", "ANTHROPIC_MODEL"])?);
             let mut models = Vec::new();
-            for value in selected.iter().chain([
-                field(&doc, &["env", "ANTHROPIC_DEFAULT_OPUS_MODEL"])?,
-                field(&doc, &["env", "ANTHROPIC_DEFAULT_SONNET_MODEL"])?,
-                field(&doc, &["env", "ANTHROPIC_DEFAULT_HAIKU_MODEL"])?,
-            ].iter().flatten()) {
+            for value in selected.iter().chain(
+                [
+                    field(&doc, &["env", "ANTHROPIC_DEFAULT_OPUS_MODEL"])?,
+                    field(&doc, &["env", "ANTHROPIC_DEFAULT_SONNET_MODEL"])?,
+                    field(&doc, &["env", "ANTHROPIC_DEFAULT_HAIKU_MODEL"])?,
+                ]
+                .iter()
+                .flatten(),
+            ) {
                 out.model(&mut models, value.as_str(), None);
             }
             let helper = field(&doc, &["apiKeyHelper"])?;
@@ -137,7 +155,10 @@ pub(super) fn drafts(
             let (auth_observed, key_mask) = if has_native_auth_source(helper.as_ref()) {
                 (AuthObserved::Unknown, None)
             } else {
-                merge_auth([literal_auth(auth_token.as_ref()), literal_auth(api_key.as_ref())])
+                merge_auth([
+                    literal_auth(auth_token.as_ref()),
+                    literal_auth(api_key.as_ref()),
+                ])
             };
             let suggested_auth = if has_native_auth_source(auth_token.as_ref())
                 && !has_native_auth_source(api_key.as_ref())
@@ -146,8 +167,16 @@ pub(super) fn drafts(
             } else {
                 Some(ApiAuthentication::XApiKey)
             };
-            out.add_with_auth_suggestion("Anthropic", Some(ApiProtocol::AnthropicMessages), endpoint.as_ref(), models,
-                selected.as_ref().and_then(Value::as_str), auth_observed, key_mask, suggested_auth);
+            out.add_with_auth_suggestion(
+                "Anthropic",
+                Some(ApiProtocol::AnthropicMessages),
+                endpoint.as_ref(),
+                models,
+                selected.as_ref().and_then(Value::as_str),
+                auth_observed,
+                key_mask,
+                suggested_auth,
+            );
         }
         ConfigRuntime::Codex => {
             let providers = field(&doc, &["model_providers"])?;
@@ -160,25 +189,41 @@ pub(super) fn drafts(
                 let ordered = active_id
                     .into_iter()
                     .filter_map(|id| providers.get_key_value(id))
-                    .chain(providers.iter().filter(|(id, _)| Some(id.as_str()) != active_id));
+                    .chain(
+                        providers
+                            .iter()
+                            .filter(|(id, _)| Some(id.as_str()) != active_id),
+                    );
                 for (id, provider) in ordered {
                     let provider = object(provider)?;
                     let protocol = match provider.get("wire_api") {
                         None => Some(ApiProtocol::OpenaiResponses),
-                        Some(Value::String(value)) if value == "responses" => Some(ApiProtocol::OpenaiResponses),
-                        Some(Value::String(value)) if value == "chat" => Some(ApiProtocol::OpenaiChat),
+                        Some(Value::String(value)) if value == "responses" => {
+                            Some(ApiProtocol::OpenaiResponses)
+                        }
+                        Some(Value::String(value)) if value == "chat" => {
+                            Some(ApiProtocol::OpenaiChat)
+                        }
                         Some(Value::String(_)) => None,
                         Some(_) => return Err(AgentConfigError::InvalidNativeConfiguration),
                     };
-                    let default = (selected_provider.as_ref().and_then(Value::as_str) == Some(id.as_str()))
-                        .then(|| selected.as_ref().and_then(Value::as_str)).flatten();
+                    let default = (selected_provider.as_ref().and_then(Value::as_str)
+                        == Some(id.as_str()))
+                    .then(|| selected.as_ref().and_then(Value::as_str))
+                    .flatten();
                     let mut models = Vec::new();
                     out.model(&mut models, default, None);
                     if let Some(profiles) = &profiles {
                         for profile in object(profiles)?.values() {
                             let profile = object(profile)?;
-                            if profile.get("model_provider").and_then(Value::as_str) == Some(id.as_str()) {
-                                out.model(&mut models, profile.get("model").and_then(Value::as_str), None);
+                            if profile.get("model_provider").and_then(Value::as_str)
+                                == Some(id.as_str())
+                            {
+                                out.model(
+                                    &mut models,
+                                    profile.get("model").and_then(Value::as_str),
+                                    None,
+                                );
                             }
                         }
                     }
@@ -187,8 +232,15 @@ pub(super) fn drafts(
                     } else {
                         literal_auth(provider.get("experimental_bearer_token"))
                     };
-                    out.add_with_auth(provider.get("name").and_then(Value::as_str).unwrap_or(id), protocol,
-                        provider.get("base_url"), models, default, auth_observed, key_mask);
+                    out.add_with_auth(
+                        provider.get("name").and_then(Value::as_str).unwrap_or(id),
+                        protocol,
+                        provider.get("base_url"),
+                        models,
+                        default,
+                        auth_observed,
+                        key_mask,
+                    );
                 }
             }
         }
@@ -204,9 +256,12 @@ pub(super) fn drafts(
                     let protocol = match provider.get("npm").and_then(Value::as_str) {
                         Some("@ai-sdk/anthropic") => Some(ApiProtocol::AnthropicMessages),
                         Some("@ai-sdk/openai") => Some(ApiProtocol::OpenaiResponses),
-                        Some("@ai-sdk/openai-compatible") => Some(ApiProtocol::OpenaiChat), _ => None,
+                        Some("@ai-sdk/openai-compatible") => Some(ApiProtocol::OpenaiChat),
+                        _ => None,
                     };
-                    let default = selected.as_ref().and_then(Value::as_str)
+                    let default = selected
+                        .as_ref()
+                        .and_then(Value::as_str)
                         .and_then(|selected| selected.strip_prefix(&format!("{id}/")));
                     let mut models = Vec::new();
                     if let Some(native_models) = provider.get("models") {
@@ -228,11 +283,17 @@ pub(super) fn drafts(
                     }
                     let options = provider.get("options").map(object).transpose()?;
                     let endpoint = options.and_then(|options| options.get("baseURL"));
-                    let (auth_observed, key_mask) = literal_auth(
-                        options.and_then(|options| options.get("apiKey")),
+                    let (auth_observed, key_mask) =
+                        literal_auth(options.and_then(|options| options.get("apiKey")));
+                    out.add_with_auth(
+                        provider.get("name").and_then(Value::as_str).unwrap_or(id),
+                        protocol,
+                        endpoint,
+                        models,
+                        default,
+                        auth_observed,
+                        key_mask,
                     );
-                    out.add_with_auth(provider.get("name").and_then(Value::as_str).unwrap_or(id), protocol,
-                        endpoint, models, default, auth_observed, key_mask);
                 }
             }
         }
@@ -242,14 +303,24 @@ pub(super) fn drafts(
             if let Some(providers) = field(&doc, &["models", "providers"])? {
                 for (id, provider) in object(&providers)?.iter() {
                     let provider = object(provider)?;
-                    let default = (selected_provider.as_ref().and_then(Value::as_str) == Some(id.as_str()))
-                        .then(|| selected.as_ref().and_then(Value::as_str)).flatten();
+                    let default = (selected_provider.as_ref().and_then(Value::as_str)
+                        == Some(id.as_str()))
+                    .then(|| selected.as_ref().and_then(Value::as_str))
+                    .flatten();
                     if let Some(models) = provider.get("models") {
                         let models = array(models)?;
                         if models.is_empty() {
-                            let (auth_observed, key_mask) = literal_auth_with_pi(provider.get("apiKey"));
-                            out.add_with_auth(id, native_api(provider.get("api")), provider.get("baseUrl"), Vec::new(), default,
-                                auth_observed, key_mask);
+                            let (auth_observed, key_mask) =
+                                literal_auth_with_pi(provider.get("apiKey"));
+                            out.add_with_auth(
+                                id,
+                                native_api(provider.get("api")),
+                                provider.get("baseUrl"),
+                                Vec::new(),
+                                default,
+                                auth_observed,
+                                key_mask,
+                            );
                         }
                         for model in models {
                             let mut entries = Vec::new();
@@ -273,16 +344,34 @@ pub(super) fn drafts(
                                 efforts,
                                 None,
                             );
-                            let protocol = native_api(model.get("api").or_else(|| provider.get("api")));
-                            let (auth_observed, key_mask) = literal_auth_with_pi(provider.get("apiKey"));
-                            out.add_with_auth(id, protocol, model.get("baseUrl").or_else(|| provider.get("baseUrl")), entries,
-                                default.filter(|selected| model.get("id").and_then(Value::as_str) == Some(*selected)),
-                                auth_observed, key_mask);
+                            let protocol =
+                                native_api(model.get("api").or_else(|| provider.get("api")));
+                            let (auth_observed, key_mask) =
+                                literal_auth_with_pi(provider.get("apiKey"));
+                            out.add_with_auth(
+                                id,
+                                protocol,
+                                model.get("baseUrl").or_else(|| provider.get("baseUrl")),
+                                entries,
+                                default.filter(|selected| {
+                                    model.get("id").and_then(Value::as_str) == Some(*selected)
+                                }),
+                                auth_observed,
+                                key_mask,
+                            );
                         }
                     } else {
-                        let (auth_observed, key_mask) = literal_auth_with_pi(provider.get("apiKey"));
-                        out.add_with_auth(id, native_api(provider.get("api")), provider.get("baseUrl"), Vec::new(), default,
-                            auth_observed, key_mask);
+                        let (auth_observed, key_mask) =
+                            literal_auth_with_pi(provider.get("apiKey"));
+                        out.add_with_auth(
+                            id,
+                            native_api(provider.get("api")),
+                            provider.get("baseUrl"),
+                            Vec::new(),
+                            default,
+                            auth_observed,
+                            key_mask,
+                        );
                     }
                 }
             }
@@ -294,7 +383,8 @@ pub(super) fn drafts(
                 for (id, provider) in object(&providers)?.iter() {
                     let provider = object(provider)?;
                     let protocol = match provider.get("type").and_then(Value::as_str) {
-                        Some("kimi" | "openai_legacy") => Some(ApiProtocol::OpenaiChat), _ => None,
+                        Some("kimi" | "openai_legacy") => Some(ApiProtocol::OpenaiChat),
+                        _ => None,
                     };
                     let mut models = Vec::new();
                     let mut default = None;
@@ -312,7 +402,8 @@ pub(super) fn drafts(
                                     .is_some_and(|caps| {
                                         caps.iter().any(|c| c.as_str() == Some("thinking"))
                                     });
-                                let reasoning = (has_thinking_cap || efforts.is_some()).then_some(true);
+                                let reasoning =
+                                    (has_thinking_cap || efforts.is_some()).then_some(true);
                                 out.model_with_efforts(
                                     &mut models,
                                     model.get("model").and_then(Value::as_str),
@@ -321,15 +412,23 @@ pub(super) fn drafts(
                                     efforts,
                                     default_effort,
                                 );
-                                if selected.as_ref().and_then(Value::as_str) == Some(name.as_str()) {
+                                if selected.as_ref().and_then(Value::as_str) == Some(name.as_str())
+                                {
                                     default = model.get("model").and_then(Value::as_str);
                                 }
                             }
                         }
                     }
                     let (auth_observed, key_mask) = literal_auth(provider.get("api_key"));
-                    out.add_with_auth(id, protocol, provider.get("base_url"), models, default,
-                        auth_observed, key_mask);
+                    out.add_with_auth(
+                        id,
+                        protocol,
+                        provider.get("base_url"),
+                        models,
+                        default,
+                        auth_observed,
+                        key_mask,
+                    );
                 }
             }
         }
@@ -346,11 +445,14 @@ pub(super) fn drafts(
             if let Some(providers) = field(&doc, &["providers"])? {
                 for (id, provider) in object(&providers)?.iter() {
                     let provider = object(provider)?;
-                    let prov_auth = merge_auth([literal_auth(provider.get("apiKey")), base_auth.clone()]);
+                    let prov_auth =
+                        merge_auth([literal_auth(provider.get("apiKey")), base_auth.clone()]);
                     let mut entries = Vec::new();
                     if let Some(models) = provider.get("models").and_then(Value::as_array) {
                         for model in models {
-                            let efforts = string_list_efforts(model.pointer("/thinking/supportedEffortLevels"));
+                            let efforts = string_list_efforts(
+                                model.pointer("/thinking/supportedEffortLevels"),
+                            );
                             let default_effort = model
                                 .pointer("/thinking/defaultEffortLevel")
                                 .and_then(Value::as_str)
@@ -371,8 +473,12 @@ pub(super) fn drafts(
                         .and_then(Value::as_str)
                         .and_then(|sel| sel.strip_prefix(&format!("{id}/")));
                     let protocol = match provider.get("api").and_then(Value::as_str) {
-                        Some("anthropic" | "anthropic-messages") => Some(ApiProtocol::AnthropicMessages),
-                        Some("openai-responses" | "responses") => Some(ApiProtocol::OpenaiResponses),
+                        Some("anthropic" | "anthropic-messages") => {
+                            Some(ApiProtocol::AnthropicMessages)
+                        }
+                        Some("openai-responses" | "responses") => {
+                            Some(ApiProtocol::OpenaiResponses)
+                        }
                         _ => Some(ApiProtocol::OpenaiChat),
                     };
                     out.add_with_auth(
@@ -391,7 +497,8 @@ pub(super) fn drafts(
                     let protocol = (id == "openai").then_some(ApiProtocol::OpenaiChat);
                     for model in array(models)? {
                         let mut entries = Vec::new();
-                        let efforts = string_list_efforts(model.pointer("/thinking/supportedEffortLevels"));
+                        let efforts =
+                            string_list_efforts(model.pointer("/thinking/supportedEffortLevels"));
                         let default_effort = model
                             .pointer("/thinking/defaultEffortLevel")
                             .and_then(Value::as_str)
@@ -422,9 +529,20 @@ pub(super) fn drafts(
                             env_ref_auth,
                             base_auth.clone(),
                         ]);
-                        out.add_with_auth("Qwen OpenAI", protocol, model.get("baseUrl").or(endpoint.as_ref()), entries,
-                            selected.as_ref().and_then(Value::as_str).filter(|selected| model.get("id").and_then(Value::as_str) == Some(*selected)),
-                            auth_observed, key_mask);
+                        out.add_with_auth(
+                            "Qwen OpenAI",
+                            protocol,
+                            model.get("baseUrl").or(endpoint.as_ref()),
+                            entries,
+                            selected
+                                .as_ref()
+                                .and_then(Value::as_str)
+                                .filter(|selected| {
+                                    model.get("id").and_then(Value::as_str) == Some(*selected)
+                                }),
+                            auth_observed,
+                            key_mask,
+                        );
                     }
                 }
             }
@@ -432,8 +550,16 @@ pub(super) fn drafts(
                 let mut models = Vec::new();
                 out.model(&mut models, selected.as_ref().and_then(Value::as_str), None);
                 let auth_type = field(&doc, &["security", "auth", "selectedType"])?;
-                out.add_with_auth("Qwen OpenAI", (auth_type.as_ref().and_then(Value::as_str) == Some("openai")).then_some(ApiProtocol::OpenaiChat),
-                    endpoint.as_ref(), models, selected.as_ref().and_then(Value::as_str), base_auth.0, base_auth.1);
+                out.add_with_auth(
+                    "Qwen OpenAI",
+                    (auth_type.as_ref().and_then(Value::as_str) == Some("openai"))
+                        .then_some(ApiProtocol::OpenaiChat),
+                    endpoint.as_ref(),
+                    models,
+                    selected.as_ref().and_then(Value::as_str),
+                    base_auth.0,
+                    base_auth.1,
+                );
             }
         }
         ConfigRuntime::Codebuddy => {
@@ -441,35 +567,64 @@ pub(super) fn drafts(
             if let Some(models) = field(&doc, &["models", "models"])? {
                 for model in array(&models)? {
                     let mut entries = Vec::new();
-                    out.model(&mut entries, model.get("id").and_then(Value::as_str), model.get("name").and_then(Value::as_str));
+                    out.model(
+                        &mut entries,
+                        model.get("id").and_then(Value::as_str),
+                        model.get("name").and_then(Value::as_str),
+                    );
                     let protocol = native_api(model.get("api"));
                     // CodeBuddy stores the chat operation URL, whereas a Lab
                     // channel stores the base before /chat/completions.
-                    let endpoint = model.get("url").map(|value| match (protocol, value.as_str()) {
-                        (Some(ApiProtocol::OpenaiChat), Some(url)) => Value::String(url.trim_end_matches('/')
-                            .strip_suffix("/chat/completions").unwrap_or(url).to_owned()),
-                        _ => value.clone(),
-                    });
+                    let endpoint = model
+                        .get("url")
+                        .map(|value| match (protocol, value.as_str()) {
+                            (Some(ApiProtocol::OpenaiChat), Some(url)) => Value::String(
+                                url.trim_end_matches('/')
+                                    .strip_suffix("/chat/completions")
+                                    .unwrap_or(url)
+                                    .to_owned(),
+                            ),
+                            _ => value.clone(),
+                        });
                     let (auth_observed, key_mask) = literal_auth(model.get("apiKey"));
-                    out.add_with_auth(model.get("vendor").and_then(Value::as_str).unwrap_or("CodeBuddy"), protocol,
-                        endpoint.as_ref(), entries, selected.as_ref().and_then(Value::as_str)
-                            .filter(|selected| model.get("id").and_then(Value::as_str) == Some(*selected)),
-                        auth_observed, key_mask);
+                    out.add_with_auth(
+                        model
+                            .get("vendor")
+                            .and_then(Value::as_str)
+                            .unwrap_or("CodeBuddy"),
+                        protocol,
+                        endpoint.as_ref(),
+                        entries,
+                        selected
+                            .as_ref()
+                            .and_then(Value::as_str)
+                            .filter(|selected| {
+                                model.get("id").and_then(Value::as_str) == Some(*selected)
+                            }),
+                        auth_observed,
+                        key_mask,
+                    );
                 }
             }
         }
         ConfigRuntime::Copilot => {
             let selected = field(&doc, &["settings", "model"])?;
             let models = field(&doc, &["models", "models"])?;
-            if let Some(providers) = field(&doc, &["models", "providers"])?.filter(|value| !value.is_null()) {
+            if let Some(providers) =
+                field(&doc, &["models", "providers"])?.filter(|value| !value.is_null())
+            {
                 for provider in array(&providers)? {
-                    let Some(id) = provider.get("name").and_then(Value::as_str) else { return Err(AgentConfigError::InvalidNativeConfiguration); };
+                    let Some(id) = provider.get("name").and_then(Value::as_str) else {
+                        return Err(AgentConfigError::InvalidNativeConfiguration);
+                    };
                     let protocol = match provider.get("type").and_then(Value::as_str) {
                         Some("anthropic") => Some(ApiProtocol::AnthropicMessages),
                         Some("openai") => match provider.get("wireApi").and_then(Value::as_str) {
                             Some("responses") => Some(ApiProtocol::OpenaiResponses),
-                            None | Some("completions" | "chat") => Some(ApiProtocol::OpenaiChat), _ => None,
-                        }, _ => None,
+                            None | Some("completions" | "chat") => Some(ApiProtocol::OpenaiChat),
+                            _ => None,
+                        },
+                        _ => None,
                     };
                     let mut entries = Vec::new();
                     if let Some(models) = models.as_ref().filter(|value| !value.is_null()) {
@@ -478,11 +633,12 @@ pub(super) fn drafts(
                                 let efforts = string_list_efforts(
                                     model.pointer("/capabilities/supports/reasoning_effort"),
                                 );
-                                let reasoning = efforts.as_ref().map(|e| !e.is_empty()).or_else(|| {
-                                    model
-                                        .pointer("/capabilities/supports/reasoning_effort")
-                                        .and_then(Value::as_bool)
-                                });
+                                let reasoning =
+                                    efforts.as_ref().map(|e| !e.is_empty()).or_else(|| {
+                                        model
+                                            .pointer("/capabilities/supports/reasoning_effort")
+                                            .and_then(Value::as_bool)
+                                    });
                                 out.model_with_efforts(
                                     &mut entries,
                                     model.get("id").and_then(Value::as_str),
@@ -494,15 +650,18 @@ pub(super) fn drafts(
                             }
                         }
                     }
-                    let default = selected.as_ref().and_then(Value::as_str)
+                    let default = selected
+                        .as_ref()
+                        .and_then(Value::as_str)
                         .and_then(|model| model.strip_prefix(&format!("{id}/")));
                     let api_key_val = provider.get("apiKey");
                     let bearer_val = provider.get("bearerToken");
-                    let (auth_observed, key_mask) = if protocol == Some(ApiProtocol::AnthropicMessages) {
-                        merge_auth([literal_auth(api_key_val), literal_auth(bearer_val)])
-                    } else {
-                        merge_auth([literal_auth(bearer_val), literal_auth(api_key_val)])
-                    };
+                    let (auth_observed, key_mask) =
+                        if protocol == Some(ApiProtocol::AnthropicMessages) {
+                            merge_auth([literal_auth(api_key_val), literal_auth(bearer_val)])
+                        } else {
+                            merge_auth([literal_auth(bearer_val), literal_auth(api_key_val)])
+                        };
                     let suggested_auth = if protocol == Some(ApiProtocol::AnthropicMessages)
                         && has_native_auth_source(bearer_val)
                         && !has_native_auth_source(api_key_val)
@@ -511,8 +670,16 @@ pub(super) fn drafts(
                     } else {
                         None
                     };
-                    out.add_with_auth_suggestion(id, protocol, provider.get("baseUrl"), entries, default,
-                        auth_observed, key_mask, suggested_auth);
+                    out.add_with_auth_suggestion(
+                        id,
+                        protocol,
+                        provider.get("baseUrl"),
+                        entries,
+                        default,
+                        auth_observed,
+                        key_mask,
+                        suggested_auth,
+                    );
                 }
             }
         }
@@ -520,11 +687,17 @@ pub(super) fn drafts(
             let selected = field(&doc, &["sessionDefaultSettings", "model"])?;
             if let Some(models) = field(&doc, &["customModels"])? {
                 for model in array(&models)? {
-                    let provider = model.get("provider").and_then(Value::as_str).unwrap_or("").to_lowercase().replace('_', "-");
+                    let provider = model
+                        .get("provider")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_lowercase()
+                        .replace('_', "-");
                     let protocol = match provider.as_str() {
                         "anthropic" => Some(ApiProtocol::AnthropicMessages),
                         "openai" => Some(ApiProtocol::OpenaiResponses),
-                        "generic-chat-completion-api" => Some(ApiProtocol::OpenaiChat), _ => None,
+                        "generic-chat-completion-api" => Some(ApiProtocol::OpenaiChat),
+                        _ => None,
                     };
                     let mut entries = Vec::new();
                     let wire_model = model.get("model").and_then(Value::as_str);
@@ -551,9 +724,22 @@ pub(super) fn drafts(
                     } else {
                         None
                     };
-                    out.add_with_auth_suggestion("Droid", protocol, model.get("baseUrl"), entries,
-                        selected.as_ref().and_then(Value::as_str).filter(|selected| model.get("id").and_then(Value::as_str) == Some(*selected)).and(wire_model),
-                        auth_observed, key_mask, suggested_auth);
+                    out.add_with_auth_suggestion(
+                        "Droid",
+                        protocol,
+                        model.get("baseUrl"),
+                        entries,
+                        selected
+                            .as_ref()
+                            .and_then(Value::as_str)
+                            .filter(|selected| {
+                                model.get("id").and_then(Value::as_str) == Some(*selected)
+                            })
+                            .and(wire_model),
+                        auth_observed,
+                        key_mask,
+                        suggested_auth,
+                    );
                 }
             }
         }
@@ -597,8 +783,15 @@ pub(super) fn drafts(
                     };
                     let default = (selected.as_ref().and_then(Value::as_str) == Some(id.as_str()))
                         .then_some(wire_model);
-                    out.add_with_auth("Grok Build", protocol, entry.get("base_url"), entries, default,
-                        auth_observed, key_mask);
+                    out.add_with_auth(
+                        "Grok Build",
+                        protocol,
+                        entry.get("base_url"),
+                        entries,
+                        default,
+                        auth_observed,
+                        key_mask,
+                    );
                 }
             }
         }
@@ -612,8 +805,10 @@ pub(super) fn drafts(
                 for (id, provider) in object(&providers)?.iter() {
                     let provider = object(provider)?;
                     let protocol = native_api(provider.get("api"));
-                    let default = (selected_provider.as_ref().and_then(Value::as_str) == Some(id.as_str()))
-                        .then(|| selected.as_ref().and_then(Value::as_str)).flatten();
+                    let default = (selected_provider.as_ref().and_then(Value::as_str)
+                        == Some(id.as_str()))
+                    .then(|| selected.as_ref().and_then(Value::as_str))
+                    .flatten();
                     let mut entries = Vec::new();
                     if let Some(models) = provider.get("models").and_then(Value::as_array) {
                         for model in models {
@@ -629,15 +824,20 @@ pub(super) fn drafts(
                             );
                         }
                     }
-                    let (auth_observed, key_mask) = match provider.get("apiKeyEnv").and_then(Value::as_str) {
-                        Some(env_name) => match refs.as_ref().and_then(|map| map.get(env_name)) {
-                            Some(val) => literal_auth(Some(val)),
-                            None => (AuthObserved::Unknown, None),
-                        },
-                        None => (AuthObserved::Absent, None),
-                    };
+                    let (auth_observed, key_mask) =
+                        match provider.get("apiKeyEnv").and_then(Value::as_str) {
+                            Some(env_name) => match refs.as_ref().and_then(|map| map.get(env_name))
+                            {
+                                Some(val) => literal_auth(Some(val)),
+                                None => (AuthObserved::Unknown, None),
+                            },
+                            None => (AuthObserved::Absent, None),
+                        };
                     out.add_with_auth(
-                        provider.get("displayName").and_then(Value::as_str).unwrap_or(id),
+                        provider
+                            .get("displayName")
+                            .and_then(Value::as_str)
+                            .unwrap_or(id),
                         protocol,
                         provider.get("baseURL"),
                         entries,
@@ -649,34 +849,49 @@ pub(super) fn drafts(
             }
         }
     }
-    if out.drafts.is_empty() && out.notices.is_empty() { out.notice("native_channel_connection_absent"); }
+    if out.drafts.is_empty() && out.notices.is_empty() {
+        out.notice("native_channel_connection_absent");
+    }
     Ok(out)
 }
 
 fn field(doc: &NativeDocument, path: &[&str]) -> Result<Option<Value>, AgentConfigError> {
-    Ok(doc.field(&path.iter().map(|part| (*part).into()).collect::<Vec<_>>())?.map(|field| field.value))
+    Ok(doc
+        .field(&path.iter().map(|part| (*part).into()).collect::<Vec<_>>())?
+        .map(|field| field.value))
 }
 
 fn object(value: &Value) -> Result<&serde_json::Map<String, Value>, AgentConfigError> {
-    value.as_object().ok_or(AgentConfigError::InvalidNativeConfiguration)
+    value
+        .as_object()
+        .ok_or(AgentConfigError::InvalidNativeConfiguration)
 }
 
 fn array(value: &Value) -> Result<&[Value], AgentConfigError> {
-    value.as_array().map(Vec::as_slice).ok_or(AgentConfigError::InvalidNativeConfiguration)
+    value
+        .as_array()
+        .map(Vec::as_slice)
+        .ok_or(AgentConfigError::InvalidNativeConfiguration)
 }
 
 fn native_api(value: Option<&Value>) -> Option<ApiProtocol> {
     match value.and_then(Value::as_str) {
         Some("anthropic-messages") => Some(ApiProtocol::AnthropicMessages),
         Some("openai-responses") => Some(ApiProtocol::OpenaiResponses),
-        Some("openai-completions") => Some(ApiProtocol::OpenaiChat), _ => None,
+        Some("openai-completions") => Some(ApiProtocol::OpenaiChat),
+        _ => None,
     }
 }
 
 fn public_text(value: &str, limit: usize) -> bool {
-    !value.is_empty() && value.trim() == value && value.len() <= limit
-        && !value.chars().any(char::is_control) && !value.contains(['{', '}', '@'])
-        && !["sk-", "ghp_", "github_pat_", "xoxb-"].iter().any(|prefix| value.contains(prefix))
+    !value.is_empty()
+        && value.trim() == value
+        && value.len() <= limit
+        && !value.chars().any(char::is_control)
+        && !value.contains(['{', '}', '@'])
+        && !["sk-", "ghp_", "github_pat_", "xoxb-"]
+            .iter()
+            .any(|prefix| value.contains(prefix))
 }
 
 fn literal_auth(value: Option<&Value>) -> (AuthObserved, Option<String>) {
@@ -698,10 +913,7 @@ fn has_native_auth_source(value: Option<&Value>) -> bool {
 }
 
 fn literal_auth_with_pi(value: Option<&Value>) -> (AuthObserved, Option<String>) {
-    if value
-        .and_then(Value::as_str)
-        .is_some_and(pi_auth_reference)
-    {
+    if value.and_then(Value::as_str).is_some_and(pi_auth_reference) {
         (AuthObserved::Unknown, None)
     } else {
         literal_auth(value)
@@ -799,7 +1011,10 @@ fn opencode_variant_efforts(model: &Value) -> Option<Vec<String>> {
             if out.len() >= 16 {
                 break;
             }
-            if let Some(tok) = item.get("id").and_then(Value::as_str).and_then(clean_effort_token)
+            if let Some(tok) = item
+                .get("id")
+                .and_then(Value::as_str)
+                .and_then(clean_effort_token)
                 && !out.iter().any(|existing| existing == &tok)
             {
                 out.push(tok);
@@ -877,7 +1092,9 @@ fn merge_model_metadata(known: &mut ChannelModel, incoming: ChannelModel) {
 
 impl NativeChannelDrafts {
     fn notice(&mut self, code: &'static str) {
-        if !self.notices.iter().any(|notice| notice == code) { self.notices.push(code.into()); }
+        if !self.notices.iter().any(|notice| notice == code) {
+            self.notices.push(code.into());
+        }
     }
 
     fn model(&mut self, models: &mut Vec<ChannelModel>, id: Option<&str>, label: Option<&str>) {
@@ -893,11 +1110,18 @@ impl NativeChannelDrafts {
         reasoning_efforts: Option<Vec<String>>,
         default_effort: Option<String>,
     ) {
-        let Some(id) = id else { return; };
-        if !public_text(id, 256) { self.notice("native_channel_model_not_public"); return; }
+        let Some(id) = id else {
+            return;
+        };
+        if !public_text(id, 256) {
+            self.notice("native_channel_model_not_public");
+            return;
+        }
         let candidate = ChannelModel {
             id: id.into(),
-            label: label.filter(|label| public_text(label, 256)).map(str::to_owned),
+            label: label
+                .filter(|label| public_text(label, 256))
+                .map(str::to_owned),
             origin: ModelOrigin::Manual,
             observed_at: None,
             reasoning,
@@ -909,10 +1133,14 @@ impl NativeChannelDrafts {
             merge_model_metadata(known, candidate);
             return;
         }
-        if models.len() >= MAX_MODELS { self.notice("native_channel_models_truncated"); return; }
+        if models.len() >= MAX_MODELS {
+            self.notice("native_channel_models_truncated");
+            return;
+        }
         models.push(candidate);
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn add_with_auth(
         &mut self,
         provider: &str,
@@ -923,9 +1151,19 @@ impl NativeChannelDrafts {
         auth_observed: AuthObserved,
         key_mask: Option<String>,
     ) {
-        self.add_with_auth_suggestion(provider, protocol, endpoint, models, default, auth_observed, key_mask, None);
+        self.add_with_auth_suggestion(
+            provider,
+            protocol,
+            endpoint,
+            models,
+            default,
+            auth_observed,
+            key_mask,
+            None,
+        );
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn add_with_auth_suggestion(
         &mut self,
         provider: &str,
@@ -937,19 +1175,33 @@ impl NativeChannelDrafts {
         key_mask: Option<String>,
         suggested_auth_override: Option<ApiAuthentication>,
     ) {
-        let Some(protocol) = protocol else { self.notice("native_channel_protocol_unknown"); return; };
-        let Some(endpoint) = endpoint else { self.notice("native_channel_connection_absent"); return; };
-        let Some(endpoint) = endpoint.as_str().filter(|endpoint| public_text(endpoint, 2048)
-            && validation::endpoint_host(endpoint, true).is_ok()) else {
-            self.notice("native_channel_endpoint_not_public"); return;
+        let Some(protocol) = protocol else {
+            self.notice("native_channel_protocol_unknown");
+            return;
         };
-        let provider = if public_text(provider, 160) { provider } else { self.runtime.id() };
+        let Some(endpoint) = endpoint else {
+            self.notice("native_channel_connection_absent");
+            return;
+        };
+        let Some(endpoint) = endpoint.as_str().filter(|endpoint| {
+            public_text(endpoint, 2048) && validation::endpoint_host(endpoint, true).is_ok()
+        }) else {
+            self.notice("native_channel_endpoint_not_public");
+            return;
+        };
+        let provider = if public_text(provider, 160) {
+            provider
+        } else {
+            self.runtime.id()
+        };
         let default = default.filter(|id| public_text(id, 256)).map(str::to_owned);
         self.model(&mut models, default.as_deref(), None);
         let mut truncated = false;
-        if let Some(existing) = self.drafts.iter_mut().find(|draft| draft.provider_label == provider
-            && draft.protocol == protocol && draft.base_url == endpoint)
-        {
+        if let Some(existing) = self.drafts.iter_mut().find(|draft| {
+            draft.provider_label == provider
+                && draft.protocol == protocol
+                && draft.base_url == endpoint
+        }) {
             if auth_observed == AuthObserved::Present
                 || existing.auth_observed == AuthObserved::Absent
                     && auth_observed == AuthObserved::Unknown
@@ -958,33 +1210,49 @@ impl NativeChannelDrafts {
                 existing.key_mask = key_mask;
             }
             for model in models {
-                if let Some(known) = existing.models.iter_mut().find(|known| known.id == model.id) {
+                if let Some(known) = existing
+                    .models
+                    .iter_mut()
+                    .find(|known| known.id == model.id)
+                {
                     merge_model_metadata(known, model);
                     continue;
                 }
-                if existing.models.len() < MAX_MODELS { existing.models.push(model); }
-                else { truncated = true; }
+                if existing.models.len() < MAX_MODELS {
+                    existing.models.push(model);
+                } else {
+                    truncated = true;
+                }
             }
-            if existing.default_model.is_none() { existing.default_model = default; }
-            if truncated { self.notice("native_channel_models_truncated"); }
+            if existing.default_model.is_none() {
+                existing.default_model = default;
+            }
+            if truncated {
+                self.notice("native_channel_models_truncated");
+            }
             return;
         }
-        if self.drafts.len() >= MAX_DRAFTS { self.notice("native_channel_drafts_truncated"); return; }
-        let suggested_auth = suggested_auth_override.unwrap_or(
-            if protocol == ApiProtocol::AnthropicMessages {
+        if self.drafts.len() >= MAX_DRAFTS {
+            self.notice("native_channel_drafts_truncated");
+            return;
+        }
+        let suggested_auth =
+            suggested_auth_override.unwrap_or(if protocol == ApiProtocol::AnthropicMessages {
                 ApiAuthentication::XApiKey
             } else {
                 ApiAuthentication::Bearer
-            },
-        );
+            });
         self.drafts.push(NativeChannelDraft {
             source_id: format!("native-{}-{}", self.runtime.id(), self.drafts.len() + 1),
-            name: provider.into(), provider_label: provider.into(),
-            protocol, base_url: endpoint.into(),
+            name: provider.into(),
+            provider_label: provider.into(),
+            protocol,
+            base_url: endpoint.into(),
             suggested_auth,
             auth_observed,
             key_mask,
-            models, default_model: default,
+            models,
+            default_model: default,
         });
     }
 }

@@ -20,6 +20,7 @@ import {
   type AppUpdateStatus,
   type AppUpdateView,
 } from '../api';
+import { useLabActivity } from '../labActivity';
 import { Button, Hint, InlineLoading, Modal, ModalFooter, Notice, publishToast } from '../ui';
 
 export const APP_UPDATE_INITIAL_DELAY_MS = 1500;
@@ -675,6 +676,7 @@ function AppUpdateModal({
   api?: AppUpdateApi | null;
   connected: boolean;
 }) {
+  const labActive = useLabActivity();
   const snapshot = useAppUpdateState();
   const { view, checking, downloading, downloadError, downloadOpened, modalOpen } = snapshot;
 
@@ -684,7 +686,7 @@ function AppUpdateModal({
     downloadState?.phase === 'downloading' || downloadState?.phase === 'verifying';
 
   useEffect(() => {
-    if (!modalOpen || !isActivelyDownloading || typeof activeApi?.appUpdate !== 'function') {
+    if (!labActive || !modalOpen || !isActivelyDownloading || typeof activeApi?.appUpdate !== 'function') {
       return;
     }
     let cancelled = false;
@@ -707,7 +709,7 @@ function AppUpdateModal({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [modalOpen, isActivelyDownloading, activeApi]);
+  }, [labActive, modalOpen, isActivelyDownloading, activeApi]);
 
   if (!modalOpen) return null;
 
@@ -1065,6 +1067,7 @@ export function AppUpdateControl({
   initialCheckDelayMs = APP_UPDATE_INITIAL_DELAY_MS,
   checkIntervalMs = APP_UPDATE_CHECK_INTERVAL_MS,
 }: AppUpdateControlProps) {
+  const labActive = useLabActivity();
   const snapshot = useAppUpdateState();
 
   // Register this control as the active modal host and sync api/connection state.
@@ -1081,7 +1084,7 @@ export function AppUpdateControl({
 
   // Quiet background check after idle delay + 6-hour periodic re-check while connected.
   useEffect(() => {
-    if (!connected || !api || typeof api.checkAppUpdate !== 'function') return;
+    if (!labActive || !connected || !api || typeof api.checkAppUpdate !== 'function') return;
 
     const controller = new AbortController();
     let intervalId: number | null = null;
@@ -1105,7 +1108,7 @@ export function AppUpdateControl({
       window.clearTimeout(timeoutId);
       if (intervalId !== null) window.clearInterval(intervalId);
     };
-  }, [api, connected, initialCheckDelayMs, checkIntervalMs]);
+  }, [labActive, api, connected, initialCheckDelayMs, checkIntervalMs]);
 
   const { view, checking, modalOpen } = snapshot;
   const isAvailable = view?.status === 'available';

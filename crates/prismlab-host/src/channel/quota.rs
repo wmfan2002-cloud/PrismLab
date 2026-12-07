@@ -150,7 +150,7 @@ fn seconds(value: &Value) -> Option<u64> {
             .filter(|value| *value <= 8_640_000_000_000_000);
     }
     let milliseconds = value.as_f64()? * 1000.0;
-    (milliseconds.is_finite() && milliseconds >= 0.0 && milliseconds <= 8_640_000_000_000_000.0)
+    (milliseconds.is_finite() && (0.0..=8_640_000_000_000_000.0).contains(&milliseconds))
         .then_some(milliseconds.ceil() as u64)
 }
 

@@ -81,7 +81,7 @@ impl ScanBudget {
         if self.visited_entries > self.max_visited_entries {
             return Err(TimeTravelError::SnapshotLimitExceeded);
         }
-        if self.visited_entries % 32 == 0 {
+        if self.visited_entries.is_multiple_of(32) {
             self.check_deadline()?;
         }
         Ok(())
@@ -1102,10 +1102,10 @@ impl TimeTravelStore {
     fn write_manifest(&self, manifest: &TimeTravelManifest) -> Result<(), TimeTravelError> {
         validate_manifest(manifest)?;
         let path = self.snapshot_root.join("manifest.json");
-        if let Ok(metadata) = fs::symlink_metadata(&path) {
-            if linked(&metadata) || !metadata.is_file() {
-                return Err(TimeTravelError::CorruptManifest);
-            }
+        if let Ok(metadata) = fs::symlink_metadata(&path)
+            && (linked(&metadata) || !metadata.is_file())
+        {
+            return Err(TimeTravelError::CorruptManifest);
         }
         let bytes = serde_json::to_vec(manifest)
             .map_err(|error| TimeTravelError::Storage(error.to_string()))?;
@@ -2178,7 +2178,7 @@ fn scan_workspace_with_budget(
     limits: SnapshotLimits,
     write_blobs: bool,
     snapshot_root: &Path,
-    mut budget: Option<&mut ScanBudget>,
+    budget: Option<&mut ScanBudget>,
 ) -> Result<WorkspaceScan, TimeTravelError> {
     let mut scan = WorkspaceScan::default();
     scan_directory(
@@ -2190,7 +2190,7 @@ fn scan_workspace_with_budget(
         snapshot_root,
         &mut scan,
         true,
-        budget.as_deref_mut(),
+        budget,
     )?;
     Ok(scan)
 }
@@ -2509,7 +2509,9 @@ fn validate_snapshot_entry(entry: &TimeTravelEntry) -> Result<(), TimeTravelErro
     let mut normalized_paths = BTreeSet::new();
     for (path, file) in &entry.files {
         validate_restorable_path(path).map_err(|_| TimeTravelError::CorruptManifest)?;
-        if !normalized_paths.insert(path_comparison_key(path)) {
+        // Reject case-insensitive duplicates on every OS so manifests stay portable
+        // between Linux, macOS, and Windows filesystems.
+        if !normalized_paths.insert(path.to_lowercase()) {
             return Err(TimeTravelError::CorruptManifest);
         }
         if !valid_digest(&file.sha256) {
@@ -2641,8 +2643,7 @@ fn is_sensitive_file(path: &str) -> bool {
 }
 
 fn is_sensitive_path(path: &str) -> bool {
-    path.split('/')
-        .any(|component| is_sensitive_file(component))
+    path.split('/').any(is_sensitive_file)
 }
 
 fn is_safe_env_template_path(path: &str) -> bool {

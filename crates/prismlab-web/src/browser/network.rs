@@ -208,7 +208,8 @@ async fn serve(
         let _ = source.shutdown().await;
         let mut discard = [0u8; 4096];
         let deadline = tokio::time::Instant::now() + Duration::from_millis(250);
-        while let Ok(Ok(read)) = tokio::time::timeout_at(deadline, source.read(&mut discard)).await {
+        while let Ok(Ok(read)) = tokio::time::timeout_at(deadline, source.read(&mut discard)).await
+        {
             if read == 0 {
                 break;
             }
@@ -495,10 +496,10 @@ async fn connect_proxy(proxy: &Upstream, target: SocketAddr) -> io::Result<Check
                 )
                 .await?;
             let response = header(&mut stream).await?;
-            if !std::str::from_utf8(&response)
+            if std::str::from_utf8(&response)
                 .ok()
                 .and_then(|value| value.lines().next())
-                .is_some_and(|line| line.split_whitespace().nth(1) == Some("200"))
+                .is_none_or(|line| line.split_whitespace().nth(1) != Some("200"))
             {
                 return Err(denied("upstream proxy refused connection"));
             }

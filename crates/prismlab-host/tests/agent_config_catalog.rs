@@ -31,8 +31,19 @@ fn agent_mut<'a>(document: &'a mut Value, id: &str) -> &'a mut Value {
 
 // The original versioned audit is independent of priority and file placement.
 const VERSIONED_AGENTS: &[&str] = &[
-    "claude", "codex", "opencode", "gemini", "antigravity", "pi", "stepcode", "omp", "hermes",
-    "kimi", "droid", "grok-build", "codebuddy",
+    "claude",
+    "codex",
+    "opencode",
+    "gemini",
+    "antigravity",
+    "pi",
+    "stepcode",
+    "omp",
+    "hermes",
+    "kimi",
+    "droid",
+    "grok-build",
+    "codebuddy",
 ];
 
 fn rejected(document: &Value) -> CatalogError {
@@ -1330,7 +1341,8 @@ fn restoration_and_lab_tool_strategies_belong_to_their_driver_family() {
         agent_mut(&mut value_document, agent)["control"][field] = json!("none");
         if field == "lab_tools" {
             // Conflict files only accompany the Pi extension strategy.
-            if let Some(control) = agent_mut(&mut value_document, agent)["control"].as_object_mut() {
+            if let Some(control) = agent_mut(&mut value_document, agent)["control"].as_object_mut()
+            {
                 control.remove("bridge_conflicts");
             }
         }
@@ -1508,7 +1520,10 @@ fn automatic_bypass_is_literal_bounded_evidenced_and_only_where_a_driver_reads_i
             .get("args_at")
             .is_none()
     );
-    assert_eq!(agent(&wire, "grok-build")["control"]["auto_bypass"]["args_at"], 4);
+    assert_eq!(
+        agent(&wire, "grok-build")["control"]["auto_bypass"]["args_at"],
+        4
+    );
     // An entry may omit the field entirely (older custom files).
     let mut old = document();
     agent_mut(&mut old, "opencode")["control"]
@@ -1535,7 +1550,11 @@ fn automatic_bypass_is_literal_bounded_evidenced_and_only_where_a_driver_reads_i
         ("gemini", "args_at", json!(0)),
         ("gemini", "args_at", json!(3)),
         ("opencode", "args_at", json!(1)),
-        ("opencode", "env", json!([{"name":"lower_case","value":"1"}])),
+        (
+            "opencode",
+            "env",
+            json!([{"name":"lower_case","value":"1"}]),
+        ),
         ("opencode", "env", json!([{"name":"1ST","value":"1"}])),
         (
             "opencode",
@@ -1543,7 +1562,11 @@ fn automatic_bypass_is_literal_bounded_evidenced_and_only_where_a_driver_reads_i
             json!([{"name":"PRISMLAB_BRIDGE_TOKEN","value":"1"}]),
         ),
         ("opencode", "env", json!([{"name":"A","value":""}])),
-        ("opencode", "env", json!([{"name":"A","value":"line\nbreak"}])),
+        (
+            "opencode",
+            "env",
+            json!([{"name":"A","value":"line\nbreak"}]),
+        ),
         ("opencode", "env", json!([{"name":"A","value":long}])),
         (
             "opencode",

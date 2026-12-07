@@ -272,15 +272,14 @@ impl SessionChannel {
                 .as_ref()
                 .is_some_and(crate::NativeHeaderObservation::incomplete)
                 && !matches!(source, Some(TurnErrorSource::Local));
-            let mut error =
-                build_with_forms(
-                    code,
-                    message,
-                    hint,
-                    &self.startup_stderr,
-                    &self.secret_forms,
-                    withhold,
-                );
+            let mut error = build_with_forms(
+                code,
+                message,
+                hint,
+                &self.startup_stderr,
+                &self.secret_forms,
+                withhold,
+            );
             if let Some(source) = source {
                 error.source = source;
             }

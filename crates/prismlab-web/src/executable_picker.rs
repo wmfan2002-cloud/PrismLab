@@ -155,7 +155,11 @@ impl ExecutablePicker {
         if *self.stopped.borrow() {
             let active = state.active.clone();
             state.close();
-            if let Some(operation) = state.entries.iter().find(|operation| Some(&operation.request_id) == active.as_ref()) {
+            if let Some(operation) = state
+                .entries
+                .iter()
+                .find(|operation| Some(&operation.request_id) == active.as_ref())
+            {
                 self.publish_operation(operation);
             }
         }
@@ -166,7 +170,11 @@ impl ExecutablePicker {
         if let Ok(mut state) = self.operations.lock() {
             let active = state.active.clone();
             state.close();
-            if let Some(operation) = state.entries.iter().find(|operation| Some(&operation.request_id) == active.as_ref()) {
+            if let Some(operation) = state
+                .entries
+                .iter()
+                .find(|operation| Some(&operation.request_id) == active.as_ref())
+            {
                 self.publish_operation(operation);
             }
         }
@@ -416,10 +424,13 @@ mod tests {
             cargo_toml.into_os_string().into_string().ok()
         );
         assert_eq!(selected.message, None);
-        assert_eq!(events.recorded("operation"), vec![
-            serde_json::json!({"kind":"executable_picker","id":"pick-file","state":"pending"}),
-            serde_json::json!({"kind":"executable_picker","id":"pick-file","state":"selected"}),
-        ]);
+        assert_eq!(
+            events.recorded("operation"),
+            vec![
+                serde_json::json!({"kind":"executable_picker","id":"pick-file","state":"pending"}),
+                serde_json::json!({"kind":"executable_picker","id":"pick-file","state":"selected"}),
+            ]
+        );
 
         // Directories must be rejected as InvalidFile.
         picker.start("pick-dir".into()).unwrap();

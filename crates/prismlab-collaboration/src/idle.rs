@@ -68,9 +68,10 @@ impl ProjectController {
             {
                 continue;
             }
-            let submitted = task.submissions().iter().any(|s| {
-                s.run_id.as_str() == worker.run_id && s.revision.get() == worker.revision
-            });
+            let submitted = task
+                .submissions()
+                .iter()
+                .any(|s| s.run_id.as_str() == worker.run_id && s.revision.get() == worker.revision);
             if !submitted
                 && active
                     .idle_since
@@ -153,7 +154,10 @@ impl ProjectController {
                 candidate.session_id.clone(),
             )
         });
-        Ok(candidates.into_iter().map(|(_, candidate)| candidate).collect())
+        Ok(candidates
+            .into_iter()
+            .map(|(_, candidate)| candidate)
+            .collect())
     }
 
     /// The service may choose an LRU candidate across conversations when its
@@ -426,9 +430,10 @@ impl ProjectController {
                 .task(&TaskId::new(&worker.task_id).map_err(|_| E::CorruptStore)?)
                 .map_err(app_error)?
                 .task;
-            let submitted = task.submissions().iter().any(|s| {
-                s.run_id.as_str() == worker.run_id && s.revision.get() == worker.revision
-            });
+            let submitted = task
+                .submissions()
+                .iter()
+                .any(|s| s.run_id.as_str() == worker.run_id && s.revision.get() == worker.revision);
             if !submitted
                 || self.executor_retry_waiting(&worker.run_id)?
                 || self.parked_input_waiting(worker)?
@@ -481,10 +486,10 @@ impl ProjectController {
                 return Ok(Some(self.session_capacity_reason()));
             }
         }
-        if self.admission_reason(instance, true, work)? == Some("global_process_limit") {
-            if !self.park_idle_executor()? {
-                let _ = self.reclaim_submitted_idle_executor()?;
-            }
+        if self.admission_reason(instance, true, work)? == Some("global_process_limit")
+            && !self.park_idle_executor()?
+        {
+            let _ = self.reclaim_submitted_idle_executor()?;
         }
         self.admission_reason(instance, true, work)
     }

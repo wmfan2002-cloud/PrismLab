@@ -52,11 +52,7 @@ fn wrap_output(body: String, bom: bool, crlf: bool) -> String {
     } else {
         body
     };
-    if bom {
-        format!("\u{feff}{body}")
-    } else {
-        body
-    }
+    if bom { format!("\u{feff}{body}") } else { body }
 }
 
 fn raw_lines(body: &str) -> Vec<String> {
@@ -412,11 +408,16 @@ fn format_yaml_string(text: &str) -> Result<String, AgentConfigError> {
         && text.parse::<i64>().is_err()
         && text.parse::<u64>().is_err()
         && text.parse::<f64>().is_err()
-        && !text.starts_with(['-', '?', ':', ',', '[', ']', '{', '}', '#', '&', '*', '!', '|', '>', '\'', '"', '%', '@', '`'])
+        && !text.starts_with([
+            '-', '?', ':', ',', '[', ']', '{', '}', '#', '&', '*', '!', '|', '>', '\'', '"', '%',
+            '@', '`',
+        ])
         && !text.contains(": ")
         && !text.contains(" #")
         && !text.ends_with(':')
-        && text.chars().all(|ch| !ch.is_control() && !matches!(ch, '[' | ']' | '{' | '}' | ',' | '"' | '\'' | '\\'));
+        && text.chars().all(|ch| {
+            !ch.is_control() && !matches!(ch, '[' | ']' | '{' | '}' | ',' | '"' | '\'' | '\\')
+        });
     if safe_plain {
         Ok(text.to_owned())
     } else {
@@ -436,7 +437,11 @@ fn format_yaml_key(key: &str) -> Result<String, AgentConfigError> {
     }
 }
 
-fn render_yaml_value(value: &Value, indent: usize, out: &mut Vec<String>) -> Result<(), AgentConfigError> {
+fn render_yaml_value(
+    value: &Value,
+    indent: usize,
+    out: &mut Vec<String>,
+) -> Result<(), AgentConfigError> {
     let pad = " ".repeat(indent);
     match value {
         Value::Object(map) => {
@@ -444,7 +449,14 @@ fn render_yaml_value(value: &Value, indent: usize, out: &mut Vec<String>) -> Res
                 out.push(format!("{pad}{{}}"));
                 return Ok(());
             }
-            let preferred = ["displayName", "apiKeyEnv", "api", "baseURL", "headers", "models"];
+            let preferred = [
+                "displayName",
+                "apiKeyEnv",
+                "api",
+                "baseURL",
+                "headers",
+                "models",
+            ];
             let mut keys: Vec<&String> = Vec::with_capacity(map.len());
             for name in preferred {
                 if let Some((key, _)) = map.get_key_value(name) {
@@ -482,7 +494,8 @@ fn render_yaml_value(value: &Value, indent: usize, out: &mut Vec<String>) -> Res
             for item in items {
                 match item {
                     Value::Object(map) if !map.is_empty() => {
-                        let preferred = ["id", "name", "contextWindow", "input", "reasoningEfforts"];
+                        let preferred =
+                            ["id", "name", "contextWindow", "input", "reasoningEfforts"];
                         let mut keys: Vec<&String> = Vec::with_capacity(map.len());
                         for name in preferred {
                             if let Some((key, _)) = map.get_key_value(name) {
@@ -545,7 +558,9 @@ fn render_yaml_value(value: &Value, indent: usize, out: &mut Vec<String>) -> Res
 // cordis.patch.yml (settings)
 // ============================================================================
 
-fn scan_patch_entries(lines: &[String]) -> Result<(Vec<PatchEntry>, Option<usize>), AgentConfigError> {
+fn scan_patch_entries(
+    lines: &[String],
+) -> Result<(Vec<PatchEntry>, Option<usize>), AgentConfigError> {
     if lines.len() > MAX_YAML_LINES {
         return Err(AgentConfigError::InvalidNativeConfiguration);
     }
@@ -666,18 +681,25 @@ fn find_mapping_child(
             block_end -= 1;
         }
         if key == target_key {
-            return Ok(Some((block_start, block_end, target_indent, rest.to_owned())));
+            return Ok(Some((
+                block_start,
+                block_end,
+                target_indent,
+                rest.to_owned(),
+            )));
         }
     }
     Ok(None)
 }
+
+type MappingChild = (String, usize, usize, usize, String);
 
 fn list_mapping_children(
     lines: &[String],
     range_start: usize,
     range_end: usize,
     min_indent: usize,
-) -> Result<Vec<(String, usize, usize, usize, String)>, AgentConfigError> {
+) -> Result<Vec<MappingChild>, AgentConfigError> {
     let mut children = Vec::new();
     let mut index = range_start;
     let mut child_indent: Option<usize> = None;
@@ -728,12 +750,8 @@ fn list_mapping_children(
 fn entry_body_start(entry: &PatchEntry, lines: &[String]) -> Result<usize, AgentConfigError> {
     // Line `entry.start` starts with `- ` (possibly `- id: ...`); subsequent
     // keys in the entry are at indent 2 (typically starting at `entry.start + 1`).
-    let first_clean = uncomment(&lines[entry.start])?.trim();
-    if first_clean == "-" {
-        Ok(entry.start + 1)
-    } else {
-        Ok(entry.start + 1)
-    }
+    let _ = uncomment(&lines[entry.start])?;
+    Ok(entry.start + 1)
 }
 
 fn validate_patch(text: &str) -> Result<(), AgentConfigError> {
@@ -815,12 +833,10 @@ fn read_patch_entry_config_key(
         }
         if let Some((_, _, _, val_rest)) =
             find_mapping_child(lines, cfg_start + 1, cfg_end, None, key)?
+            && let Some(val) = parse_scalar(&val_rest, 0)
+            && !val.is_null()
         {
-            if let Some(val) = parse_scalar(&val_rest, 0)
-                && !val.is_null()
-            {
-                found = Some(val);
-            }
+            found = Some(val);
         }
     }
     Ok(found)
@@ -833,7 +849,10 @@ fn parse_route_block(lines: &[String], start: usize, end: usize, rest: &str) -> 
     parse_yaml_lines(&lines[start + 1..end])
 }
 
-fn read_patch_providers(lines: &[String], entries: &[PatchEntry]) -> Result<Option<Map<String, Value>>, AgentConfigError> {
+fn read_patch_providers(
+    lines: &[String],
+    entries: &[PatchEntry],
+) -> Result<Option<Map<String, Value>>, AgentConfigError> {
     let mut result = Map::new();
     let mut saw_providers = false;
     for entry in entries {
@@ -903,7 +922,10 @@ fn read_patch_route(
     Ok(found)
 }
 
-fn patch_field(text: Option<&str>, path: &[String]) -> Result<Option<FieldValue>, AgentConfigError> {
+fn patch_field(
+    text: Option<&str>,
+    path: &[String],
+) -> Result<Option<FieldValue>, AgentConfigError> {
     let Some(text) = text else {
         return Ok(None);
     };
@@ -911,20 +933,31 @@ fn patch_field(text: Option<&str>, path: &[String]) -> Result<Option<FieldValue>
     let lines = raw_lines(&body);
     let (entries, _) = scan_patch_entries(&lines)?;
     match path {
-        [key] if key == "acpProvider" => {
-            Ok(read_patch_entry_config_key(&lines, &entries, "acp", "provider")?.map(FieldValue::plain))
-        }
-        [key] if key == "acpModel" => {
-            Ok(read_patch_entry_config_key(&lines, &entries, "acp", "model")?.map(FieldValue::plain))
-        }
+        [key] if key == "acpProvider" => Ok(read_patch_entry_config_key(
+            &lines, &entries, "acp", "provider",
+        )?
+        .map(FieldValue::plain)),
+        [key] if key == "acpModel" => Ok(read_patch_entry_config_key(
+            &lines, &entries, "acp", "model",
+        )?
+        .map(FieldValue::plain)),
         [key] if key == "defaultProvider" => {
-            Ok(read_patch_entry_config_key(&lines, &entries, "agent-default-model", "provider")?.map(FieldValue::plain))
+            Ok(
+                read_patch_entry_config_key(&lines, &entries, "agent-default-model", "provider")?
+                    .map(FieldValue::plain),
+            )
         }
         [key] if key == "defaultModel" => {
-            Ok(read_patch_entry_config_key(&lines, &entries, "agent-default-model", "model")?.map(FieldValue::plain))
+            Ok(
+                read_patch_entry_config_key(&lines, &entries, "agent-default-model", "model")?
+                    .map(FieldValue::plain),
+            )
         }
-        [key] if key == "providers" => Ok(read_patch_providers(&lines, &entries)?.map(|map| FieldValue::plain(Value::Object(map)))),
-        [root, route] if root == "providers" => Ok(read_patch_route(&lines, &entries, route)?.map(FieldValue::plain)),
+        [key] if key == "providers" => Ok(read_patch_providers(&lines, &entries)?
+            .map(|map| FieldValue::plain(Value::Object(map)))),
+        [root, route] if root == "providers" => {
+            Ok(read_patch_route(&lines, &entries, route)?.map(FieldValue::plain))
+        }
         [root, route, rest @ ..] if root == "providers" && !rest.is_empty() => {
             let Some(mut value) = read_patch_route(&lines, &entries, route)? else {
                 return Ok(None);
@@ -989,10 +1022,7 @@ fn apply_entry_config_key_edit(
                     lines.insert(cfg_end, format!("{pad}{key}: {scalar}"));
                 }
             } else {
-                let insert = vec![
-                    "  config:".to_owned(),
-                    format!("    {key}: {scalar}"),
-                ];
+                let insert = vec!["  config:".to_owned(), format!("    {key}: {scalar}")];
                 lines.splice(entry.end..entry.end, insert);
             }
             Ok(())
@@ -1043,7 +1073,10 @@ fn apply_entry_config_key_edit(
     }
 }
 
-fn prune_empty_config_entry(lines: &mut Vec<String>, entry_id: &str) -> Result<(), AgentConfigError> {
+fn prune_empty_config_entry(
+    lines: &mut Vec<String>,
+    entry_id: &str,
+) -> Result<(), AgentConfigError> {
     let (entries, _) = scan_patch_entries(lines)?;
     let Some(entry) = entries
         .into_iter()
@@ -1210,7 +1243,8 @@ fn apply_provider_edit(
                         if prune_providers {
                             prune_empty_llm_pi_ai_entry(lines)?;
                         } else {
-                            lines[prov_start] = format!("{}providers: {{}}", " ".repeat(prov_indent));
+                            lines[prov_start] =
+                                format!("{}providers: {{}}", " ".repeat(prov_indent));
                         }
                     }
                 }
@@ -1238,7 +1272,10 @@ fn prune_empty_llm_pi_ai_entry(lines: &mut Vec<String>) -> Result<(), AgentConfi
     }
     let body_start = entry_body_start(&entry, lines)?;
     let children = list_mapping_children(lines, body_start, entry.end, 0)?;
-    if !children.iter().all(|(k, ..)| matches!(k.as_str(), "name" | "config")) {
+    if !children
+        .iter()
+        .all(|(k, ..)| matches!(k.as_str(), "name" | "config"))
+    {
         return Ok(());
     }
     let Some((_, cfg_start, cfg_end, cfg_indent, cfg_rest)) =
@@ -1317,7 +1354,9 @@ fn render_patch(
 // .credentials.yaml (models)
 // ============================================================================
 
-fn scan_top_level_map(lines: &[String]) -> Result<Vec<(String, LineBlock, String)>, AgentConfigError> {
+fn scan_top_level_map(
+    lines: &[String],
+) -> Result<Vec<(String, LineBlock, String)>, AgentConfigError> {
     if lines.len() > MAX_YAML_LINES {
         return Err(AgentConfigError::InvalidNativeConfiguration);
     }
@@ -1402,14 +1441,17 @@ fn read_credentials_refs(lines: &[String]) -> Result<Option<Map<String, Value>>,
     }
     let mut map = Map::new();
     for (key, _, _, _, val_rest) in list_mapping_children(lines, block.start + 1, block.end, 0)? {
-        let val = parse_scalar_string(&val_rest)
-            .ok_or(AgentConfigError::InvalidNativeConfiguration)?;
+        let val =
+            parse_scalar_string(&val_rest).ok_or(AgentConfigError::InvalidNativeConfiguration)?;
         map.insert(key, Value::String(val));
     }
     Ok(Some(map))
 }
 
-fn credentials_field(text: Option<&str>, path: &[String]) -> Result<Option<FieldValue>, AgentConfigError> {
+fn credentials_field(
+    text: Option<&str>,
+    path: &[String],
+) -> Result<Option<FieldValue>, AgentConfigError> {
     let Some(text) = text else {
         return Ok(None);
     };
@@ -1438,14 +1480,10 @@ fn render_credentials(
         .any(|path| path.first().is_some_and(|part| part == "refs"));
     for edit in edits {
         let [root, env_key] = edit.path.as_slice() else {
-            return Err(AgentConfigError::InvalidInput(
-                "DSH 凭据字段路径不受支持。",
-            ));
+            return Err(AgentConfigError::InvalidInput("DSH 凭据字段路径不受支持。"));
         };
         if root != "refs" {
-            return Err(AgentConfigError::InvalidInput(
-                "DSH 凭据字段路径不受支持。",
-            ));
+            return Err(AgentConfigError::InvalidInput("DSH 凭据字段路径不受支持。"));
         }
         let sections = scan_top_level_map(&lines)?;
         let refs_section = sections.iter().find(|(key, ..)| key == "refs").cloned();
@@ -1479,10 +1517,8 @@ fn render_credentials(
                         } else {
                             let children =
                                 list_mapping_children(&lines, block.start + 1, block.end, 0)?;
-                            let child_indent = children
-                                .first()
-                                .map(|(_, _, _, lvl, _)| *lvl)
-                                .unwrap_or(2);
+                            let child_indent =
+                                children.first().map(|(_, _, _, lvl, _)| *lvl).unwrap_or(2);
                             let entry_line =
                                 format!("{}{formatted_key}: {quoted}", " ".repeat(child_indent));
                             if let Some((_, c_start, c_end, _, _)) =
@@ -1515,7 +1551,8 @@ fn render_credentials(
                             let remaining = children.len().saturating_sub(1);
                             lines.drain(*c_start..*c_end);
                             if remaining == 0 {
-                                let refs_has_comments = lines[block.start..block.end - (c_end - c_start)]
+                                let refs_has_comments = lines
+                                    [block.start..block.end - (c_end - c_start)]
                                     .iter()
                                     .any(|line| line_has_comment(line));
                                 if prune_refs && !refs_has_comments {
@@ -1525,27 +1562,29 @@ fn render_credentials(
                                 }
                             }
                         }
-                    } else if !rest.is_empty() && rest != "{}" && rest != "null" && rest != "~" {
-                        if let Some(mut map) =
+                    } else if !rest.is_empty()
+                        && rest != "{}"
+                        && rest != "null"
+                        && rest != "~"
+                        && let Some(mut map) =
                             parse_scalar(&rest, 0).and_then(|v| v.as_object().cloned())
-                        {
-                            map.remove(env_key);
-                            if map.is_empty() {
-                                if prune_refs && !line_has_comment(&lines[block.start]) {
-                                    lines.remove(block.start);
-                                } else {
-                                    lines[block.start] = "refs: {}".to_owned();
-                                }
+                    {
+                        map.remove(env_key);
+                        if map.is_empty() {
+                            if prune_refs && !line_has_comment(&lines[block.start]) {
+                                lines.remove(block.start);
                             } else {
-                                let mut rendered = vec!["refs:".to_owned()];
-                                for (k, v) in map {
-                                    let fk = format_yaml_key(&k)?;
-                                    let q = serde_json::to_string(v.as_str().unwrap_or(""))
-                                        .map_err(|_| AgentConfigError::InvalidNativeConfiguration)?;
-                                    rendered.push(format!("  {fk}: {q}"));
-                                }
-                                lines.splice(block.start..block.start + 1, rendered);
+                                lines[block.start] = "refs: {}".to_owned();
                             }
+                        } else {
+                            let mut rendered = vec!["refs:".to_owned()];
+                            for (k, v) in map {
+                                let fk = format_yaml_key(&k)?;
+                                let q = serde_json::to_string(v.as_str().unwrap_or(""))
+                                    .map_err(|_| AgentConfigError::InvalidNativeConfiguration)?;
+                                rendered.push(format!("  {fk}: {q}"));
+                            }
+                            lines.splice(block.start..block.start + 1, rendered);
                         }
                     }
                 }
@@ -1620,13 +1659,17 @@ pub(super) fn is_empty_without_comments(name: &str, text: &str) -> bool {
     render(name, Some(text), &[], &[]).is_ok_and(|out| out.empty_without_comments)
 }
 
+pub(super) type ParsedCordisProviders = (
+    Option<(String, String)>,
+    Option<String>,
+    Vec<(String, Value)>,
+);
+
 /// Read-only parser for local model discovery (`native_models.rs`): extracts
 /// `(default_provider, default_model)`, optional `default_reasoning_effort`,
 /// and all routes under `llm-pi-ai.config.providers` in source order without
 /// failing on unrelated `!!js` entries.
-pub(super) fn parse_cordis_providers(
-    text: &str,
-) -> Option<(Option<(String, String)>, Option<String>, Vec<(String, Value)>)> {
+pub(super) fn parse_cordis_providers(text: &str) -> Option<ParsedCordisProviders> {
     if text.len() > MAX_YAML_BYTES {
         return None;
     }
@@ -1655,14 +1698,9 @@ pub(super) fn parse_cordis_providers(
         .ok()
         .flatten()
         .or_else(|| {
-            read_patch_entry_config_key(
-                &lines,
-                &entries,
-                "agent-default-model",
-                "reasoningEffort",
-            )
-            .ok()
-            .flatten()
+            read_patch_entry_config_key(&lines, &entries, "agent-default-model", "reasoningEffort")
+                .ok()
+                .flatten()
         })
         .and_then(|v| v.as_str().map(str::to_owned));
     let default_selection = default_provider.zip(default_model);
@@ -1834,10 +1872,14 @@ mod tests {
         assert!(restored_text.contains("displayName: Magpie"));
         assert!(!restored_text.contains("PRISMLAB_API_KEY"));
         assert_eq!(
-            field("settings", Some(&restored_text), &["defaultProvider".into()])
-                .unwrap()
-                .unwrap()
-                .value,
+            field(
+                "settings",
+                Some(&restored_text),
+                &["defaultProvider".into()]
+            )
+            .unwrap()
+            .unwrap()
+            .value,
             json!("magpie")
         );
         assert_eq!(

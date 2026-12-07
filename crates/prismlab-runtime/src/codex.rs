@@ -1154,7 +1154,8 @@ impl CodexProtocol {
                     .ok_or(CodexError::InvalidState)?
                     .native_session_id()
                     .clone();
-                let turn_id = if let Some(turn) = result.get("turn").filter(|turn| !turn.is_null()) {
+                let turn_id = if let Some(turn) = result.get("turn").filter(|turn| !turn.is_null())
+                {
                     let turn_id = parse_turn(turn, "id")?;
                     require_in_progress(turn)?;
                     if self.ended_turns.contains_key(&turn_id) {
@@ -1918,7 +1919,11 @@ mod compaction_tests {
         ));
         assert!(protocol.active_turn_id().is_none());
         // Idle again: subsequent ordinary turn succeeds.
-        assert!(protocol.start_turn(RequestId::Integer(4), "continue").is_ok());
+        assert!(
+            protocol
+                .start_turn(RequestId::Integer(4), "continue")
+                .is_ok()
+        );
 
         let review = protocol
             .start_review(RequestId::Integer(5), Some("main"))
@@ -2027,7 +2032,11 @@ mod compaction_tests {
                 ..
             }
         ));
-        assert!(protocol.start_turn(RequestId::Integer(4), "still works").is_ok());
+        assert!(
+            protocol
+                .start_turn(RequestId::Integer(4), "still works")
+                .is_ok()
+        );
 
         // Case 4: busy thread refuses compaction.
         protocol

@@ -242,38 +242,55 @@ fn build_command(executable_path: &Path, profile_dir: &Path, proxy_port: u16) ->
 }
 
 fn ordinary(metadata: &fs::Metadata) -> bool {
-    if metadata.file_type().is_symlink() { return false; }
+    if metadata.file_type().is_symlink() {
+        return false;
+    }
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;
-        if metadata.file_attributes() & 0x0400 != 0 { return false; }
+        if metadata.file_attributes() & 0x0400 != 0 {
+            return false;
+        }
     }
     true
 }
 
 fn prepare_profile(profile: &Path) -> io::Result<()> {
-    if !profile.is_absolute() { return Err(io::Error::other("browser profile must be absolute")); }
+    if !profile.is_absolute() {
+        return Err(io::Error::other("browser profile must be absolute"));
+    }
     let mut chain = profile.ancestors().collect::<Vec<_>>();
     chain.reverse();
     for path in chain {
         match fs::symlink_metadata(path) {
             Ok(metadata) if metadata.is_dir() && ordinary(&metadata) => {}
-            Ok(_) => return Err(io::Error::other("browser profile has a link or reparse point")),
+            Ok(_) => {
+                return Err(io::Error::other(
+                    "browser profile has a link or reparse point",
+                ));
+            }
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
                 fs::create_dir(path)?;
                 let metadata = fs::symlink_metadata(path)?;
-                if !metadata.is_dir() || !ordinary(&metadata) { return Err(io::Error::other("unsafe browser profile")); }
+                if !metadata.is_dir() || !ordinary(&metadata) {
+                    return Err(io::Error::other("unsafe browser profile"));
+                }
             }
             Err(error) => return Err(error),
         }
     }
-    prismlab_host::agent_config::SystemAclBackend.secure_private_directory_only(profile)
+    prismlab_host::agent_config::SystemAclBackend
+        .secure_private_directory_only(profile)
         .map_err(|_| io::Error::other("cannot secure browser profile"))
 }
 
 fn try_read_active_port(path: &Path, launched_at: SystemTime) -> Option<(u16, String)> {
     let metadata = fs::symlink_metadata(path).ok()?;
-    if !metadata.is_file() || !ordinary(&metadata) || metadata.len() > 4096 || !crate::server::single_link(path) {
+    if !metadata.is_file()
+        || !ordinary(&metadata)
+        || metadata.len() > 4096
+        || !crate::server::single_link(path)
+    {
         return None;
     }
     let modified = metadata.modified().ok()?;
@@ -302,10 +319,31 @@ mod security_tests {
     #[test]
     fn browser_keeps_sandbox_and_cdp_has_no_origin_exception() {
         let command = build_command(Path::new("browser"), Path::new("profile"), 8123);
-        let arguments = command.get_args().map(|arg| arg.to_string_lossy().into_owned()).collect::<Vec<_>>();
-        assert!(arguments.iter().any(|arg| arg == "--remote-debugging-address=127.0.0.1"));
-        assert!(arguments.iter().any(|arg| arg == "--proxy-bypass-list=<-loopback>"));
-        assert!(arguments.iter().any(|arg| arg == "--proxy-server=http://127.0.0.1:8123"));
-        assert!(!arguments.iter().any(|arg| arg.starts_with("--remote-allow-origins") || arg == "--disable-gpu-sandbox" || arg == "--no-sandbox"));
+        let arguments = command
+            .get_args()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect::<Vec<_>>();
+        assert!(
+            arguments
+                .iter()
+                .any(|arg| arg == "--remote-debugging-address=127.0.0.1")
+        );
+        assert!(
+            arguments
+                .iter()
+                .any(|arg| arg == "--proxy-bypass-list=<-loopback>")
+        );
+        assert!(
+            arguments
+                .iter()
+                .any(|arg| arg == "--proxy-server=http://127.0.0.1:8123")
+        );
+        assert!(
+            !arguments
+                .iter()
+                .any(|arg| arg.starts_with("--remote-allow-origins")
+                    || arg == "--disable-gpu-sandbox"
+                    || arg == "--no-sandbox")
+        );
     }
 }

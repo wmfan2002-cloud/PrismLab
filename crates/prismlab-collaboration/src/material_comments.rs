@@ -24,6 +24,7 @@ const ROUTE_KIND: &str = "material_comment_route";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[allow(clippy::large_enum_variant)]
 pub enum MaterialCommentAnchor {
     Excerpt { reference: MaterialEvidenceRef },
     MaterialVersion { material: MaterialRef },

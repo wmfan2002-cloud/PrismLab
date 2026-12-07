@@ -294,12 +294,11 @@ async fn save(
         let mut db = open(&owner.registration.private_state, &project)?;
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(sql)?;
         let previous = tx.query_row("SELECT kind,key,version,write_id,value,updated_at_ms FROM drafts WHERE conversation=?1 AND kind=?2 AND key=?3", params![conversation, body.kind.name(), body.key], decode_row).optional().map_err(sql)?.map(decode).transpose()?;
-        if let Some(previous) = &previous {
-            if previous.write_id == body.write_id {
+        if let Some(previous) = &previous
+            && previous.write_id == body.write_id {
                 if previous.value != body.value { return Err(ApiError { status: StatusCode::CONFLICT, code: "draft_write_conflict", message: "草稿保存标识对应其他内容，请重新读取后核对。" }); }
                 return Ok(Json(serde_json::json!({"project_id":project,"conversation_id":conversation,"draft":previous})));
             }
-        }
         let current = previous.as_ref().map_or(Ok(0), |draft| draft.version.parse::<i64>().map_err(|_| storage()))?;
         if current != expected { return Err(ApiError { status: StatusCode::CONFLICT, code: "draft_version_conflict", message: "另一窗口已更新这份草稿。当前输入已保留，请核对两份内容。" }); }
         let version = current.checked_add(1).ok_or_else(storage)?;

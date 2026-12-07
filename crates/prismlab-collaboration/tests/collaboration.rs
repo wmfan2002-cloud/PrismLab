@@ -553,7 +553,13 @@ fn fine_feedback_uses_same_native_session_tool_free_and_user_input_switches_back
     assert_eq!(live.lock().unwrap().turns.len(), 2);
     let feedback_turn = live.lock().unwrap().turns[1].0.clone();
     let prompt = live.lock().unwrap().turns[1].1.clone();
-    assert!(!owner.conversation.turn(&feedback_turn).unwrap().summary_only);
+    assert!(
+        !owner
+            .conversation
+            .turn(&feedback_turn)
+            .unwrap()
+            .summary_only
+    );
     assert!(prompt.starts_with(
         "Executor or Lab feedback has arrived in this PrismLab coordination session."
     ));
@@ -2895,7 +2901,11 @@ fn normally_closed_coordinator_needs_project_resume_but_not_session_recovery() {
     harness.finish("main", ChannelTurnOutcome::Completed);
     tick(&mut owner, 1);
     owner
-        .control("pause-before-close", owner.state().unwrap().version, "pause")
+        .control(
+            "pause-before-close",
+            owner.state().unwrap().version,
+            "pause",
+        )
         .unwrap();
     owner.shutdown().unwrap();
     drop(owner);
@@ -4106,7 +4116,11 @@ fn queued_user_input_is_not_consumed_by_shutdown_or_reopening() {
         .unwrap();
     assert_eq!(owner.conversation.exit_input_summary().unwrap().0, 1);
     owner
-        .control("pause-before-shutdown", owner.state().unwrap().version, "pause")
+        .control(
+            "pause-before-shutdown",
+            owner.state().unwrap().version,
+            "pause",
+        )
         .unwrap();
     owner.shutdown().unwrap();
     tick(&mut owner, 3);

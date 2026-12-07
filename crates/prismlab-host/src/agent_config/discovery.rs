@@ -54,7 +54,10 @@ pub fn manual_executable_path_key(agent_id: &str) -> String {
     format!("prismlab.manual_executable.{agent_id}")
 }
 
-fn manual_executable_path<'a>(entry: &AgentEntry, env: &'a DiscoveryEnvironment) -> Option<&'a PathBuf> {
+fn manual_executable_path<'a>(
+    entry: &AgentEntry,
+    env: &'a DiscoveryEnvironment,
+) -> Option<&'a PathBuf> {
     env.variables.get(&manual_executable_path_key(&entry.id))
 }
 
@@ -148,7 +151,11 @@ pub trait DiscoveryFileSystem {
     ) -> io::Result<Option<Arc<HashSet<String>>>> {
         Ok(None)
     }
-    fn read_metadata(&self, path: &Path, limit: usize) -> Result<Option<Vec<u8>>, ExecutableSearchError> {
+    fn read_metadata(
+        &self,
+        path: &Path,
+        limit: usize,
+    ) -> Result<Option<Vec<u8>>, ExecutableSearchError> {
         let bytes = self.read_package(path)?;
         if bytes.as_ref().is_some_and(|bytes| bytes.len() > limit) {
             return Err(ExecutableSearchError::MetadataTooLarge);
@@ -208,7 +215,13 @@ impl DiscoveryFileSystem for LocalDiscoveryFileSystem {
     fn child_directories(&self, path: &Path) -> io::Result<Vec<PathBuf>> {
         let mut directories = fs::read_dir(path)?
             .filter_map(Result::ok)
-            .filter_map(|entry| entry.file_type().ok().filter(|kind| kind.is_dir()).map(|_| entry.path()))
+            .filter_map(|entry| {
+                entry
+                    .file_type()
+                    .ok()
+                    .filter(|kind| kind.is_dir())
+                    .map(|_| entry.path())
+            })
             .take(64)
             .collect::<Vec<_>>();
         directories.sort();
@@ -234,7 +247,11 @@ impl DiscoveryFileSystem for LocalDiscoveryFileSystem {
         Ok(prefix)
     }
 
-    fn read_metadata(&self, path: &Path, limit: usize) -> Result<Option<Vec<u8>>, ExecutableSearchError> {
+    fn read_metadata(
+        &self,
+        path: &Path,
+        limit: usize,
+    ) -> Result<Option<Vec<u8>>, ExecutableSearchError> {
         let metadata = match fs::symlink_metadata(path) {
             Ok(metadata) => metadata,
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -247,8 +264,12 @@ impl DiscoveryFileSystem for LocalDiscoveryFileSystem {
             return Err(ExecutableSearchError::MetadataTooLarge);
         }
         let mut bytes = Vec::new();
-        fs::File::open(path)?.take(limit as u64 + 1).read_to_end(&mut bytes)?;
-        if bytes.len() > limit { return Err(ExecutableSearchError::MetadataTooLarge); }
+        fs::File::open(path)?
+            .take(limit as u64 + 1)
+            .read_to_end(&mut bytes)?;
+        if bytes.len() > limit {
+            return Err(ExecutableSearchError::MetadataTooLarge);
+        }
         Ok(Some(bytes))
     }
 }
@@ -278,7 +299,9 @@ impl fmt::Display for ExecutableSearchError {
                 "包元数据无法安全核实。"
             }
             Self::VersionProbeFailed => "版本探测未返回有界、成功且可识别的响应。",
-            Self::StartupClosureUnconfirmed(_) => "探测进程的关闭尚待核对，完成核对后才能继续启动。",
+            Self::StartupClosureUnconfirmed(_) => {
+                "探测进程的关闭尚待核对，完成核对后才能继续启动。"
+            }
             Self::Io(_) => "发现路径暂不可访问。",
         })
     }
@@ -325,7 +348,12 @@ pub fn resolve_catalog_path(rule: &PathRule, env: &DiscoveryEnvironment) -> Opti
 fn environment_directory(env: &DiscoveryEnvironment, name: &str) -> Option<PathBuf> {
     env.variables
         .get(name)
-        .or_else(|| env.variables.iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value))
+        .or_else(|| {
+            env.variables
+                .iter()
+                .find(|(key, _)| key.eq_ignore_ascii_case(name))
+                .map(|(_, value)| value)
+        })
         .filter(|path| absolute(path))
         .cloned()
 }
@@ -341,22 +369,35 @@ fn npm_prefix_from_config(
     filesystem: &dyn DiscoveryFileSystem,
 ) -> Option<PathBuf> {
     let home = env.home.as_deref().filter(|path| absolute(path))?;
-    let bytes = filesystem.read_metadata(&home.join(".npmrc"), 64 * 1024).ok()??;
+    let bytes = filesystem
+        .read_metadata(&home.join(".npmrc"), 64 * 1024)
+        .ok()??;
     let text = std::str::from_utf8(&bytes).ok()?;
     for line in text.lines() {
         let line = line.trim();
-        if line.is_empty() || line.starts_with('#') || line.starts_with(';') { continue; }
-        let Some((key, value)) = line.split_once('=') else { continue; };
-        if !key.trim().eq_ignore_ascii_case("prefix") { continue; }
+        if line.is_empty() || line.starts_with('#') || line.starts_with(';') {
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        if !key.trim().eq_ignore_ascii_case("prefix") {
+            continue;
+        }
         let value = value.trim().trim_matches(['"', '\'']);
         let path = if value == "~" {
             home.to_path_buf()
-        } else if let Some(relative) = value.strip_prefix("~/").or_else(|| value.strip_prefix("~\\")) {
+        } else if let Some(relative) = value
+            .strip_prefix("~/")
+            .or_else(|| value.strip_prefix("~\\"))
+        {
             home.join(relative)
         } else {
             PathBuf::from(value)
         };
-        if path.is_absolute() { return Some(path); }
+        if path.is_absolute() {
+            return Some(path);
+        }
     }
     None
 }
@@ -369,7 +410,9 @@ fn add_versioned_manager_bins(
     filesystem: &dyn DiscoveryFileSystem,
     layout: &[&str],
 ) {
-    let Ok(versions) = filesystem.child_directories(root) else { return; };
+    let Ok(versions) = filesystem.child_directories(root) else {
+        return;
+    };
     for version in versions.into_iter().take(64) {
         for suffix in layout {
             let mut path = version.clone();
@@ -391,9 +434,17 @@ fn manager_search_directories(
 ) -> Vec<PathBuf> {
     let mut result = Vec::new();
     let mut seen = HashSet::new();
-    let Some(home) = env.home.as_deref().filter(|path| absolute(path)) else { return result; };
+    let Some(home) = env.home.as_deref().filter(|path| absolute(path)) else {
+        return result;
+    };
 
-    for relative in [".local/bin", ".cargo/bin", ".bun/bin", ".volta/bin", ".yarn/bin"] {
+    for relative in [
+        ".local/bin",
+        ".cargo/bin",
+        ".bun/bin",
+        ".volta/bin",
+        ".yarn/bin",
+    ] {
         add_directory(&mut result, &mut seen, home.join(relative));
     }
     if let Some(prefix) = &env.appdata {
@@ -429,16 +480,35 @@ fn manager_search_directories(
         let fnm = environment_directory(env, "FNM_DIR")
             .or_else(|| env.appdata.as_ref().map(|path| path.join("fnm")));
         if let Some(fnm) = fnm {
-            add_versioned_manager_bins(&mut result, &mut seen, &fnm.join("node-versions"), env.platform, filesystem, &["installation"]);
+            add_versioned_manager_bins(
+                &mut result,
+                &mut seen,
+                &fnm.join("node-versions"),
+                env.platform,
+                filesystem,
+                &["installation"],
+            );
         }
         let nvm = environment_directory(env, "NVM_HOME")
             .or_else(|| env.appdata.as_ref().map(|path| path.join("nvm")));
         if let Some(nvm) = nvm {
-            add_versioned_manager_bins(&mut result, &mut seen, &nvm, env.platform, filesystem, &[""]);
+            add_versioned_manager_bins(
+                &mut result,
+                &mut seen,
+                &nvm,
+                env.platform,
+                filesystem,
+                &[""],
+            );
         }
     } else {
         add_directory(&mut result, &mut seen, home.join(".linuxbrew/bin"));
-        for path in ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/home/linuxbrew/.linuxbrew/bin"] {
+        for path in [
+            "/opt/homebrew/bin",
+            "/usr/local/bin",
+            "/usr/bin",
+            "/home/linuxbrew/.linuxbrew/bin",
+        ] {
             add_directory(&mut result, &mut seen, PathBuf::from(path));
         }
         let nvm = environment_directory(env, "NVM_DIR").unwrap_or_else(|| home.join(".nvm"));
@@ -455,7 +525,9 @@ fn manager_search_directories(
             Some(home.join(".local/share/fnm/node-versions")),
         ];
         if env.platform == CatalogPlatform::Macos {
-            fnm_roots.push(Some(home.join("Library/Application Support/fnm/node-versions")));
+            fnm_roots.push(Some(
+                home.join("Library/Application Support/fnm/node-versions"),
+            ));
         }
         for root in fnm_roots.into_iter().flatten() {
             add_versioned_manager_bins(
@@ -468,7 +540,9 @@ fn manager_search_directories(
             );
         }
     }
-    if let Some(path) = environment_directory(env, "PNPM_HOME") { add_directory(&mut result, &mut seen, path); }
+    if let Some(path) = environment_directory(env, "PNPM_HOME") {
+        add_directory(&mut result, &mut seen, path);
+    }
     if let Some(path) = environment_directory(env, "NPM_CONFIG_PREFIX") {
         if env.platform == CatalogPlatform::Windows {
             add_directory(&mut result, &mut seen, path);
@@ -476,17 +550,38 @@ fn manager_search_directories(
             add_directory(&mut result, &mut seen, path.join("bin"));
         }
     }
-    if let Some(path) = environment_directory(env, "UV_TOOL_BIN_DIR") { add_directory(&mut result, &mut seen, path); }
-    if let Some(path) = environment_directory(env, "PIPX_BIN_DIR") { add_directory(&mut result, &mut seen, path); }
+    if let Some(path) = environment_directory(env, "UV_TOOL_BIN_DIR") {
+        add_directory(&mut result, &mut seen, path);
+    }
+    if let Some(path) = environment_directory(env, "PIPX_BIN_DIR") {
+        add_directory(&mut result, &mut seen, path);
+    }
     if let Some(path) = environment_directory(env, "YARN_GLOBAL_FOLDER") {
-        add_directory(&mut result, &mut seen, path.join("global/node_modules/.bin"));
+        add_directory(
+            &mut result,
+            &mut seen,
+            path.join("global/node_modules/.bin"),
+        );
         add_directory(&mut result, &mut seen, path.join("bin"));
     }
-    if let Some(path) = environment_directory(env, "CARGO_HOME") { add_directory(&mut result, &mut seen, path.join("bin")); }
-    if let Some(path) = environment_directory(env, "BUN_INSTALL") { add_directory(&mut result, &mut seen, path.join("bin")); }
-    if let Some(path) = environment_directory(env, "VOLTA_HOME") { add_directory(&mut result, &mut seen, path.join("bin")); }
-    let scoop_apps = environment_directory(env, "SCOOP").unwrap_or_else(|| home.join("scoop")).join("apps");
-    for app in filesystem.child_directories(&scoop_apps).unwrap_or_default().into_iter().take(64) {
+    if let Some(path) = environment_directory(env, "CARGO_HOME") {
+        add_directory(&mut result, &mut seen, path.join("bin"));
+    }
+    if let Some(path) = environment_directory(env, "BUN_INSTALL") {
+        add_directory(&mut result, &mut seen, path.join("bin"));
+    }
+    if let Some(path) = environment_directory(env, "VOLTA_HOME") {
+        add_directory(&mut result, &mut seen, path.join("bin"));
+    }
+    let scoop_apps = environment_directory(env, "SCOOP")
+        .unwrap_or_else(|| home.join("scoop"))
+        .join("apps");
+    for app in filesystem
+        .child_directories(&scoop_apps)
+        .unwrap_or_default()
+        .into_iter()
+        .take(64)
+    {
         add_directory(&mut result, &mut seen, app.join("current"));
     }
     result
@@ -494,7 +589,10 @@ fn manager_search_directories(
 
 fn same_directory(left: &Path, right: &Path) -> bool {
     let normalize = |path: &Path| {
-        let text = path.to_string_lossy().replace('\\', "/").to_ascii_lowercase();
+        let text = path
+            .to_string_lossy()
+            .replace('\\', "/")
+            .to_ascii_lowercase();
         text.strip_prefix("//?/")
             .unwrap_or(&text)
             .trim_end_matches('/')
@@ -607,12 +705,7 @@ fn manager_package_roots(
                 .take(16)
                 .map(|version| version.join("node_modules")),
         );
-        extend_package_roots_for_shim(
-            &mut roots,
-            shim_directory,
-            &pnpm,
-            pnpm_roots,
-        );
+        extend_package_roots_for_shim(&mut roots, shim_directory, &pnpm, pnpm_roots);
 
         let yarn_bin = local.join("Yarn/bin");
         extend_package_roots_for_shim(
@@ -683,11 +776,20 @@ fn manager_package_roots(
         } else {
             environment_directory(env, "NVM_DIR")
                 .map(|path| path.join("versions/node"))
-                .or_else(|| env.home.as_ref().map(|path| path.join(".nvm/versions/node")))
+                .or_else(|| {
+                    env.home
+                        .as_ref()
+                        .map(|path| path.join(".nvm/versions/node"))
+                })
         }
     });
     if let Some(nvm) = nvm {
-        for version in filesystem.child_directories(&nvm).unwrap_or_default().into_iter().take(32) {
+        for version in filesystem
+            .child_directories(&nvm)
+            .unwrap_or_default()
+            .into_iter()
+            .take(32)
+        {
             let bin = if env.platform == CatalogPlatform::Windows {
                 version.clone()
             } else {
@@ -697,7 +799,10 @@ fn manager_package_roots(
                 &mut roots,
                 shim_directory,
                 &bin,
-                [version.join("node_modules"), version.join("lib/node_modules")],
+                [
+                    version.join("node_modules"),
+                    version.join("lib/node_modules"),
+                ],
             );
         }
     }
@@ -710,7 +815,12 @@ fn manager_package_roots(
     });
     if let Some(fnm) = fnm {
         let versions = fnm.join("node-versions");
-        for version in filesystem.child_directories(&versions).unwrap_or_default().into_iter().take(32) {
+        for version in filesystem
+            .child_directories(&versions)
+            .unwrap_or_default()
+            .into_iter()
+            .take(32)
+        {
             let installation = version.join("installation");
             let bin = if env.platform == CatalogPlatform::Windows {
                 installation.clone()
@@ -800,12 +910,17 @@ struct BatchDirectoryListing {
     child_directories: Vec<PathBuf>,
 }
 
+type DirectoryListingCache =
+    Mutex<HashMap<PathBuf, Arc<OnceLock<Result<Arc<BatchDirectoryListing>, io::ErrorKind>>>>>;
+type FileKindCache =
+    Mutex<HashMap<PathBuf, Arc<OnceLock<Result<Option<DiscoveryFileKind>, io::ErrorKind>>>>>;
+
 /// The batch scanner keeps one bounded directory enumeration and one file
 /// metadata result per normalized path for the duration of a roster scan.
 struct BatchDiscoveryFileSystem {
     platform: CatalogPlatform,
-    directories: Mutex<HashMap<PathBuf, Arc<OnceLock<Result<Arc<BatchDirectoryListing>, io::ErrorKind>>>>>,
-    file_kinds: Mutex<HashMap<PathBuf, Arc<OnceLock<Result<Option<DiscoveryFileKind>, io::ErrorKind>>>>>,
+    directories: DirectoryListingCache,
+    file_kinds: FileKindCache,
 }
 
 impl BatchDiscoveryFileSystem {
@@ -840,10 +955,7 @@ impl BatchDiscoveryFileSystem {
                     file_names.insert(directory_name_key(name, self.platform));
                 }
                 if child_directories.len() < 64
-                    && entry
-                        .file_type()
-                        .ok()
-                        .is_some_and(|kind| kind.is_dir())
+                    && entry.file_type().ok().is_some_and(|kind| kind.is_dir())
                 {
                     child_directories.push(entry_path);
                 }
@@ -871,12 +983,11 @@ impl DiscoveryFileSystem for BatchDiscoveryFileSystem {
                 .or_insert_with(|| Arc::new(OnceLock::new()))
                 .clone()
         };
-        cell.get_or_init(|| {
+        (*cell.get_or_init(|| {
             LocalDiscoveryFileSystem
                 .file_kind(path)
                 .map_err(|error| error.kind())
-        })
-        .clone()
+        }))
         .map_err(io::Error::from)
     }
 
@@ -895,7 +1006,12 @@ impl DiscoveryFileSystem for BatchDiscoveryFileSystem {
     fn child_directories(&self, path: &Path) -> io::Result<Vec<PathBuf>> {
         match self.listing(path) {
             Ok(listing) => Ok(listing.child_directories.clone()),
-            Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => {
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+                ) =>
+            {
                 Ok(Vec::new())
             }
             Err(error) => Err(error),
@@ -909,14 +1025,23 @@ impl DiscoveryFileSystem for BatchDiscoveryFileSystem {
     ) -> io::Result<Option<Arc<HashSet<String>>>> {
         match self.listing(path) {
             Ok(listing) => Ok(Some(listing.file_names.clone())),
-            Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => {
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+                ) =>
+            {
                 Ok(Some(Arc::new(HashSet::new())))
             }
             Err(error) => Err(error),
         }
     }
 
-    fn read_metadata(&self, path: &Path, limit: usize) -> Result<Option<Vec<u8>>, ExecutableSearchError> {
+    fn read_metadata(
+        &self,
+        path: &Path,
+        limit: usize,
+    ) -> Result<Option<Vec<u8>>, ExecutableSearchError> {
         LocalDiscoveryFileSystem.read_metadata(path, limit)
     }
 
@@ -971,7 +1096,9 @@ fn discover_agent_with_manager_directories(
                         DiscoveryDiagnostic::FilesystemUnavailable
                     }
                     ExecutableSearchError::InvalidMetadata
-                    | ExecutableSearchError::MetadataTooLarge => DiscoveryDiagnostic::InvalidMetadata,
+                    | ExecutableSearchError::MetadataTooLarge => {
+                        DiscoveryDiagnostic::InvalidMetadata
+                    }
                     _ => DiscoveryDiagnostic::UnsupportedEntry,
                 },
             ),
@@ -995,7 +1122,12 @@ fn discover_agent_with_manager_directories(
         .path
         .iter()
         .cloned()
-        .chain(entry.extra_search_dirs.iter().filter_map(|rule| resolve_catalog_path(rule, env)))
+        .chain(
+            entry
+                .extra_search_dirs
+                .iter()
+                .filter_map(|rule| resolve_catalog_path(rule, env)),
+        )
         .chain(manager_directories)
     {
         if absolute(&directory) && search_seen.insert(path_key(&directory)) {
@@ -1006,7 +1138,12 @@ fn discover_agent_with_manager_directories(
         .path
         .iter()
         .cloned()
-        .chain(entry.extra_search_dirs.iter().filter_map(|rule| resolve_catalog_path(rule, env)))
+        .chain(
+            entry
+                .extra_search_dirs
+                .iter()
+                .filter_map(|rule| resolve_catalog_path(rule, env)),
+        )
         .filter(|directory| absolute(directory))
         .map(|directory| path_key(&directory))
         .collect::<HashSet<_>>();
@@ -1041,7 +1178,9 @@ fn discover_agent_with_manager_directories(
     }
     let (mut powershell_candidate, mut other_candidate) = (false, false);
     for candidate in executable_candidates(&entry.executable_names, directories, env.platform) {
-        let Some(parent) = candidate.parent() else { continue };
+        let Some(parent) = candidate.parent() else {
+            continue;
+        };
         let directory_key = path_key(parent);
         if let Some(names) = directory_file_names.get(&directory_key)
             && !candidate
@@ -1222,7 +1361,11 @@ fn managed_prismlab_antigravity(
                         .get("version")
                         .or_else(|| value.get("packageVersion"))
                         .and_then(Value::as_str)
-                        .filter(|v| !v.trim().is_empty() && v.len() <= 128 && !v.chars().any(char::is_control))
+                        .filter(|v| {
+                            !v.trim().is_empty()
+                                && v.len() <= 128
+                                && !v.chars().any(char::is_control)
+                        })
                         .map(str::to_owned)
                 });
             if package_version.is_none()
@@ -1243,7 +1386,9 @@ fn managed_prismlab_antigravity(
     // Direct drop-in inside PrismLab's managed antigravity folder.
     let direct_candidates = [
         root.join(binary_name),
-        prismlab_tools_root(env)?.join("antigravity-acp").join(binary_name),
+        prismlab_tools_root(env)?
+            .join("antigravity-acp")
+            .join(binary_name),
     ];
     for binary in direct_candidates {
         if require_file(filesystem, &binary).is_ok()
@@ -1776,11 +1921,13 @@ fn observe_version(entry: &DiscoveredExecutable) -> Result<String, ExecutableSea
     if entry.node_executable.is_some() {
         spec = spec.arg(entry.executable.as_os_str());
     }
-    let output = capture_output(spec.arg("--version"), Duration::from_secs(5), 4096)
-        .map_err(|error| error.startup_closure_id().map_or(
-            ExecutableSearchError::VersionProbeFailed,
-            ExecutableSearchError::StartupClosureUnconfirmed,
-        ))?;
+    let output =
+        capture_output(spec.arg("--version"), Duration::from_secs(5), 4096).map_err(|error| {
+            error.startup_closure_id().map_or(
+                ExecutableSearchError::VersionProbeFailed,
+                ExecutableSearchError::StartupClosureUnconfirmed,
+            )
+        })?;
     let text = std::str::from_utf8(&output.stdout)
         .map_err(|_| ExecutableSearchError::VersionProbeFailed)?
         .trim();
@@ -2018,18 +2165,23 @@ mod tests {
     #[test]
     fn antigravity_prefers_prismlab_builtin_managed_dir_and_ignores_t3_dir() {
         let temp = TempDir::new();
-        let arch = if cfg!(target_arch = "aarch64") { "arm64" } else { "x64" };
+        let arch = if cfg!(target_arch = "aarch64") {
+            "arm64"
+        } else {
+            "x64"
+        };
         let release = "0123456789abcdef0123456789abcdef";
         let localappdata = temp.path().join("AppData/Local");
 
         // Decoy T3 Code managed copy (must NEVER be discovered).
-        let t3_release = temp
-            .path()
-            .join(format!(".t3/tools/antigravity-acp/win32-{arch}/versions/{release}"));
+        let t3_release = temp.path().join(format!(
+            ".t3/tools/antigravity-acp/win32-{arch}/versions/{release}"
+        ));
         test_fs::create_dir_all(&t3_release).unwrap();
         test_fs::write(
-            temp.path()
-                .join(format!(".t3/tools/antigravity-acp/win32-{arch}/active.json")),
+            temp.path().join(format!(
+                ".t3/tools/antigravity-acp/win32-{arch}/active.json"
+            )),
             format!(r#"{{"releaseId":"{release}"}}"#),
         )
         .unwrap();
@@ -2067,7 +2219,8 @@ mod tests {
         );
 
         // Once PrismLab built-in managed release exists, it takes precedence over official path.
-        let managed_root = localappdata.join(format!("PrismLab/tools/antigravity-acp/win32-{arch}"));
+        let managed_root =
+            localappdata.join(format!("PrismLab/tools/antigravity-acp/win32-{arch}"));
         let managed_release = managed_root.join("versions").join(release);
         test_fs::create_dir_all(&managed_release).unwrap();
         test_fs::write(
@@ -2080,7 +2233,11 @@ mod tests {
             format!(r#"{{"releaseId":"{release}","version":"1.5.25"}}"#),
         )
         .unwrap();
-        test_fs::write(managed_release.join("agy.exe"), pe_with_version(1, 5, 25, 0)).unwrap();
+        test_fs::write(
+            managed_release.join("agy.exe"),
+            pe_with_version(1, 5, 25, 0),
+        )
+        .unwrap();
 
         let discovery = discover_agent(entry, &env);
         assert_eq!(discovery.executables.len(), 2);
@@ -2091,7 +2248,10 @@ mod tests {
                 .to_ascii_lowercase()
                 .contains("prismlab\\tools\\antigravity-acp")
         );
-        assert_eq!(discovery.executables[0].package_version.as_deref(), Some("1.5.25"));
+        assert_eq!(
+            discovery.executables[0].package_version.as_deref(),
+            Some("1.5.25")
+        );
 
         // Explicit PRISMLAB_TOOLS_DIR override also works.
         let custom_tools = temp.path().join("custom-tools");
@@ -2108,6 +2268,9 @@ mod tests {
                 .to_ascii_lowercase()
                 .contains("custom-tools\\antigravity-acp")
         );
-        assert_eq!(discovery.executables[0].package_version.as_deref(), Some("1.5.26"));
+        assert_eq!(
+            discovery.executables[0].package_version.as_deref(),
+            Some("1.5.26")
+        );
     }
 }

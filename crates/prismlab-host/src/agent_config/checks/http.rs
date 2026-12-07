@@ -143,8 +143,8 @@ fn request_json(
     for (name, value) in &connection.headers {
         let name = ureq::http::header::HeaderName::from_bytes(name.as_bytes())
             .map_err(|_| CheckFailure::InvalidResponse)?;
-        let mut value = ureq::http::HeaderValue::from_str(value)
-            .map_err(|_| CheckFailure::InvalidResponse)?;
+        let mut value =
+            ureq::http::HeaderValue::from_str(value).map_err(|_| CheckFailure::InvalidResponse)?;
         value.set_sensitive(true);
         request.headers_mut().insert(name, value);
     }
@@ -232,7 +232,8 @@ fn classify_transport_error(error: &ureq::Error) -> CheckFailure {
         ureq::Error::ConnectProxyFailed(reason) => {
             // ureq constructs this fixed prefix from the parsed CONNECT status.
             // Never persist its raw transport text or an upstream response.
-            let status = reason.strip_prefix("proxy server responded ")
+            let status = reason
+                .strip_prefix("proxy server responded ")
                 .and_then(|status| status.split_once('/'))
                 .and_then(|(status, _)| status.parse::<u16>().ok());
             match status {
@@ -566,14 +567,16 @@ fn validate_completion(value: &Value, connection: &CheckConnection) -> Result<()
                                 row.get("type").and_then(Value::as_str),
                                 Some("text" | "thinking" | "redacted_thinking")
                             )
-                        }) && rows.iter().any(|row| match row.get("type").and_then(Value::as_str) {
-                            Some("text") => text(row.get("text")),
-                            Some("thinking") => {
-                                text(row.get("thinking")) || text(row.get("text"))
-                            }
-                            Some("redacted_thinking") => text(row.get("data")),
-                            _ => false,
-                        })
+                        }) && rows
+                            .iter()
+                            .any(|row| match row.get("type").and_then(Value::as_str) {
+                                Some("text") => text(row.get("text")),
+                                Some("thinking") => {
+                                    text(row.get("thinking")) || text(row.get("text"))
+                                }
+                                Some("redacted_thinking") => text(row.get("data")),
+                                _ => false,
+                            })
                     })
         }
         ApiProtocol::OpenaiResponses => {
@@ -608,33 +611,42 @@ fn validate_completion(value: &Value, connection: &CheckConnection) -> Result<()
                                 }
                                 _ => false,
                             })
-                            && rows.iter().any(|row| match row.get("type").and_then(Value::as_str) {
-                                Some("message") => {
-                                    row.get("role").and_then(Value::as_str) == Some("assistant")
-                                        && row.get("content").and_then(Value::as_array).is_some_and(
-                                            |content| {
-                                                content.iter().any(|item| {
-                                                    item.get("type").and_then(Value::as_str)
-                                                        == Some("output_text")
-                                                        && text(item.get("text"))
+                            && rows.iter().any(|row| {
+                                match row.get("type").and_then(Value::as_str) {
+                                    Some("message") => {
+                                        row.get("role").and_then(Value::as_str) == Some("assistant")
+                                            && row
+                                                .get("content")
+                                                .and_then(Value::as_array)
+                                                .is_some_and(|content| {
+                                                    content.iter().any(|item| {
+                                                        item.get("type").and_then(Value::as_str)
+                                                            == Some("output_text")
+                                                            && text(item.get("text"))
+                                                    })
                                                 })
-                                            },
-                                        )
+                                    }
+                                    Some("reasoning") => {
+                                        text(row.get("encrypted_content"))
+                                            || row
+                                                .get("summary")
+                                                .and_then(Value::as_array)
+                                                .is_some_and(|summary| {
+                                                    summary
+                                                        .iter()
+                                                        .any(|item| text(item.get("text")))
+                                                })
+                                            || row
+                                                .get("content")
+                                                .and_then(Value::as_array)
+                                                .is_some_and(|content| {
+                                                    content
+                                                        .iter()
+                                                        .any(|item| text(item.get("text")))
+                                                })
+                                    }
+                                    _ => false,
                                 }
-                                Some("reasoning") => {
-                                    text(row.get("encrypted_content"))
-                                        || row.get("summary").and_then(Value::as_array).is_some_and(
-                                            |summary| {
-                                                summary.iter().any(|item| text(item.get("text")))
-                                            },
-                                        )
-                                        || row.get("content").and_then(Value::as_array).is_some_and(
-                                            |content| {
-                                                content.iter().any(|item| text(item.get("text")))
-                                            },
-                                        )
-                                }
-                                _ => false,
                             })
                     })
         }
@@ -650,12 +662,9 @@ fn validate_completion(value: &Value, connection: &CheckConnection) -> Result<()
                                     row.get("finish_reason").and_then(Value::as_str),
                                     Some("stop" | "length")
                                 ) && row.get("message").is_some_and(|message| {
-                                    message.get("role").and_then(Value::as_str)
-                                        == Some("assistant")
+                                    message.get("role").and_then(Value::as_str) == Some("assistant")
                                         && message.get("tool_calls").is_none_or(Value::is_null)
-                                        && message
-                                            .get("function_call")
-                                            .is_none_or(Value::is_null)
+                                        && message.get("function_call").is_none_or(Value::is_null)
                                         && (text(message.get("content"))
                                             || text(message.get("reasoning_content"))
                                             || text(message.get("reasoning")))

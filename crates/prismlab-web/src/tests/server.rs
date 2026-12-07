@@ -1199,13 +1199,27 @@ async fn lock_ownership_and_private_bootstrap_are_retained_until_drop() {
     assert_eq!(server.token.len(), 64);
     assert!(server.token.bytes().all(|byte| byte.is_ascii_hexdigit()));
     assert!(!fs::read_dir(&config.private_state).unwrap().any(|entry| {
-        entry.unwrap().file_name().to_string_lossy().starts_with(".web-ready-")
+        entry
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".web-ready-")
     }));
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        assert_eq!(fs::metadata(&config.private_state).unwrap().permissions().mode() & 0o777, 0o700);
-        assert_eq!(fs::metadata(&ready_file).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            fs::metadata(&config.private_state)
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777,
+            0o700
+        );
+        assert_eq!(
+            fs::metadata(&ready_file).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
     }
     assert!(!format!("{server:?}").contains(server.token.as_str()));
     assert_eq!(
@@ -1230,7 +1244,10 @@ fn ready_cleanup_does_not_remove_replaced_hard_links() {
     let ready = fixture.root.join("private/ready.json");
     fs::write(&original, b"same-content").unwrap();
     fs::hard_link(&original, &ready).unwrap();
-    drop(ReadyFile { path: ready.clone(), contents: b"same-content".to_vec() });
+    drop(ReadyFile {
+        path: ready.clone(),
+        contents: b"same-content".to_vec(),
+    });
     assert!(ready.exists());
     assert_eq!(fs::read(&original).unwrap(), b"same-content");
 }
@@ -1244,13 +1261,35 @@ fn ready_cleanup_and_service_anchor_reject_symbolic_links() {
     fs::write(&target, b"same-content").unwrap();
     let ready = fixture.root.join("private/ready.json");
     symlink(&target, &ready).unwrap();
-    drop(ReadyFile { path: ready.clone(), contents: b"same-content".to_vec() });
-    assert!(fs::symlink_metadata(&ready).unwrap().file_type().is_symlink());
+    drop(ReadyFile {
+        path: ready.clone(),
+        contents: b"same-content".to_vec(),
+    });
+    assert!(
+        fs::symlink_metadata(&ready)
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
     assert!(open_plain_file(&ready).is_err());
     assert_eq!(fs::read(&target).unwrap(), b"same-content");
-    let lease = WorkspaceLease::acquire(&fixture.config().workspace, &fixture.config().private_state, ProjectId::new("test-project").unwrap()).unwrap();
+    let lease = WorkspaceLease::acquire(
+        &fixture.config().workspace,
+        &fixture.config().private_state,
+        ProjectId::new("test-project").unwrap(),
+    )
+    .unwrap();
     symlink(&target, lease.private_directory().join("web-service.json")).unwrap();
-    assert_eq!(publish_service_anchor(&lease, "service-test", &ready, &fixture.root.join("program"), &fixture.root.join("web")), Err(StartupError::ReadyFileWrite));
+    assert_eq!(
+        publish_service_anchor(
+            &lease,
+            "service-test",
+            &ready,
+            &fixture.root.join("program"),
+            &fixture.root.join("web")
+        ),
+        Err(StartupError::ReadyFileWrite)
+    );
 }
 
 #[tokio::test]
@@ -1540,15 +1579,30 @@ async fn api_only_sidecar_keeps_authenticated_apis_and_returns_404_for_assets() 
     config.web_dir = PathBuf::new();
     let server = LocalServer::bind(config).await.unwrap();
     for path in ["/", "/index.html", "/app.js"] {
-        let response = server.router.clone().oneshot(Request::builder().uri(path)
-            .header("host", server.address.to_string()).body(Body::empty()).unwrap()).await.unwrap();
+        let response = server
+            .router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(path)
+                    .header("host", server.address.to_string())
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
     }
     let (status, build) = request(&server, "GET", "/api/v1/service/build", Value::Null).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(build["schema_version"], 1);
-    assert_eq!(build["capabilities"], json!({"desktop_cors":true,"unified_events":true,"has_web_dir":false}));
-    let ready: Value = serde_json::from_slice(&fs::read(&server.ready_file.as_ref().unwrap().path).unwrap()).unwrap();
+    assert_eq!(
+        build["capabilities"],
+        json!({"desktop_cors":true,"unified_events":true,"has_web_dir":false})
+    );
+    let ready: Value =
+        serde_json::from_slice(&fs::read(&server.ready_file.as_ref().unwrap().path).unwrap())
+            .unwrap();
     assert_eq!(ready["service_id"], build["service_id"]);
 }
 
@@ -2519,16 +2573,28 @@ async fn desktop_preflight_does_not_wait_for_service_gate() {
     let fixture = Fixture::new();
     let server = LocalServer::bind(fixture.config()).await.unwrap();
     let _gate = server.service.gate.write().await;
-    let response = tokio::time::timeout(Duration::from_secs(1), server.router.clone().oneshot(
-        Request::builder().method("OPTIONS").uri("/api/v1/service/build")
-            .header("host", server.address.to_string())
-            .header("origin", "http://tauri.localhost")
-            .header("sec-fetch-site", "cross-site")
-            .header("access-control-request-method", "GET")
-            .body(Body::empty()).unwrap()
-    )).await.unwrap().unwrap();
+    let response = tokio::time::timeout(
+        Duration::from_secs(1),
+        server.router.clone().oneshot(
+            Request::builder()
+                .method("OPTIONS")
+                .uri("/api/v1/service/build")
+                .header("host", server.address.to_string())
+                .header("origin", "http://tauri.localhost")
+                .header("sec-fetch-site", "cross-site")
+                .header("access-control-request-method", "GET")
+                .body(Body::empty())
+                .unwrap(),
+        ),
+    )
+    .await
+    .unwrap()
+    .unwrap();
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
-    assert_eq!(response.headers()["access-control-allow-origin"], "http://tauri.localhost");
+    assert_eq!(
+        response.headers()["access-control-allow-origin"],
+        "http://tauri.localhost"
+    );
 }
 
 #[tokio::test]
@@ -2540,7 +2606,13 @@ async fn service_events_use_numeric_versions_and_close_the_unified_bus() {
     let events = bus.recorded("service");
     assert!(events.last().unwrap()["version"].is_u64());
     assert_eq!(events.last().unwrap()["phase"], "running");
-    assert_eq!(events.last().unwrap()["version"].as_u64().unwrap().to_string(), preview["version"].as_str().unwrap());
+    assert_eq!(
+        events.last().unwrap()["version"]
+            .as_u64()
+            .unwrap()
+            .to_string(),
+        preview["version"].as_str().unwrap()
+    );
     server.service.close_streams();
     assert!(bus.is_closed());
 }

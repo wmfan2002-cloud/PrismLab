@@ -849,10 +849,9 @@ fn validate_record(record: &CuratedSkillRecord) -> Result<(), SkillCuratorError>
             archived_by: event_actor,
         }),
     ) = (&record.status, record.status_history.last())
+        && (archived_at_ms != event_at || reason != event_reason || archived_by != event_actor)
     {
-        if archived_at_ms != event_at || reason != event_reason || archived_by != event_actor {
-            return Err(SkillCuratorError::CorruptRecord);
-        }
+        return Err(SkillCuratorError::CorruptRecord);
     }
     Ok(())
 }
@@ -1035,9 +1034,7 @@ fn contains_secret_looking_path(path: &Path) -> bool {
 }
 
 fn contains_secret_looking_path_text(value: &str) -> bool {
-    value
-        .split(|character| character == '/' || character == '\\')
-        .any(is_sensitive_path_segment)
+    value.split(['/', '\\']).any(is_sensitive_path_segment)
 }
 
 fn is_sensitive_path_segment(value: &str) -> bool {

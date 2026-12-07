@@ -1825,11 +1825,9 @@ fn argument_fields(tool: &str) -> Option<&'static [&'static str]> {
             "expected_adopted_version",
             "change_note",
         ],
-        "lab_clear_project_convention" => &[
-            "material_id",
-            "expected_adopted_version",
-            "change_note",
-        ],
+        "lab_clear_project_convention" => {
+            &["material_id", "expected_adopted_version", "change_note"]
+        }
         "lab_experiment_ledger_list" => &[],
         "lab_experiment_ledger_read" => &["material_id", "version", "after", "limit"],
         "lab_create_experiment_ledger" => &["material_id", "title"],

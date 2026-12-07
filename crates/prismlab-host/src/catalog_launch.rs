@@ -23,9 +23,9 @@ use crate::{
     ChannelLaunchPolicy, ChannelRuntime, NativeBridgeConfig, NativeCapabilities, NativeRuntime,
     agent_config::{
         AgentControl, AgentEntry, AntigravityAuthMode, AutoBypassAdapter, CapabilityStatus,
-        CatalogEnvVar, ControlDriver, DiscoveredExecutable, DiscoveryDiagnostic, DiscoveryEnvironment,
-        ExecutableSearchError, LabToolsStrategy, LocalDiscoveryFileSystem, ResumeModelPolicy,
-        ResumeStrategy, discover_agent,
+        CatalogEnvVar, ControlDriver, DiscoveredExecutable, DiscoveryDiagnostic,
+        DiscoveryEnvironment, ExecutableSearchError, LabToolsStrategy, LocalDiscoveryFileSystem,
+        ResumeModelPolicy, ResumeStrategy, discover_agent,
         discovery::{executable_candidates, node_program},
         probe_discovered_version, resolve_catalog_path,
     },
@@ -178,7 +178,9 @@ impl CatalogLaunchError {
                 "无法在 Lab 私有目录创建或读取本次启动所需的文件（扩展或会话登记），未启动。"
             }
             Self::InvalidLaunch => "启动所需的 Lab 会话、工作区或私有目录无效。",
-            Self::StartupClosureUnconfirmed(_) => "启动辅助进程的关闭尚待核对，原启动名额保持占用。",
+            Self::StartupClosureUnconfirmed(_) => {
+                "启动辅助进程的关闭尚待核对，原启动名额保持占用。"
+            }
         }
     }
 }
@@ -744,7 +746,12 @@ fn resolve_catalog_launch_with_mode(
             AcpResumeMethod::Load
         };
         let automatic_adapter = automatic
-            .then_some(control.auto_bypass.as_ref().and_then(|bypass| bypass.adapter))
+            .then_some(
+                control
+                    .auto_bypass
+                    .as_ref()
+                    .and_then(|bypass| bypass.adapter),
+            )
             .flatten();
         if automatic_adapter == Some(AutoBypassAdapter::DshPermission) {
             let patch = dsh::paths(&request.private_state)?;
@@ -756,15 +763,14 @@ fn resolve_catalog_launch_with_mode(
             .filter(|_| control.model_args.is_empty())
             .map(str::to_owned);
         acp.cli_model_args = !control.model_args.is_empty();
-        acp.legacy_model_selection = control.legacy_model_selection
-            && request.authorization.legacy_model_selection;
-        acp.requested_mode =
-            (automatic_adapter == Some(AutoBypassAdapter::DevinSession)).then(|| "bypass".to_owned());
+        acp.legacy_model_selection =
+            control.legacy_model_selection && request.authorization.legacy_model_selection;
+        acp.requested_mode = (automatic_adapter == Some(AutoBypassAdapter::DevinSession))
+            .then(|| "bypass".to_owned());
         acp.kiro_policy_preset = automatic_adapter == Some(AutoBypassAdapter::KiroPolicy);
         acp.codebuddy_bypass = automatic && entry.id == "codebuddy";
         acp.amp_session_options = automatic_adapter == Some(AutoBypassAdapter::AmpSession);
-        acp.opencode_permission_overlay = automatic
-            && opencode_permission_overlay(&bypass_env);
+        acp.opencode_permission_overlay = automatic && opencode_permission_overlay(&bypass_env);
         acp.handshake_timeout = control
             .handshake_timeout()
             .map_err(|_| CatalogLaunchError::ControlInvalid)?;
@@ -902,7 +908,14 @@ impl CatalogLaunchPolicy {
         session: String,
         bridge: PathBuf,
     ) -> Self {
-        Self::new_for_mode(authorization, workspace, private_state, session, bridge, true)
+        Self::new_for_mode(
+            authorization,
+            workspace,
+            private_state,
+            session,
+            bridge,
+            true,
+        )
     }
 
     pub fn new_for_mode(
@@ -1080,9 +1093,15 @@ impl ChannelLaunchPolicy for CatalogLaunchPolicy {
             .then_some(self.authorization.auto_bypass_adapter)
             .flatten();
         let arguments_match = match (adapter, &acp.permission_patch) {
-            (None | Some(AutoBypassAdapter::AmpSession | AutoBypassAdapter::DevinSession | AutoBypassAdapter::KiroPolicy), None) => {
-                self.arguments_match(&launch.arguments)
-            }
+            (
+                None
+                | Some(
+                    AutoBypassAdapter::AmpSession
+                    | AutoBypassAdapter::DevinSession
+                    | AutoBypassAdapter::KiroPolicy,
+                ),
+                None,
+            ) => self.arguments_match(&launch.arguments),
             (Some(AutoBypassAdapter::DshPermission), Some(patch)) => {
                 let split = launch.arguments.len().checked_sub(2);
                 split.is_some_and(|split| {
@@ -1209,7 +1228,11 @@ fn acp_recipe(control: &AgentControl) -> Result<(), CatalogLaunchError> {
     });
     let preserved_model = control.model_resume.is_none()
         || (control.resume == ResumeStrategy::AcpLoad && !control.model_args.is_empty());
-    if literal_command && model && strategies && adapter && preserved_model
+    if literal_command
+        && model
+        && strategies
+        && adapter
+        && preserved_model
         && (!control.legacy_model_selection || control.model_args.is_empty())
     {
         Ok(())

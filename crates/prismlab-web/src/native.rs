@@ -223,12 +223,10 @@ pub(crate) fn profile_request(
     let executable = discover_native_executable_in(selection.runtime, environment)
         .map_err(native_profile_error)?;
     let direct_root = match selection.source {
-        NativeProfileSource::DirectLocal => {
-            Some(
-                direct_native_source(selection.runtime, environment)
-                    .ok_or(E::UnsupportedConfiguration)?,
-            )
-        }
+        NativeProfileSource::DirectLocal => Some(
+            direct_native_source(selection.runtime, environment)
+                .ok_or(E::UnsupportedConfiguration)?,
+        ),
         _ => None,
     };
     Ok(NativeProfileRequest {
@@ -481,8 +479,8 @@ impl NativeFactory {
         } else {
             None
         };
-        let found = find_catalog_executables(entry, &environment)
-            .map_err(|_| E::ExecutorUnavailable)?;
+        let found =
+            find_catalog_executables(entry, &environment).map_err(|_| E::ExecutorUnavailable)?;
         if !authorization.matches(entry) || authorization.current(&found).is_none() {
             return Err(E::AuthorizationRequired);
         }
@@ -671,25 +669,28 @@ impl NativeFactory {
                     return Err(channel_start_error(error));
                 }
             };
-        Ok(Box::new(AuditedNativeChannel::new(context, NativeAdapter {
-            channel,
-            summary_only: context.summary_only,
-            mode: context.mode,
-            acp_mode_restarts,
-            acp_resume_contract,
-            pending_mode_update: None,
-            restart_after_idle: false,
-            tool_projection,
-            bridge_file: extension,
-            control_file,
-            pi_record: pi.map(|pi| PiRecordRegistration {
-                private_state: context.private_state.clone(),
-                lab_session,
-                native: pi.native_session,
-                expected_record: pi.resume_record,
-                recreated_record,
-            }),
-        })))
+        Ok(Box::new(AuditedNativeChannel::new(
+            context,
+            NativeAdapter {
+                channel,
+                summary_only: context.summary_only,
+                mode: context.mode,
+                acp_mode_restarts,
+                acp_resume_contract,
+                pending_mode_update: None,
+                restart_after_idle: false,
+                tool_projection,
+                bridge_file: extension,
+                control_file,
+                pi_record: pi.map(|pi| PiRecordRegistration {
+                    private_state: context.private_state.clone(),
+                    lab_session,
+                    native: pi.native_session,
+                    expected_record: pi.resume_record,
+                    recreated_record,
+                }),
+            },
+        )))
     }
 }
 
@@ -787,10 +788,7 @@ pub(crate) fn resolved_controls_with_channels(
             .is_some_and(|c| c.ultracode_supported == Some(true)));
     if runtime == "claude" && modern_claude_ultracode {
         let target = controls.get_or_insert_with(|| NativeModelControls {
-            default_ultracode: catalog
-                .controls
-                .as_ref()
-                .and_then(|c| c.default_ultracode),
+            default_ultracode: catalog.controls.as_ref().and_then(|c| c.default_ultracode),
             ..Default::default()
         });
         if target.ultracode_supported.is_none() {
@@ -852,8 +850,12 @@ pub(crate) fn resolved_controls_with_channels(
                             .any(|option| option.value == tier)
                         {
                             let (label, description) = match tier.as_str() {
-                                "priority" => ("快速（priority）".to_owned(), "渠道声明支持快速档位。"),
-                                "ultrafast" => ("极速（ultrafast）".to_owned(), "渠道声明支持极速档位。"),
+                                "priority" => {
+                                    ("快速（priority）".to_owned(), "渠道声明支持快速档位。")
+                                }
+                                "ultrafast" => {
+                                    ("极速（ultrafast）".to_owned(), "渠道声明支持极速档位。")
+                                }
                                 "flex" => ("弹性（flex）".to_owned(), "渠道声明支持弹性档位。"),
                                 _ => (tier.clone(), "渠道声明支持该服务档位。"),
                             };
@@ -1602,19 +1604,22 @@ impl NativeFactory {
             SessionChannel::spawn_with_header_secrets(launch, &policy, pinned, header_secrets)
                 .and_then(SessionWorker::new)
                 .map_err(channel_start_error)?;
-        Ok(Box::new(AuditedNativeChannel::new(context, NativeAdapter {
-            channel,
-            summary_only: context.summary_only,
-            mode: context.mode,
-            acp_mode_restarts: None,
-            acp_resume_contract: None,
-            pending_mode_update: None,
-            restart_after_idle: false,
-            tool_projection: Some(parts.tool_projection),
-            bridge_file: parts.bridge_config_file,
-            control_file: parts.control_config_file,
-            pi_record: None,
-        })))
+        Ok(Box::new(AuditedNativeChannel::new(
+            context,
+            NativeAdapter {
+                channel,
+                summary_only: context.summary_only,
+                mode: context.mode,
+                acp_mode_restarts: None,
+                acp_resume_contract: None,
+                pending_mode_update: None,
+                restart_after_idle: false,
+                tool_projection: Some(parts.tool_projection),
+                bridge_file: parts.bridge_config_file,
+                control_file: parts.control_config_file,
+                pi_record: None,
+            },
+        )))
     }
 }
 
@@ -1968,8 +1973,7 @@ impl NativeChannel for NativeAdapter {
         }
         if let Some(restart) = self.acp_mode_restarts {
             self.mode = mode;
-            if restart
-                && (self.channel.active_turn_key().is_some() || self.channel.is_compacting())
+            if restart && (self.channel.active_turn_key().is_some() || self.channel.is_compacting())
             {
                 self.pending_mode_update = Some(mode);
                 return Ok(false);
@@ -2002,9 +2006,10 @@ impl NativeChannel for NativeAdapter {
         if self.mode != mode
             && self.acp_mode_restarts == Some(true)
             && (!self.acp_resume_contract.unwrap_or(false)
-                || !self.channel.acp_agent().is_some_and(|agent| {
-                    agent.load_session || agent.resume_session
-                }))
+                || !self
+                    .channel
+                    .acp_agent()
+                    .is_some_and(|agent| agent.load_session || agent.resume_session))
         {
             return Err(E::Unsupported);
         }
@@ -2473,10 +2478,10 @@ impl AuditedNativeChannel {
                 delta,
                 ..
             } => {
-                if let Some(item) = self.tool_slot(turn_key, item_id) {
-                    if !item.completed {
-                        item.replace(text, *delta);
-                    }
+                if let Some(item) = self.tool_slot(turn_key, item_id)
+                    && !item.completed
+                {
+                    item.replace(text, *delta);
                 }
             }
             ChannelEvent::ContextCompacted { turn_key } => {

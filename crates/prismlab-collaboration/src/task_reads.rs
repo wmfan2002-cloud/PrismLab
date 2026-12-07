@@ -387,7 +387,7 @@ pub(crate) fn task_status_permission_summary(payload: &Value) -> Option<String> 
         if !matches!(view, "full" | "review")
             || fields.iter().any(|(key, value)| match key.as_str() {
                 "task_id" | "instance_id" | "submission_id" => {
-                    !value.is_null() && !value.as_str().is_some_and(|id| valid_id(id).is_ok())
+                    !value.is_null() && value.as_str().is_none_or(|id| valid_id(id).is_err())
                 }
                 "task_ids" => !value.as_array().is_some_and(|ids| {
                     (1..=crate::batch_tools::BATCH_ITEMS).contains(&ids.len())

@@ -344,14 +344,15 @@ impl Journal {
             {
                 return Err(AgentConfigError::StorageUnavailable);
             }
-            if let Operation::Check(view) = operation {
-                if journal.schema_version < CONNECTION_ROUTE_SCHEMA && view.connection_route.is_some()
-                    || view.request.kind == CheckKind::LocalConditions && view.connection_route.is_some()
+            if let Operation::Check(view) = operation
+                && (journal.schema_version < CONNECTION_ROUTE_SCHEMA
+                    && view.connection_route.is_some()
+                    || view.request.kind == CheckKind::LocalConditions
+                        && view.connection_route.is_some()
                     || matches!(&view.connection_route, Some(CheckConnectionRoute::HttpProxy { origin })
-                        if validation::http_proxy(origin).ok().as_ref() != Some(origin))
-                {
-                    return Err(AgentConfigError::StorageUnavailable);
-                }
+                        if validation::http_proxy(origin).ok().as_ref() != Some(origin)))
+            {
+                return Err(AgentConfigError::StorageUnavailable);
             }
         }
         Ok(journal)
@@ -952,7 +953,9 @@ fn connection_route(
         return None;
     }
     Some(match &connection.http_proxy {
-        Some(origin) => CheckConnectionRoute::HttpProxy { origin: origin.clone() },
+        Some(origin) => CheckConnectionRoute::HttpProxy {
+            origin: origin.clone(),
+        },
         None => CheckConnectionRoute::Direct,
     })
 }
@@ -981,7 +984,10 @@ fn preserve_check_route_baseline(root: &Path) -> Result<(), AgentConfigError> {
         }
         let bytes = io::read(&result_path(root, id))?;
         if bytes.is_none()
-            && matches!(operation.state(), CheckState::Succeeded | CheckState::Failed)
+            && matches!(
+                operation.state(),
+                CheckState::Succeeded | CheckState::Failed
+            )
         {
             return Err(AgentConfigError::StorageUnavailable);
         }

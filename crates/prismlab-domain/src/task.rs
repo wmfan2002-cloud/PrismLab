@@ -597,8 +597,7 @@ impl Task {
                     record.run_id == *run_id
                         && record.at_ms == at_ms
                         && record.triggered_by == triggered_by
-                })
-            {
+                }) {
                 Ok(())
             } else {
                 Err(TaskError::RunEnded)
@@ -608,11 +607,7 @@ impl Task {
         if !run.is_live() {
             return Err(TaskError::RunEnded);
         }
-        if run.started
-            || run.delivered
-            || run.exit.is_some()
-            || !run.adopted_revisions.is_empty()
-        {
+        if run.started || run.delivered || run.exit.is_some() || !run.adopted_revisions.is_empty() {
             return Err(TaskError::RunInProgress);
         }
         self.runs[index].withdrawal = Some(WithdrawalRecord { command_id, reason });

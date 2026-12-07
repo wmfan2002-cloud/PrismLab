@@ -228,15 +228,14 @@ impl ProjectController {
         if base.material.version != request.base_version {
             return Err(E::VersionConflict);
         }
-        if let Some(entry) = &request.entry_id {
-            if !base
+        if let Some(entry) = &request.entry_id
+            && !base
                 .document
                 .entries
                 .iter()
                 .any(|value| &value.entry_id == entry)
-            {
-                return Err(E::NotFound);
-            }
+        {
+            return Err(E::NotFound);
         }
         if let Some(worker) = worker {
             let origin = self.ledger_worker_origin(worker)?;
@@ -328,17 +327,17 @@ impl ProjectController {
         {
             return Err(E::InvalidInput);
         }
-        if let Some(run) = &origin.run_id {
-            if !task.runs().iter().any(|value| {
+        if let Some(run) = &origin.run_id
+            && !task.runs().iter().any(|value| {
                 value.id.as_str() == run
                     && (value.dispatched_revision.get() == origin.revision
                         || value
                             .adopted_revisions
                             .iter()
                             .any(|revision| revision.get() == origin.revision))
-            }) {
-                return Err(E::InvalidInput);
-            }
+            })
+        {
+            return Err(E::InvalidInput);
         }
         if actor.actor.role == "coordinator"
             && task.coordinator().map(|value| value.as_str()) != actor.actor.instance_id.as_deref()
@@ -739,6 +738,7 @@ impl ProjectController {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn experiment_ledger_tool(
         &mut self,
         command: &str,

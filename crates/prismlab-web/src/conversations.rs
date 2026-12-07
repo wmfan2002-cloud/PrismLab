@@ -1,5 +1,10 @@
 //! Explicit team routing. Legacy Project URLs remain pinned to `default`.
-use std::{collections::BTreeMap, path::{Path as FilePath, PathBuf}, sync::{Arc, Mutex, OnceLock}, time::SystemTime};
+use std::{
+    collections::BTreeMap,
+    path::{Path as FilePath, PathBuf},
+    sync::{Arc, Mutex, OnceLock},
+    time::SystemTime,
+};
 
 use axum::{
     Json, Router,
@@ -295,11 +300,18 @@ fn metadata_signature(private_state: &FilePath) -> Option<MetaSignature> {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(_) => return Err(()),
         };
-        if !metadata.is_file() || metadata.file_type().is_symlink() || !crate::server::single_link(path) { return Err(()); }
+        if !metadata.is_file()
+            || metadata.file_type().is_symlink()
+            || !crate::server::single_link(path)
+        {
+            return Err(());
+        }
         #[cfg(windows)]
         {
             use std::os::windows::fs::MetadataExt;
-            if metadata.file_attributes() & 0x0400 != 0 { return Err(()); }
+            if metadata.file_attributes() & 0x0400 != 0 {
+                return Err(());
+            }
         }
         Ok(Some((metadata.modified().map_err(|_| ())?, metadata.len())))
     }
@@ -307,13 +319,21 @@ fn metadata_signature(private_state: &FilePath) -> Option<MetaSignature> {
     // SHM is checked for safety but is not content identity: readers update
     // its coordination state without changing persisted conversation data.
     file(&private_state.join("collaboration.sqlite-shm")).ok()?;
-    Some([Some(database), file(&private_state.join("collaboration.sqlite-wal")).ok()?])
+    Some([
+        Some(database),
+        file(&private_state.join("collaboration.sqlite-wal")).ok()?,
+    ])
 }
 
 fn cached_meta(private_state: &FilePath, include_coordinator: bool) -> PersistedConversationMeta {
-    let Some(signature) = metadata_signature(private_state) else { return PersistedConversationMeta::default(); };
+    let Some(signature) = metadata_signature(private_state) else {
+        return PersistedConversationMeta::default();
+    };
     let cell = {
-        let mut entries = CONVERSATION_META.get_or_init(Default::default).lock().unwrap_or_else(|error| error.into_inner());
+        let mut entries = CONVERSATION_META
+            .get_or_init(Default::default)
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         if entries.len() >= 256 && !entries.contains_key(private_state) {
             entries.pop_first();
         }
@@ -321,16 +341,26 @@ fn cached_meta(private_state: &FilePath, include_coordinator: bool) -> Persisted
     };
     let mut cache = cell.lock().unwrap_or_else(|error| error.into_inner());
     if cache.signature.as_ref() != Some(&signature) {
-        *cache = CachedConversationMeta { signature: Some(signature), ..Default::default() };
+        *cache = CachedConversationMeta {
+            signature: Some(signature),
+            ..Default::default()
+        };
     }
     if include_coordinator {
-        if let Some(meta) = &cache.full { return meta.clone(); }
+        if let Some(meta) = &cache.full {
+            return meta.clone();
+        }
     } else if let Some(observed) = cache.observation {
-        return PersistedConversationMeta { updated_at_ms: observed, ..Default::default() };
+        return PersistedConversationMeta {
+            updated_at_ms: observed,
+            ..Default::default()
+        };
     }
     let meta = read_persisted_conversation_meta(private_state, include_coordinator);
     cache.observation = Some(meta.updated_at_ms);
-    if include_coordinator { cache.full = Some(meta.clone()); }
+    if include_coordinator {
+        cache.full = Some(meta.clone());
+    }
     meta
 }
 
@@ -390,7 +420,10 @@ fn persisted_conversation_meta(private_state: &std::path::Path) -> PersistedConv
     cached_meta(private_state, true)
 }
 
-fn read_persisted_conversation_meta(private_state: &FilePath, include_coordinator: bool) -> PersistedConversationMeta {
+fn read_persisted_conversation_meta(
+    private_state: &FilePath,
+    include_coordinator: bool,
+) -> PersistedConversationMeta {
     let Some(connection) = open_readonly_sqlite(private_state) else {
         return PersistedConversationMeta {
             updated_at_ms: metadata_updated_at_ms(private_state),
@@ -414,7 +447,10 @@ fn read_persisted_conversation_meta(private_state: &FilePath, include_coordinato
         .flatten()
         .or_else(|| metadata_updated_at_ms(private_state));
     if !include_coordinator {
-        return PersistedConversationMeta { updated_at_ms, ..Default::default() };
+        return PersistedConversationMeta {
+            updated_at_ms,
+            ..Default::default()
+        };
     }
     let (coordinator_runtime, coordinator_label) = connection
         .query_row(
@@ -534,12 +570,18 @@ pub(crate) async fn project_conversation_items(
         let flags = Flags::read(&reg_for_read)?;
         let lineage = Lineage::read(&reg_for_read)?;
         let base_value = project_value(&reg_for_read, None)?;
-        let reads = conversations.into_iter().map(|conversation| {
-            let opened = manager_for_read.opened_conversation(&reg_for_read.project_id, &conversation.conversation_id)?;
-            Ok((conversation, opened))
-        }).collect::<Result<Vec<_>, ApiError>>()?;
+        let reads = conversations
+            .into_iter()
+            .map(|conversation| {
+                let opened = manager_for_read
+                    .opened_conversation(&reg_for_read.project_id, &conversation.conversation_id)?;
+                Ok((conversation, opened))
+            })
+            .collect::<Result<Vec<_>, ApiError>>()?;
         Ok::<_, ApiError>((flags, lineage, base_value, reads))
-    }).await.map_err(|_| ApiError::storage())??;
+    })
+    .await
+    .map_err(|_| ApiError::storage())??;
     let mut set = tokio::task::JoinSet::new();
     for (idx, (conversation, opened)) in conversations.into_iter().enumerate() {
         let project_id = registration.project_id.clone();
@@ -656,44 +698,42 @@ async fn resolve_conversation(
         })));
     };
     let private_state = conversation_private_state(&project, &conversation);
-    let (open, status, coordinator_runtime, coordinator_label, updated_at_ms) =
-        if let Some(state) =
-            manager.opened_conversation(&project.project_id, &conversation.conversation_id)?
-        {
-            let (value, updated_at_ms) = read_project(state, |owner| {
-                Ok((
-                    project_value(&owner.registration, Some(owner))?,
-                    conversation_updated_at_ms(owner),
-                ))
-            })
-            .await?;
-            (
-                true,
-                value["status"].as_str().unwrap_or("idle").to_owned(),
-                value
-                    .get("coordinator_runtime")
-                    .and_then(Value::as_str)
-                    .map(str::to_owned),
-                value
-                    .get("coordinator_label")
-                    .and_then(Value::as_str)
-                    .map(str::to_owned),
-                updated_at_ms,
-            )
-        } else {
-            let state_path = private_state.clone();
-            let meta =
-                tokio::task::spawn_blocking(move || persisted_conversation_meta(&state_path))
-                    .await
-                    .map_err(|_| ApiError::storage())?;
-            (
-                false,
-                "closed".to_owned(),
-                meta.coordinator_runtime,
-                meta.coordinator_label,
-                meta.updated_at_ms,
-            )
-        };
+    let (open, status, coordinator_runtime, coordinator_label, updated_at_ms) = if let Some(state) =
+        manager.opened_conversation(&project.project_id, &conversation.conversation_id)?
+    {
+        let (value, updated_at_ms) = read_project(state, |owner| {
+            Ok((
+                project_value(&owner.registration, Some(owner))?,
+                conversation_updated_at_ms(owner),
+            ))
+        })
+        .await?;
+        (
+            true,
+            value["status"].as_str().unwrap_or("idle").to_owned(),
+            value
+                .get("coordinator_runtime")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            value
+                .get("coordinator_label")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            updated_at_ms,
+        )
+    } else {
+        let state_path = private_state.clone();
+        let meta = tokio::task::spawn_blocking(move || persisted_conversation_meta(&state_path))
+            .await
+            .map_err(|_| ApiError::storage())?;
+        (
+            false,
+            "closed".to_owned(),
+            meta.coordinator_runtime,
+            meta.coordinator_label,
+            meta.updated_at_ms,
+        )
+    };
     let include_excerpt = query.include_excerpt;
     let excerpt_path = private_state;
     let (message_count, excerpt) = tokio::task::spawn_blocking(move || {
@@ -1673,21 +1713,37 @@ mod fork_tests {
 
     #[test]
     fn closed_metadata_cache_separates_timestamp_and_coordinator_reads() {
-        let root = std::env::temp_dir().join(prismlab_collaboration::fresh_id("prismlab-meta-cache-").unwrap());
+        let root = std::env::temp_dir()
+            .join(prismlab_collaboration::fresh_id("prismlab-meta-cache-").unwrap());
         std::fs::create_dir(&root).unwrap();
-        let mut store = prismlab_collaboration::ConversationStore::open(&root.join("collaboration.sqlite"), "project").unwrap();
+        let mut store = prismlab_collaboration::ConversationStore::open(
+            &root.join("collaboration.sqlite"),
+            "project",
+        )
+        .unwrap();
         let first = persisted_observation_ms(&root);
         let cell = CONVERSATION_META.get().unwrap().lock().unwrap()[&root].clone();
         assert!(cell.lock().unwrap().full.is_none());
         assert_eq!(persisted_observation_ms(&root), first);
         let _ = persisted_conversation_meta(&root);
         assert!(cell.lock().unwrap().full.is_some());
-        store.append(prismlab_collaboration::ChatMessage {
-            id:"new-message".into(),sequence:0,author:prismlab_collaboration::MessageAuthor::User,
-            instance_id:None,task_id:None,run_id:None,kind:prismlab_collaboration::MessageKind::Text,
-            text:"new activity".into(),delivery:prismlab_collaboration::MessageDelivery::Queued,
-            turn_id:None,recipient:None,source_outbox:None,target_run:None,
-        }).unwrap();
+        store
+            .append(prismlab_collaboration::ChatMessage {
+                id: "new-message".into(),
+                sequence: 0,
+                author: prismlab_collaboration::MessageAuthor::User,
+                instance_id: None,
+                task_id: None,
+                run_id: None,
+                kind: prismlab_collaboration::MessageKind::Text,
+                text: "new activity".into(),
+                delivery: prismlab_collaboration::MessageDelivery::Queued,
+                turn_id: None,
+                recipient: None,
+                source_outbox: None,
+                target_run: None,
+            })
+            .unwrap();
         let updated = persisted_observation_ms(&root);
         assert!(updated.is_some());
         assert!(cell.lock().unwrap().full.is_none());
@@ -1698,7 +1754,8 @@ mod fork_tests {
     #[cfg(unix)]
     #[test]
     fn closed_metadata_rejects_a_linked_wal_instead_of_treating_it_as_absent() {
-        let root = std::env::temp_dir().join(prismlab_collaboration::fresh_id("prismlab-meta-linked-").unwrap());
+        let root = std::env::temp_dir()
+            .join(prismlab_collaboration::fresh_id("prismlab-meta-linked-").unwrap());
         std::fs::create_dir(&root).unwrap();
         std::fs::write(root.join("collaboration.sqlite"), b"not opened").unwrap();
         let outside = root.join("outside");

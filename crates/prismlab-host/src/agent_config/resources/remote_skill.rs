@@ -523,11 +523,7 @@ fn classify_tree_entries(
     Ok((files, notices))
 }
 
-fn should_fetch_raw_files(
-    complete: bool,
-    notices: &[String],
-    files: &[RemoteSkillFile],
-) -> bool {
+fn should_fetch_raw_files(complete: bool, notices: &[String], files: &[RemoteSkillFile]) -> bool {
     complete && notices.is_empty() && files.iter().all(|file| file.limitation.is_none())
 }
 
@@ -556,7 +552,10 @@ fn raw_file_url(
         .split('/')
         .filter(|part| !part.is_empty())
         .collect::<Vec<_>>();
-    if dir_segments.iter().any(|part| *part == "." || *part == "..") {
+    if dir_segments
+        .iter()
+        .any(|part| *part == "." || *part == "..")
+    {
         return Err(failure("公开仓库目录路径不合法。"));
     }
     let mut url = Url::parse("https://raw.githubusercontent.com/")
@@ -894,17 +893,19 @@ mod tests {
                 "{bad_path:?}"
             );
         }
-        let url = raw_file_url("owner", "repo", &commit_id, "skills/demo", "refs/guide.md")
-            .unwrap();
+        let url =
+            raw_file_url("owner", "repo", &commit_id, "skills/demo", "refs/guide.md").unwrap();
         assert_eq!(
             url.as_str(),
-            format!("https://raw.githubusercontent.com/owner/repo/{commit_id}/skills/demo/refs/guide.md")
+            format!(
+                "https://raw.githubusercontent.com/owner/repo/{commit_id}/skills/demo/refs/guide.md"
+            )
         );
     }
 
     #[test]
     fn public_resolver_rejects_non_https_and_non_443_ports() {
-        let resolver = PublicResolver::default();
+        let resolver = PublicResolver;
         let config = ureq::Agent::config_builder().build();
         let timeout = NextTimeout {
             after: ureq::unversioned::transport::time::Duration::NotHappening,

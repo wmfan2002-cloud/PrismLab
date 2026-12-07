@@ -602,7 +602,8 @@ async fn native_drafts_collapse_magpie_and_merge_normalized_protocol_endpoints()
         &json!({"model":"other/model-c", "provider":{"other":{
             "npm":"@ai-sdk/openai", "options":{"baseURL":"https://api.example/v1/"},
             "models":{"model-c":{}}
-        }}}).to_string(),
+        }}})
+        .to_string(),
     );
     let direct = fixture
         .service
@@ -625,8 +626,12 @@ async fn native_drafts_collapse_magpie_and_merge_normalized_protocol_endpoints()
         .unwrap();
     assert_eq!(responses["base_url"], "https://api.example/v1");
     assert_eq!(responses["models"].as_array().unwrap().len(), 3);
-    let opencode = response["items"].as_array().unwrap().iter()
-        .find(|item| item["runtime"] == "opencode").unwrap();
+    let opencode = response["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["runtime"] == "opencode")
+        .unwrap();
     assert_eq!(opencode["drafts"], json!([]));
 }
 
@@ -793,11 +798,28 @@ async fn provider_accounts_use_native_credential_shapes_and_platform_paths() {
                 "signed_out"
             }
         );
-        assert_eq!(provider_account(&accounts, "grok-build")["status"], "signed_out");
-        for id in ["dsh", "hermes", "omp", "cline", "amp", "minimax-code", "mistral", "snow"] {
+        assert_eq!(
+            provider_account(&accounts, "grok-build")["status"],
+            "signed_out"
+        );
+        for id in [
+            "dsh",
+            "hermes",
+            "omp",
+            "cline",
+            "amp",
+            "minimax-code",
+            "mistral",
+            "snow",
+        ] {
             let item = provider_account(&accounts, id);
             assert_eq!(item["status"], "unknown");
-            assert!(item["detail"].as_str().unwrap().contains("原生登录入口确认"));
+            assert!(
+                item["detail"]
+                    .as_str()
+                    .unwrap()
+                    .contains("原生登录入口确认")
+            );
         }
         for id in ["mimocode", "kilocode", "commandcode", "stepcode", "devin"] {
             let item = provider_account(&accounts, id);
@@ -805,7 +827,10 @@ async fn provider_accounts_use_native_credential_shapes_and_platform_paths() {
         }
         // Cursor retains metadata detection; Grok requires its named key record.
         fixture.write(cursor_file, NATIVE_KEY);
-        fixture.write("grok-root/auth.json", &json!({"grok": {"key": NATIVE_KEY}}).to_string());
+        fixture.write(
+            "grok-root/auth.json",
+            &json!({"grok": {"key": NATIVE_KEY}}).to_string(),
+        );
         let accounts = get(&router, "/provider-accounts").await;
         for id in ["cursor", "grok-build"] {
             assert_eq!(provider_account(&accounts, id)["status"], "signed_in");
@@ -1088,9 +1113,11 @@ async fn claude_external_magpie_with_ipv6_wildcard_is_detected_as_magpie_not_off
     assert_eq!(claude["status"], "overridden_by_channel");
     assert!(claude["active_channel_id"].is_null());
     assert_eq!(claude["active_channel_name"], "本机 Magpie");
-    assert!(!serde_json::to_string(&accounts)
-        .unwrap()
-        .contains("stale-user@example.com"));
+    assert!(
+        !serde_json::to_string(&accounts)
+            .unwrap()
+            .contains("stale-user@example.com")
+    );
 }
 
 #[tokio::test]
@@ -1122,10 +1149,15 @@ async fn claude_custom_api_and_cleared_credentials_never_report_official_signed_
         r#"{"mcpOAuth":{"demo":{"accessToken":"mcp-secret-never-returned"}}}"#,
     );
     let accounts = get(&router, "/provider-accounts").await;
-    assert_eq!(provider_account(&accounts, "claude")["status"], "signed_out");
-    assert!(!serde_json::to_string(&accounts)
-        .unwrap()
-        .contains("mcp-secret-never-returned"));
+    assert_eq!(
+        provider_account(&accounts, "claude")["status"],
+        "signed_out"
+    );
+    assert!(
+        !serde_json::to_string(&accounts)
+            .unwrap()
+            .contains("mcp-secret-never-returned")
+    );
 
     fixture.write(
         ".claude/.credentials.json",
@@ -1142,9 +1174,11 @@ async fn claude_custom_api_and_cleared_credentials_never_report_official_signed_
     );
     let accounts = get(&router, "/provider-accounts").await;
     assert_eq!(provider_account(&accounts, "claude")["status"], "signed_in");
-    assert!(!serde_json::to_string(&accounts)
-        .unwrap()
-        .contains("synthetic-oauth-secret"));
+    assert!(
+        !serde_json::to_string(&accounts)
+            .unwrap()
+            .contains("synthetic-oauth-secret")
+    );
 
     // Custom API key even against official/default endpoint still overrides official subscription.
     fixture.write(

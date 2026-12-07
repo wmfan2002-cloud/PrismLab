@@ -2848,9 +2848,7 @@ impl StyleEntries {
     }
 }
 
-fn parse_node_style(
-    raw_style: &str,
-) -> (
+type ParsedNodeStyle = (
     DiagramShape,
     Option<String>,
     Option<String>,
@@ -2859,7 +2857,9 @@ fn parse_node_style(
     Option<bool>,
     Option<String>,
     bool,
-) {
+);
+
+fn parse_node_style(raw_style: &str) -> ParsedNodeStyle {
     let entries = StyleEntries::parse(raw_style);
     let is_html = entries.is_html();
     let shape_val = entries.get("shape").map(str::to_ascii_lowercase);
@@ -3090,9 +3090,7 @@ fn build_node_style(node: &DiagramNode) -> (String, bool) {
     (rendered, is_html)
 }
 
-fn parse_edge_style(
-    raw_style: &str,
-) -> (
+type ParsedEdgeStyle = (
     EdgeRouting,
     Option<String>,
     Option<String>,
@@ -3100,7 +3098,9 @@ fn parse_edge_style(
     bool,
     Option<String>,
     bool,
-) {
+);
+
+fn parse_edge_style(raw_style: &str) -> ParsedEdgeStyle {
     let entries = StyleEntries::parse(raw_style);
     let is_html = entries.is_html();
     let curved = entries.get("curved") == Some("1");
@@ -3242,25 +3242,13 @@ struct MxFileDoc {
     pages: Vec<DiagramPageDoc>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 struct NodeExtra {
     wrapper_tag: Option<String>,
     wrapper_attrs: Vec<(String, String)>,
     cell_attrs: Vec<(String, String)>,
     geom_attrs: Vec<(String, String)>,
     geom_children: Vec<XmlElement>,
-}
-
-impl Default for NodeExtra {
-    fn default() -> Self {
-        Self {
-            wrapper_tag: None,
-            wrapper_attrs: Vec::new(),
-            cell_attrs: Vec::new(),
-            geom_attrs: Vec::new(),
-            geom_children: Vec::new(),
-        }
-    }
 }
 
 #[derive(Debug, Clone)]
@@ -4005,10 +3993,10 @@ fn cell_extra_attrs(cell: &XmlElement, is_vertex: bool) -> Vec<(String, String)>
         .collect()
 }
 
-fn extract_node_geometry(
-    geom: Option<&XmlElement>,
-    shape: DiagramShape,
-) -> (f64, f64, f64, f64, Vec<(String, String)>, Vec<XmlElement>) {
+type ExtractedNodeGeometry = (f64, f64, f64, f64, Vec<(String, String)>, Vec<XmlElement>);
+type ExtractedEdgeGeometry = (Vec<[f64; 2]>, Vec<(String, String)>, Vec<XmlElement>);
+
+fn extract_node_geometry(geom: Option<&XmlElement>, shape: DiagramShape) -> ExtractedNodeGeometry {
     let (def_w, def_h) = shape.default_size();
     let Some(geom) = geom else {
         return (0.0, 0.0, def_w, def_h, Vec::new(), Vec::new());
@@ -4043,9 +4031,7 @@ fn extract_node_geometry(
     (x, y, w, h, extra_attrs, extra_children)
 }
 
-fn extract_edge_geometry(
-    geom: Option<&XmlElement>,
-) -> (Vec<[f64; 2]>, Vec<(String, String)>, Vec<XmlElement>) {
+fn extract_edge_geometry(geom: Option<&XmlElement>) -> ExtractedEdgeGeometry {
     let Some(geom) = geom else {
         return (Vec::new(), Vec::new(), Vec::new());
     };

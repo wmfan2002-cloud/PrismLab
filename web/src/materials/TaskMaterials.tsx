@@ -73,7 +73,7 @@ export default function TaskMaterialsSection({ api, projectId, taskId, runId, co
     },
     debounceMs: 500,
     liveFallbackMs: 45_000,
-    fallbackMs: 8_000,
+    fallbackMs: editing ? 1_500 : 8_000,
     refreshOnFocus: false,
   });
   function open(ref: MaterialRef) {

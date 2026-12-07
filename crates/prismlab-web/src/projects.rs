@@ -96,18 +96,29 @@ pub(crate) struct SchedulerWake {
 
 impl SchedulerWake {
     pub(crate) fn generation(&self) -> u64 {
-        *self.generation.lock().unwrap_or_else(|error| error.into_inner())
+        *self
+            .generation
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
     }
 
     pub(crate) fn notify(&self) {
-        let mut generation = self.generation.lock().unwrap_or_else(|error| error.into_inner());
+        let mut generation = self
+            .generation
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         *generation = generation.wrapping_add(1);
         self.changed.notify_all();
     }
 
     pub(crate) fn wait(&self, observed: u64, timeout: std::time::Duration) {
-        let guard = self.generation.lock().unwrap_or_else(|error| error.into_inner());
-        let _result = self.changed.wait_timeout_while(guard, timeout, |generation| *generation == observed);
+        let guard = self
+            .generation
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let _result = self
+            .changed
+            .wait_timeout_while(guard, timeout, |generation| *generation == observed);
     }
 }
 
@@ -300,18 +311,18 @@ impl Projects {
     ) -> Result<(Result<T, ApiError>, bool), ApiError> {
         let mut runtimes = self.runtimes.lock().map_err(|_| ApiError::storage())?;
         let mut evicted = false;
-        let mut evict = || {
-            if !evicted {
-                self.evict_conversation_locked(project, conversation)?;
-                evicted = true;
-            }
-            Ok(())
-        };
         let mut conversation_count = None;
-        let mut set_conversation_count = |count| conversation_count = Some(count);
-        let result = operation(&mut evict, &mut set_conversation_count);
-        drop(set_conversation_count);
-        drop(evict);
+        let result = {
+            let mut evict = || {
+                if !evicted {
+                    self.evict_conversation_locked(project, conversation)?;
+                    evicted = true;
+                }
+                Ok(())
+            };
+            let mut set_conversation_count = |count| conversation_count = Some(count);
+            operation(&mut evict, &mut set_conversation_count)
+        };
         if let Some(count) = conversation_count
             && let Some(runtime) = runtimes.get_mut(project)
         {
@@ -622,7 +633,11 @@ impl Projects {
         let snapshot = state.inspect(|owner| snapshot_value(owner)).await?;
         self.spawn_coordinator_warmup(state);
         self.scheduler_wake.notify();
-        self.agents.events().publish("projects", project.clone(), json!({"reason":"opened","project_id":project}));
+        self.agents.events().publish(
+            "projects",
+            project.clone(),
+            json!({"reason":"opened","project_id":project}),
+        );
         Ok(snapshot)
     }
 
@@ -871,11 +886,7 @@ impl Projects {
                 task_id: None,
                 run_id: None,
                 kind: MessageKind::Status,
-                text: format!(
-                    "后台协作尝试失败（错误码：{}）：{}",
-                    error.code(),
-                    error
-                ),
+                text: format!("后台协作尝试失败（错误码：{}）：{}", error.code(), error),
                 delivery: MessageDelivery::Failed,
                 turn_id: None,
                 recipient: None,
@@ -1106,14 +1117,22 @@ pub(crate) fn routes(projects: Arc<Projects>) -> Router {
         .route("/api/bridge/v1", post(bridge))
         .layer(DefaultBodyLimit::max(128 * 1024))
         .layer(middleware::from_fn(json_rejections))
-        .layer(middleware::from_fn_with_state(projects.clone(), publish_mutation))
+        .layer(middleware::from_fn_with_state(
+            projects.clone(),
+            publish_mutation,
+        ))
         .with_state(projects)
 }
 
 async fn publish_mutation(
-    State(manager): State<Arc<Projects>>, request: Request, next: Next,
+    State(manager): State<Arc<Projects>>,
+    request: Request,
+    next: Next,
 ) -> Response {
-    let mutation = !matches!(*request.method(), axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS);
+    let mutation = !matches!(
+        *request.method(),
+        axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS
+    );
     let path = request.uri().path().to_owned();
     let response = next.run(request).await;
     if mutation {
@@ -1122,12 +1141,28 @@ async fn publish_mutation(
     if mutation && response.status().is_success() {
         let parts = path.trim_matches('/').split('/').collect::<Vec<_>>();
         if parts.get(2) == Some(&"projects") {
-            let project = parts.get(3).filter(|id| !matches!(**id, "scratch" | "create")).copied().map(str::to_owned);
-            let conversation = if parts.get(4) == Some(&"conversations") { parts.get(5).copied().map(str::to_owned) } else { None };
+            let project = parts
+                .get(3)
+                .filter(|id| !matches!(**id, "scratch" | "create"))
+                .copied()
+                .map(str::to_owned);
+            let conversation = if parts.get(4) == Some(&"conversations") {
+                parts.get(5).copied().map(str::to_owned)
+            } else {
+                None
+            };
             let mut event = json!({"reason":"changed"});
-            if let Some(project) = &project { event["project_id"] = json!(project); }
-            if let Some(conversation) = &conversation { event["conversation_id"] = json!(conversation); }
-            manager.agents.events().publish("projects", format!("{project:?}/{conversation:?}"), event);
+            if let Some(project) = &project {
+                event["project_id"] = json!(project);
+            }
+            if let Some(conversation) = &conversation {
+                event["conversation_id"] = json!(conversation);
+            }
+            manager.agents.events().publish(
+                "projects",
+                format!("{project:?}/{conversation:?}"),
+                event,
+            );
             let manager_for_read = Arc::downgrade(&manager);
             tokio::spawn(async move {
                 let _ = tokio::task::spawn_blocking(move || {
@@ -1218,8 +1253,8 @@ pub(crate) fn project_value(
     } else {
         (None, None)
     };
-    let default_conversation_id = primary_conversation_id(registration)?
-        .unwrap_or_else(|| DEFAULT_CONVERSATION.into());
+    let default_conversation_id =
+        primary_conversation_id(registration)?.unwrap_or_else(|| DEFAULT_CONVERSATION.into());
     let mut result = json!({"project_id":registration.project_id,"name":registration.name,"workspace":registration.workspace,"is_scratch":is_scratch_project(registration),"open":owner.is_some(),"status":status,"default_conversation_id":default_conversation_id,"conversation_count":conversation_count});
     if let Some(runtime) = coordinator_runtime {
         result["coordinator_runtime"] = json!(runtime);
@@ -1240,16 +1275,16 @@ fn primary_conversation_path(registration: &ProjectRegistration) -> PathBuf {
     registration.private_state.join("primary-conversation.json")
 }
 
-fn primary_conversation_id(
-    registration: &ProjectRegistration,
-) -> Result<Option<String>, ApiError> {
+fn primary_conversation_id(registration: &ProjectRegistration) -> Result<Option<String>, ApiError> {
     let path = primary_conversation_path(registration);
     let metadata = match fs::symlink_metadata(&path) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(_) => return Err(ApiError::storage()),
     };
-    if !metadata.is_file() || metadata.file_type().is_symlink() || !crate::server::single_link(&path)
+    if !metadata.is_file()
+        || metadata.file_type().is_symlink()
+        || !crate::server::single_link(&path)
     {
         return Err(ApiError::storage());
     }
@@ -1510,7 +1545,7 @@ async fn open_scratch(
 
     let project = manager
         .conversation(&project_id, &active_conversation_id)?
-        .inspect(|owner| Ok(project_value(&owner.registration, Some(owner))?))
+        .inspect(|owner| project_value(&owner.registration, Some(owner)))
         .await?;
     Ok(Json(
         json!({"project": project, "conversation": conversation}),
@@ -2517,33 +2552,43 @@ async fn instances(
                 let availability = availability_reader
                     .is_none()
                     .then(|| owner.availability(&instance));
-                Ok((instance, can_coordinate, current_model, instructions, availability))
+                Ok((
+                    instance,
+                    can_coordinate,
+                    current_model,
+                    instructions,
+                    availability,
+                ))
             })
             .collect::<Result<Vec<_>, ApiError>>()?;
         drop(owner);
 
         let items = instances
             .into_iter()
-            .map(|(instance, can_coordinate, current_model, instructions, availability)| {
-                let availability = match availability {
-                    Some(availability) => availability,
-                    None => availability_reader.as_ref().ok_or_else(ApiError::storage)?(&instance),
-                };
-                let configured_model = crate::models::configured_model_for_snapshot(
-                    &agents,
-                    &runtime_registration,
-                    &instance,
-                    current_model,
-                );
-                Ok(instance_read_value(
-                    &agents,
-                    &instance,
-                    can_coordinate,
-                    availability,
-                    configured_model,
-                    instructions,
-                ))
-            })
+            .map(
+                |(instance, can_coordinate, current_model, instructions, availability)| {
+                    let availability = match availability {
+                        Some(availability) => availability,
+                        None => {
+                            availability_reader.as_ref().ok_or_else(ApiError::storage)?(&instance)
+                        }
+                    };
+                    let configured_model = crate::models::configured_model_for_snapshot(
+                        &agents,
+                        &runtime_registration,
+                        &instance,
+                        current_model,
+                    );
+                    Ok(instance_read_value(
+                        &agents,
+                        &instance,
+                        can_coordinate,
+                        availability,
+                        configured_model,
+                        instructions,
+                    ))
+                },
+            )
             .collect::<Result<Vec<_>, ApiError>>()?;
         Ok(Json(json!({"items": items})))
     })
@@ -3068,13 +3113,12 @@ async fn control(
     manager
         .project(&project)?
         .inspect(move |owner| {
-            let notify_coordinator = if body.action == "stop"
-                && matches!(body.scope, ControlScope::Run { .. })
-            {
-                Some(body.notify_coordinator.unwrap_or(false))
-            } else {
-                body.notify_coordinator
-            };
+            let notify_coordinator =
+                if body.action == "stop" && matches!(body.scope, ControlScope::Run { .. }) {
+                    Some(body.notify_coordinator.unwrap_or(false))
+                } else {
+                    body.notify_coordinator
+                };
             owner.control_scoped_with_options(
                 &body.command_id,
                 version,
@@ -4012,10 +4056,22 @@ fn manual_runtime_path_error(error: crate::agents::ManualExecutablePathError) ->
     let (status, code, message) = match error {
         Error::RuntimeNotFound => (StatusCode::NOT_FOUND, error.code(), error.message()),
         Error::InvalidPath => (StatusCode::BAD_REQUEST, error.code(), error.message()),
-        Error::Unverified => (StatusCode::UNPROCESSABLE_ENTITY, error.code(), error.message()),
-        Error::StorageUnavailable => (StatusCode::INTERNAL_SERVER_ERROR, error.code(), error.message()),
+        Error::Unverified => (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            error.code(),
+            error.message(),
+        ),
+        Error::StorageUnavailable => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            error.code(),
+            error.message(),
+        ),
     };
-    ApiError { status, code, message }
+    ApiError {
+        status,
+        code,
+        message,
+    }
 }
 
 /// Save a validated, runtime-specific executable path in PrismLab private state.
@@ -4046,11 +4102,10 @@ async fn agent_runtime_clear_executable_path(
 ) -> Result<Json<Value>, ApiError> {
     let agents = manager.agents.clone();
     let runtime_for_save = runtime.clone();
-    let result = tokio::task::spawn_blocking(move || {
-        agents.clear_manual_executable_path(&runtime_for_save)
-    })
-    .await
-    .map_err(|_| ApiError::storage())?;
+    let result =
+        tokio::task::spawn_blocking(move || agents.clear_manual_executable_path(&runtime_for_save))
+            .await
+            .map_err(|_| ApiError::storage())?;
     let removed = result.map_err(manual_runtime_path_error)?;
     manager.agents.invalidate_runtimes_cache();
     Ok(Json(json!({

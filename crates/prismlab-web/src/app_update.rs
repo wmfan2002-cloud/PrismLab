@@ -257,17 +257,15 @@ async fn check_update(
     let same_target = view.download.phase != DownloadPhase::Idle
         && view.download.version.as_deref() == next.latest_version.as_deref()
         && view.download_sha256.as_deref() == next.download_sha256.as_deref();
-    if same_target {
+    if same_target
+        || matches!(
+            view.download.phase,
+            DownloadPhase::Downloading | DownloadPhase::Verifying
+        )
+    {
         next.download = view.download.clone();
-    } else if matches!(
-        view.download.phase,
-        DownloadPhase::Downloading | DownloadPhase::Verifying
-    ) {
-        next.download = view.download.clone();
-    } else {
-        if let Ok(mut verified) = state.verified_installer.lock() {
-            *verified = None;
-        }
+    } else if let Ok(mut verified) = state.verified_installer.lock() {
+        *verified = None;
     }
     *view = next.clone();
     Ok(Json(next))
@@ -315,7 +313,8 @@ async fn resolve_update() -> AppUpdateView {
             && safe_web_url(&remote_changelog_url).is_some()
         {
             let fetch_url = remote_changelog_url.clone();
-            if let Ok(Ok(bytes)) = tokio::task::spawn_blocking(move || fetch_bounded(&fetch_url)).await
+            if let Ok(Ok(bytes)) =
+                tokio::task::spawn_blocking(move || fetch_bounded(&fetch_url)).await
                 && let Some(entries) = parse_changelog_bytes(&bytes)
             {
                 view.changelog = entries;
@@ -648,8 +647,8 @@ fn stream_download_and_verify(
     final_path: &Path,
     expected_sha256: &str,
 ) -> Result<(u64, String), String> {
-    let mut part_file = File::create(part_path)
-        .map_err(|_| "无法在本地更新目录创建临时安装包文件。".to_owned())?;
+    let mut part_file =
+        File::create(part_path).map_err(|_| "无法在本地更新目录创建临时安装包文件。".to_owned())?;
     let mut command = curl_command();
     let mut child = command
         .args([
@@ -843,7 +842,8 @@ fn verify_and_launch_installer(item: &VerifiedInstaller) -> Result<(), &'static 
 fn ensure_updates_directory() -> Result<PathBuf, String> {
     let base = default_updates_root();
     fs::create_dir_all(&base).map_err(|_| "无法创建本地更新缓存目录。".to_owned())?;
-    let metadata = fs::symlink_metadata(&base).map_err(|_| "无法读取本地更新目录状态。".to_owned())?;
+    let metadata =
+        fs::symlink_metadata(&base).map_err(|_| "无法读取本地更新目录状态。".to_owned())?;
     if metadata.file_type().is_symlink() || !metadata.is_dir() {
         return Err("本地更新目录路径不安全。".to_owned());
     }
@@ -1343,7 +1343,10 @@ mod tests {
         let parsed = parse_changelog_bytes(wrapped).expect("wrapped changelog");
         assert_eq!(parsed.len(), 1);
         assert_eq!(parsed[0].version, "0.2.11");
-        assert_eq!(sanitize_version_for_filename("v0.2.11").as_deref(), Some("0.2.11"));
+        assert_eq!(
+            sanitize_version_for_filename("v0.2.11").as_deref(),
+            Some("0.2.11")
+        );
         assert_eq!(sanitize_version_for_filename("../evil"), None);
     }
 

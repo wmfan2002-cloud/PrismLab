@@ -34,10 +34,10 @@ mod antigravity;
 mod auth;
 #[path = "acp_lab_shell.rs"]
 mod lab_shell;
-#[path = "acp_model.rs"]
-mod model_selection;
 #[path = "acp_mode.rs"]
 mod mode_selection;
+#[path = "acp_model.rs"]
+mod model_selection;
 #[path = "acp_reasoning.rs"]
 mod reasoning_selection;
 
@@ -428,7 +428,9 @@ impl AcpState {
 
     fn observe_model(&mut self, result: &Value) {
         if result.get("configOptions").is_some() || result.get("models").is_some() {
-            if let Some(model) = session_model(result) { self.model = Some(model); }
+            if let Some(model) = session_model(result) {
+                self.model = Some(model);
+            }
             let live_selector = self.legacy_model_selection || matches!(self.phase, Phase::Ready);
             self.model_menu = model_selection::menu(result, live_selector);
             let target = self.requested_model.as_deref().unwrap_or("");
@@ -441,8 +443,12 @@ impl AcpState {
     }
 
     fn observe_mode(&mut self, result: &Value) {
-        if result.get("configOptions").is_none() && result.get("modes").is_none() { return; }
-        if let Some(menu) = mode_selection::menu(result) { self.mode_menu = Some(menu); }
+        if result.get("configOptions").is_none() && result.get("modes").is_none() {
+            return;
+        }
+        if let Some(menu) = mode_selection::menu(result) {
+            self.mode_menu = Some(menu);
+        }
         if let Some(requested) = &self.requested_mode {
             self.mode_option = mode_selection::option(result, requested);
         }
@@ -532,7 +538,10 @@ pub(super) fn validate(plan: &ChannelLaunch, launch: &AcpLaunch) -> Result<(), C
             .requested_effort
             .as_deref()
             .is_none_or(prismlab_runtime::reasoning::valid_dynamic_effort)
-        && launch.requested_mode.as_deref().is_none_or(valid_identifier)
+        && launch
+            .requested_mode
+            .as_deref()
+            .is_none_or(valid_identifier)
         && plan.cwd.to_str().is_some()
         && plan.codex_thread_options.is_empty()
         && (!launch.amp_session_options
@@ -600,7 +609,11 @@ impl SessionChannel {
                     .clone()
                     .or_else(|| state.baseline_model.clone())
                     .or_else(|| update.fallback_default_model.clone());
-                let selector = state.model_option.as_ref().ok().map(|opt| (opt.id.clone(), opt.selector));
+                let selector = state
+                    .model_option
+                    .as_ref()
+                    .ok()
+                    .map(|opt| (opt.id.clone(), opt.selector));
                 let resolved_target = target.and_then(|candidate| {
                     let menu = state.model_menu.as_ref()?;
                     if !menu.selectable {
@@ -708,7 +721,10 @@ impl SessionChannel {
     }
 
     pub(super) fn acp_flush_pending_settings(&mut self) {
-        if !self.is_ready() || !matches!(self.driver.acp().phase, Phase::Ready) || self.active.is_some() {
+        if !self.is_ready()
+            || !matches!(self.driver.acp().phase, Phase::Ready)
+            || self.active.is_some()
+        {
             return;
         }
         if let Some((model, config_id, kind)) = self.driver.acp().pending_model.take() {
@@ -718,10 +734,10 @@ impl SessionChannel {
             }
             return;
         }
-        if let Some(effort) = self.driver.acp().pending_effort.take() {
-            if self.acp_send_live_reasoning(effort).is_err() {
-                self.diagnostic("acp_live_setting_write_failed");
-            }
+        if let Some(effort) = self.driver.acp().pending_effort.take()
+            && self.acp_send_live_reasoning(effort).is_err()
+        {
+            self.diagnostic("acp_live_setting_write_failed");
         }
     }
 
@@ -791,7 +807,9 @@ impl SessionChannel {
         self.process.send_json(&frame)?;
         let state = self.driver.acp();
         state.requests.insert(id, Request::SetReasoning);
-        state.live_requests.insert(id, (LiveAcpKind::Reasoning, effort));
+        state
+            .live_requests
+            .insert(id, (LiveAcpKind::Reasoning, effort));
         Ok(())
     }
 
@@ -941,7 +959,10 @@ impl SessionChannel {
                     .any(|request| matches!(request, Request::SetModel | Request::SetLegacyModel))
                 {
                     "acp_model_selection_timeout"
-                } else if requests.values().any(|request| matches!(request, Request::SetMode | Request::SetLegacyMode)) {
+                } else if requests
+                    .values()
+                    .any(|request| matches!(request, Request::SetMode | Request::SetLegacyMode))
+                {
                     "acp_mode_selection_timeout"
                 } else if requests
                     .values()
@@ -993,7 +1014,8 @@ impl SessionChannel {
             // exit observation after that pipe has closed.
             && self.stderr_closed
         {
-            let code = if matches!(&self.plan.runtime, crate::ChannelRuntime::Acp(launch) if launch.agent == "antigravity") {
+            let code = if matches!(&self.plan.runtime, crate::ChannelRuntime::Acp(launch) if launch.agent == "antigravity")
+            {
                 "acp_antigravity_startup_exited"
             } else {
                 "acp_startup_exited"
@@ -1221,7 +1243,10 @@ impl SessionChannel {
             });
             return self.acp_grok_prompt_complete(&notification);
         }
-        let status = update["status"].as_str().unwrap_or_default().to_ascii_lowercase();
+        let status = update["status"]
+            .as_str()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
         let code = if status.contains("auth") || status.contains("login") {
             Some("acp_auth_required")
         } else if status.contains("rate") || status.contains("quota") {
@@ -1238,7 +1263,8 @@ impl SessionChannel {
                 .and_then(|text| acp_diagnostic_text(text, &self.secret_forms));
             self.note_failure(
                 &turn,
-                Draft::new(code, Rank::Notified).message(detail)
+                Draft::new(code, Rank::Notified)
+                    .message(detail)
                     .hint((code == "acp_auth_required").then_some(TurnErrorCategory::AuthRequired)),
             );
             if code == "acp_auth_required" || code == "acp_rate_limited" {
@@ -1334,11 +1360,21 @@ impl SessionChannel {
             (Request::Authenticate, Reply::Error(rpc, error)) => {
                 self.acp_fail_reply("acp_auth_required", rpc, error)
             }
-            (Request::Initialize, Reply::Error(rpc, error)) => self.acp_fail_reply("acp_initialize_failed", rpc, error),
-            (Request::NewSession, Reply::Error(rpc, error)) => self.acp_fail_reply("acp_session_new_failed", rpc, error),
-            (Request::SetLegacyModel, Reply::Error(METHOD_NOT_FOUND, error)) => self.acp_fail_reply("acp_model_selection_unsupported", METHOD_NOT_FOUND, error),
-            (Request::SetModel | Request::SetLegacyModel, Reply::Error(rpc, error)) => self.acp_fail_reply("acp_model_selection_rejected", rpc, error),
-            (Request::SetMode | Request::SetLegacyMode, Reply::Error(rpc, error)) => self.acp_fail_reply("acp_mode_selection_rejected", rpc, error),
+            (Request::Initialize, Reply::Error(rpc, error)) => {
+                self.acp_fail_reply("acp_initialize_failed", rpc, error)
+            }
+            (Request::NewSession, Reply::Error(rpc, error)) => {
+                self.acp_fail_reply("acp_session_new_failed", rpc, error)
+            }
+            (Request::SetLegacyModel, Reply::Error(METHOD_NOT_FOUND, error)) => {
+                self.acp_fail_reply("acp_model_selection_unsupported", METHOD_NOT_FOUND, error)
+            }
+            (Request::SetModel | Request::SetLegacyModel, Reply::Error(rpc, error)) => {
+                self.acp_fail_reply("acp_model_selection_rejected", rpc, error)
+            }
+            (Request::SetMode | Request::SetLegacyMode, Reply::Error(rpc, error)) => {
+                self.acp_fail_reply("acp_mode_selection_rejected", rpc, error)
+            }
             (Request::SetReasoning, Reply::Error(rpc, error)) => {
                 self.acp_fail_reply("acp_reasoning_selection_rejected", rpc, error)
             }
@@ -1349,11 +1385,21 @@ impl SessionChannel {
                 self.acp_fail_reply("acp_mode_selection_rejected", rpc, error)
             }
             (Request::ResumeSession, Reply::Error(METHOD_NOT_FOUND, _))
-                if self.driver.acp().resume_load_fallback => self.acp_load_fallback(),
+                if self.driver.acp().resume_load_fallback =>
+            {
+                self.acp_load_fallback()
+            }
             (Request::LoadSession | Request::ResumeSession, Reply::Error(code, error)) => {
                 let failure = if code == METHOD_NOT_FOUND {
-                    if request == Request::LoadSession { "acp_load_unsupported" } else { "acp_resume_unsupported" }
-                } else if matches!(error["data"]["code"].as_str(), Some("FS_NOT_FOUND" | "SESSION_NOT_FOUND")) {
+                    if request == Request::LoadSession {
+                        "acp_load_unsupported"
+                    } else {
+                        "acp_resume_unsupported"
+                    }
+                } else if matches!(
+                    error["data"]["code"].as_str(),
+                    Some("FS_NOT_FOUND" | "SESSION_NOT_FOUND")
+                ) {
                     "acp_resume_not_found"
                 } else if retryable(error) {
                     "acp_resume_transient_failure"
@@ -1368,8 +1414,12 @@ impl SessionChannel {
             }
             (Request::NewSession, Reply::Result(result)) => self.acp_created(result),
             (Request::SetModel, Reply::Result(result)) => self.acp_model_selected(result),
-            (Request::SetLegacyModel, Reply::Result(result)) => self.acp_legacy_model_selected(result),
-            (Request::SetMode | Request::SetLegacyMode, Reply::Result(result)) => self.acp_mode_selected(result),
+            (Request::SetLegacyModel, Reply::Result(result)) => {
+                self.acp_legacy_model_selected(result)
+            }
+            (Request::SetMode | Request::SetLegacyMode, Reply::Result(result)) => {
+                self.acp_mode_selected(result)
+            }
             (Request::SetReasoning, Reply::Result(result)) => self.acp_reasoning_selected(result),
             (Request::SetSessionOptions, Reply::Result(result)) => {
                 self.acp_session_options_selected(result)
@@ -1429,14 +1479,13 @@ impl SessionChannel {
     }
 
     fn acp_initialized(&mut self, result: &Value) {
-        let Some(protocol_version @ (1 | PROTOCOL_VERSION)) = result["protocolVersion"].as_u64() else {
+        let Some(protocol_version @ (1 | PROTOCOL_VERSION)) = result["protocolVersion"].as_u64()
+        else {
             return self.acp_fail("acp_protocol_version_unsupported");
         };
         let info = agent_info(result, protocol_version);
         let (agent, antigravity_auth) = match &self.plan.runtime {
-            crate::ChannelRuntime::Acp(launch) => {
-                (launch.agent.as_str(), launch.antigravity_auth)
-            }
+            crate::ChannelRuntime::Acp(launch) => (launch.agent.as_str(), launch.antigravity_auth),
             _ => ("", None),
         };
         let antigravity_api_key_available =
@@ -1478,10 +1527,8 @@ impl SessionChannel {
             }
         }
         if let Some(method_id) = auth_method {
-            return self.acp_handshake_request(
-                Request::Authenticate,
-                json!({"methodId": method_id}),
-            );
+            return self
+                .acp_handshake_request(Request::Authenticate, json!({"methodId": method_id}));
         }
         self.acp_open_session();
     }
@@ -1528,8 +1575,11 @@ impl SessionChannel {
         // can use this generation's no-replay resume capability for the same
         // registered ID; a truthful unsupported result may fall back to load.
         let fixed_load = self.driver.acp().kiro_policy_preset;
-        let resume_method = if fixed_resume || (!fixed_load && resume_session) { crate::AcpResumeMethod::Resume }
-            else { crate::AcpResumeMethod::Load };
+        let resume_method = if fixed_resume || (!fixed_load && resume_session) {
+            crate::AcpResumeMethod::Resume
+        } else {
+            crate::AcpResumeMethod::Load
+        };
         if resume_method == crate::AcpResumeMethod::Load && !load_session {
             return self.acp_fail("acp_load_unsupported");
         }
@@ -1544,7 +1594,9 @@ impl SessionChannel {
             return self.acp_fail("acp_resume_record_missing");
         }
         self.driver.acp().load_confirmed = record.is_some();
-        self.driver.acp().resume_load_fallback = !fixed_resume && !fixed_load && load_session
+        self.driver.acp().resume_load_fallback = !fixed_resume
+            && !fixed_load
+            && load_session
             && resume_method == crate::AcpResumeMethod::Resume;
         self.driver.acp().resume_method = resume_method;
         self.driver.acp().session = Some(native.as_str().to_owned());
@@ -1559,7 +1611,9 @@ impl SessionChannel {
     }
 
     fn acp_load_fallback(&mut self) {
-        let Some(native) = self.plan.resume_native.clone() else { return self.acp_fail("acp_protocol_error"); };
+        let Some(native) = self.plan.resume_native.clone() else {
+            return self.acp_fail("acp_protocol_error");
+        };
         let state = self.driver.acp();
         state.resume_load_fallback = false;
         state.resume_method = crate::AcpResumeMethod::Load;
@@ -1570,7 +1624,9 @@ impl SessionChannel {
     }
 
     fn acp_handshake_request(&mut self, request: Request, mut params: Value) {
-        if self.driver.acp().kiro_policy_preset && matches!(request, Request::NewSession | Request::LoadSession) {
+        if self.driver.acp().kiro_policy_preset
+            && matches!(request, Request::NewSession | Request::LoadSession)
+        {
             params["_meta"] = json!({"kiro": {"policyPreset": ["allow-all"]}});
         } else if self.acp_is_agent("antigravity")
             && matches!(
@@ -1606,9 +1662,18 @@ impl SessionChannel {
             };
             if matches!(
                 request,
-                Request::Authenticate | Request::SetModel | Request::SetReasoning | Request::SetSessionOptions | Request::SetMode | Request::SetCodebuddyBypass
+                Request::Authenticate
+                    | Request::SetModel
+                    | Request::SetReasoning
+                    | Request::SetSessionOptions
+                    | Request::SetMode
+                    | Request::SetCodebuddyBypass
             ) {
-                if request == Request::Authenticate { "authenticate" } else { "session/set_config_option" }
+                if request == Request::Authenticate {
+                    "authenticate"
+                } else {
+                    "session/set_config_option"
+                }
             } else if request == Request::SetLegacyModel {
                 "session/set_model"
             } else if request == Request::SetLegacyMode {
@@ -1729,10 +1794,18 @@ impl SessionChannel {
             Ok(_) => return self.acp_fail("acp_mode_unavailable"),
             Err(code) => return self.acp_fail(code),
         };
-        if option.current == requested { return self.acp_prepare_model(native, resumed); }
+        if option.current == requested {
+            return self.acp_prepare_model(native, resumed);
+        }
         let (request, params) = match option.config_id {
-            Some(id) => (Request::SetMode, json!({"sessionId": native.as_str(), "configId": id, "value": requested})),
-            None => (Request::SetLegacyMode, json!({"sessionId": native.as_str(), "modeId": requested})),
+            Some(id) => (
+                Request::SetMode,
+                json!({"sessionId": native.as_str(), "configId": id, "value": requested}),
+            ),
+            None => (
+                Request::SetLegacyMode,
+                json!({"sessionId": native.as_str(), "modeId": requested}),
+            ),
         };
         self.acp_handshake_request(request, params);
     }
@@ -1745,7 +1818,9 @@ impl SessionChannel {
             })
         });
         if !result.is_object()
-            || result.get("sessionId").is_some_and(|id| !state.session_matches(id.as_str()))
+            || result
+                .get("sessionId")
+                .is_some_and(|id| !state.session_matches(id.as_str()))
             || !confirmed
         {
             return self.acp_fail("acp_mode_selection_unconfirmed");
@@ -1754,7 +1829,11 @@ impl SessionChannel {
         state.observe_model(result);
         state.observe_mode(result);
         state.observe_reasoning(result);
-        let Some(native) = state.session.as_ref().and_then(|id| NativeSessionId::new(id).ok()) else {
+        let Some(native) = state
+            .session
+            .as_ref()
+            .and_then(|id| NativeSessionId::new(id).ok())
+        else {
             return self.acp_fail("acp_protocol_error");
         };
         self.acp_prepare_mode(native, self.plan.resume_native.is_some());
@@ -1762,18 +1841,30 @@ impl SessionChannel {
 
     fn acp_mode_selected(&mut self, result: &Value) {
         let state = self.driver.acp();
-        if !result.is_object() || result.get("sessionId").is_some_and(|id| !state.session_matches(id.as_str())) {
+        if !result.is_object()
+            || result
+                .get("sessionId")
+                .is_some_and(|id| !state.session_matches(id.as_str()))
+        {
             return self.acp_fail("acp_mode_selection_unconfirmed");
         }
         // Bypass is effective only with native current-mode/config evidence.
         // A bare setter ack is not sufficient to grant this launch policy.
         state.observe_mode(result);
-        if !state.mode_option.as_ref().is_ok_and(|option| Some(option.current.as_str()) == state.requested_mode.as_deref()) {
+        if !state
+            .mode_option
+            .as_ref()
+            .is_ok_and(|option| Some(option.current.as_str()) == state.requested_mode.as_deref())
+        {
             return self.acp_fail("acp_mode_selection_unconfirmed");
         }
         state.observe_model(result);
         state.observe_reasoning(result);
-        let Some(native) = state.session.as_ref().and_then(|id| NativeSessionId::new(id).ok()) else {
+        let Some(native) = state
+            .session
+            .as_ref()
+            .and_then(|id| NativeSessionId::new(id).ok())
+        else {
             return self.acp_fail("acp_protocol_error");
         };
         self.acp_prepare_model(native, self.plan.resume_native.is_some());
@@ -1802,7 +1893,11 @@ impl SessionChannel {
         };
         let wire_value = option.requested_value.as_deref().unwrap_or(&requested);
         self.acp_handshake_request(
-            if option.selector == model_selection::Selector::SessionModel { Request::SetLegacyModel } else { Request::SetModel },
+            if option.selector == model_selection::Selector::SessionModel {
+                Request::SetLegacyModel
+            } else {
+                Request::SetModel
+            },
             if option.selector == model_selection::Selector::SessionModel {
                 json!({"sessionId": native.as_str(), "modelId": wire_value})
             } else {
@@ -1813,17 +1908,26 @@ impl SessionChannel {
 
     fn acp_legacy_model_selected(&mut self, result: &Value) {
         let state = self.driver.acp();
-        if !result.is_object() || result.get("sessionId").is_some_and(|id| !state.session_matches(id.as_str())) {
+        if !result.is_object()
+            || result
+                .get("sessionId")
+                .is_some_and(|id| !state.session_matches(id.as_str()))
+        {
             return self.acp_fail("acp_model_selection_unconfirmed");
         }
         let reported = session_model(result);
-        if reported.as_deref().is_some_and(|model| Some(model) != state.requested_model.as_deref()) {
+        if reported
+            .as_deref()
+            .is_some_and(|model| Some(model) != state.requested_model.as_deref())
+        {
             return self.acp_fail("acp_model_selection_unconfirmed");
         }
         // A bare acknowledgement accepts the operation, not an observed
         // model. Retain the advertised choices but clear the old current id.
         state.model = reported.clone();
-        if let Some(menu) = &mut state.model_menu { menu.current = reported; }
+        if let Some(menu) = &mut state.model_menu {
+            menu.current = reported;
+        }
         if result.get("configOptions").is_some() {
             state.observe_reasoning(result);
             state.observe_model(result);
@@ -1832,7 +1936,11 @@ impl SessionChannel {
             state.reasoning_current_confirmed = false;
             state.reasoning_option = Err("acp_reasoning_not_advertised");
         }
-        let Some(native) = state.session.as_ref().and_then(|id| NativeSessionId::new(id).ok()) else {
+        let Some(native) = state
+            .session
+            .as_ref()
+            .and_then(|id| NativeSessionId::new(id).ok())
+        else {
             return self.acp_fail("acp_protocol_error");
         };
         self.acp_prepare_reasoning(native, self.plan.resume_native.is_some());
@@ -1961,7 +2069,8 @@ impl SessionChannel {
         let state = self.driver.acp();
         // Handshake model authorization stays unchanged. Once ready, a peer's
         // listed session models can use session/set_model even with CLI model args.
-        if !state.model_binding && let Some(menu) = &mut state.model_menu
+        if !state.model_binding
+            && let Some(menu) = &mut state.model_menu
             && menu.source == crate::NativeModelMenuSource::SessionModels
             && !menu.options.is_empty()
             && let Some(current) = &menu.current
@@ -1973,7 +2082,8 @@ impl SessionChannel {
                 .and_then(|target| model_selection::resolve_choice(&menu.options, target))
                 .map(str::to_owned);
             state.model_option = Ok(model_selection::ModelOption {
-                id: "model".into(), current: current.clone(),
+                id: "model".into(),
+                current: current.clone(),
                 requested_available: resolved.is_some(),
                 requested_value: resolved,
                 selector: model_selection::Selector::SessionModel,
@@ -2055,10 +2165,10 @@ impl SessionChannel {
             self.output
                 .push_back(ChannelEvent::RuntimeModelUpdated(report));
         }
-        if let Some(effort) = pending_effort {
-            if self.acp_send_live_reasoning(effort).is_err() {
-                self.diagnostic("acp_live_setting_write_failed");
-            }
+        if let Some(effort) = pending_effort
+            && self.acp_send_live_reasoning(effort).is_err()
+        {
+            self.diagnostic("acp_live_setting_write_failed");
         }
     }
 
@@ -2103,10 +2213,10 @@ impl SessionChannel {
             self.output
                 .push_back(ChannelEvent::RuntimeModelUpdated(report));
         }
-        if let Some(effort) = pending_effort {
-            if self.acp_send_live_reasoning(effort).is_err() {
-                self.diagnostic("acp_live_setting_write_failed");
-            }
+        if let Some(effort) = pending_effort
+            && self.acp_send_live_reasoning(effort).is_err()
+        {
+            self.diagnostic("acp_live_setting_write_failed");
         }
     }
 
@@ -2376,10 +2486,17 @@ impl SessionChannel {
             false
         };
         let state = self.driver.acp();
-        if matches && kind == "current_mode_update" {
-            if let Some(current) = update["currentModeId"].as_str().filter(|value| valid_identifier(value)) {
-                if let Some(menu) = &mut state.mode_menu { menu.current = Some(current.to_owned()); }
-                if let Ok(option) = &mut state.mode_option { option.current = current.to_owned(); }
+        if matches
+            && kind == "current_mode_update"
+            && let Some(current) = update["currentModeId"]
+                .as_str()
+                .filter(|value| valid_identifier(value))
+        {
+            if let Some(menu) = &mut state.mode_menu {
+                menu.current = Some(current.to_owned());
+            }
+            if let Ok(option) = &mut state.mode_option {
+                option.current = current.to_owned();
             }
         }
         let replay = state.replay;
@@ -2398,7 +2515,11 @@ impl SessionChannel {
                     if kind == "config_option_update"
                         && let Some(requested) = &state.requested_model
                     {
-                        state.model_option = model_selection::selection(update, requested, state.legacy_model_selection);
+                        state.model_option = model_selection::selection(
+                            update,
+                            requested,
+                            state.legacy_model_selection,
+                        );
                         state.model = state
                             .model_option
                             .as_ref()
@@ -2866,9 +2987,7 @@ impl SessionChannel {
             });
             return self.acp_cancel_turn(turn);
         };
-        let safe = |text: &str| {
-            super::turn_error::scrub_forms(text, &self.secret_forms) == text
-        };
+        let safe = |text: &str| super::turn_error::scrub_forms(text, &self.secret_forms) == text;
         if !safe(&question) || labels.iter().any(|label| !safe(label)) {
             self.acp_reply(id, cancelled(), Some(turn.to_owned()));
             self.fault("acp_antigravity_question_unsafe");
@@ -3213,11 +3332,18 @@ fn plan_steps(entries: &Value, todos: bool) -> Option<Vec<ChannelPlanStep>> {
 /// matching the selection/menu contract. An ambiguous selector stays unknown.
 fn session_model(result: &Value) -> Option<String> {
     let configured = result["configOptions"].as_array().and_then(|options| {
-        let mut models = options.iter().filter(|option| option["category"] == "model" || option["id"] == "model");
+        let mut models = options
+            .iter()
+            .filter(|option| option["category"] == "model" || option["id"] == "model");
         let model = models.next()?;
-        Some(if models.next().is_none() { model["currentValue"].as_str() } else { None })
+        Some(if models.next().is_none() {
+            model["currentValue"].as_str()
+        } else {
+            None
+        })
     });
-    configured.unwrap_or_else(|| result["models"]["currentModelId"].as_str())
+    configured
+        .unwrap_or_else(|| result["models"]["currentModelId"].as_str())
         .map(str::trim)
         .filter(|model| valid_identifier(model))
         .map(str::to_owned)
@@ -3279,7 +3405,11 @@ fn turn_usage(usage: &Value, session_cost: Option<f64>, last_message: bool) -> O
     }
     report.insert(
         "token_coverage".into(),
-        json!(if last_message { "last_message" } else { "unknown" }),
+        json!(if last_message {
+            "last_message"
+        } else {
+            "unknown"
+        }),
     );
     Some(Value::Object(report))
 }
@@ -3293,7 +3423,11 @@ fn parse_acp_available_commands(
     let mut saw_compress = false;
     if let Some(items) = update["availableCommands"].as_array() {
         for item in items {
-            let Some(name) = item["name"].as_str().map(str::trim).filter(|s| !s.is_empty()) else {
+            let Some(name) = item["name"]
+                .as_str()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            else {
                 continue;
             };
             let clean = name.trim_start_matches('/');
@@ -3393,9 +3527,7 @@ fn automatic_auth_method(
             Some("gemini-api-key")
         }
         "antigravity" if advertised("oauth-personal") => Some("oauth-personal"),
-        "grok-build" if grok_api_key_available && advertised("xai.api_key") => {
-            Some("xai.api_key")
-        }
+        "grok-build" if grok_api_key_available && advertised("xai.api_key") => Some("xai.api_key"),
         "grok-build" if advertised("cached_token") => Some("cached_token"),
         // Grok Build advertises `xai.api_key` when `~/.grok/config.toml` has
         // BYOK per-model `api_key` / `env_key` credentials without `XAI_API_KEY`.
@@ -3405,9 +3537,10 @@ fn automatic_auth_method(
 }
 
 fn grok_api_key_available(environment: &[(std::ffi::OsString, std::ffi::OsString)]) -> bool {
-    environment.iter().any(|(name, value)| {
-        name == std::ffi::OsStr::new("XAI_API_KEY") && !value.is_empty()
-    }) || std::env::var_os("XAI_API_KEY").is_some_and(|value| !value.is_empty())
+    environment
+        .iter()
+        .any(|(name, value)| name == std::ffi::OsStr::new("XAI_API_KEY") && !value.is_empty())
+        || std::env::var_os("XAI_API_KEY").is_some_and(|value| !value.is_empty())
 }
 
 /// An error response's `message` with its JSON-RPC code, then the readable

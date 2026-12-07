@@ -46,11 +46,14 @@ pub(crate) fn try_read_settings_json(path: &Path) -> Result<Option<Value>, ()> {
         return Ok(None);
     };
     let text = std::str::from_utf8(&bytes).map_err(|_| ())?;
-    let value = CstRootNode::parse(text.trim_start_matches('\u{feff}'), &ParseOptions::default())
-        .ok()
-        .and_then(|root| root.to_serde_value())
-        .filter(Value::is_object)
-        .ok_or(())?;
+    let value = CstRootNode::parse(
+        text.trim_start_matches('\u{feff}'),
+        &ParseOptions::default(),
+    )
+    .ok()
+    .and_then(|root| root.to_serde_value())
+    .filter(Value::is_object)
+    .ok_or(())?;
     Ok(Some(value))
 }
 
@@ -69,7 +72,9 @@ fn project_bytes(path: &Path) -> Result<Option<Vec<u8>>, ()> {
         return Err(());
     }
     let mut bytes = Vec::new();
-    file.take(MAX_BYTES + 1).read_to_end(&mut bytes).map_err(|_| ())?;
+    file.take(MAX_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| ())?;
     if bytes.len() as u64 > MAX_BYTES {
         return Err(());
     }
@@ -151,15 +156,32 @@ pub fn native_login_plan(
                 Ok(config) => config,
                 Err(_) => return unknown,
             };
-            if global.as_ref().is_some_and(|config| config.get("profile").is_some()
-                || config.get("model_provider").is_some_and(|provider| provider.as_str() != Some("openai")))
-                || super::readiness::codex_system_selection_requires_native_confirmation()
-            { return unknown; }
+            if global.as_ref().is_some_and(|config| {
+                config.get("profile").is_some()
+                    || config
+                        .get("model_provider")
+                        .is_some_and(|provider| provider.as_str() != Some("openai"))
+            }) || super::readiness::codex_system_selection_requires_native_confirmation()
+            {
+                return unknown;
+            }
             if let Some(workspace) = workspace {
-                let project = super::readiness::readiness_project_configuration("codex", workspace, Some(&root), None, None);
-                if project.notices.iter().any(|code| matches!(*code,
-                    "project_connection_requires_native_confirmation" | "project_configuration_unreadable"))
-                { return unknown; }
+                let project = super::readiness::readiness_project_configuration(
+                    "codex",
+                    workspace,
+                    Some(&root),
+                    None,
+                    None,
+                );
+                if project.notices.iter().any(|code| {
+                    matches!(
+                        *code,
+                        "project_connection_requires_native_confirmation"
+                            | "project_configuration_unreadable"
+                    )
+                }) {
+                    return unknown;
+                }
             }
             // The same rule as the launch's file authentication.
             if matches!(
@@ -203,10 +225,16 @@ fn claude_credentials_elsewhere(root: &Path, workspace: Option<&Path>) -> Option
     let project = workspace
         .map(|workspace| workspace.join(".claude"))
         .into_iter()
-        .flat_map(|directory| [directory.join("settings.json"), directory.join("settings.local.json")]);
+        .flat_map(|directory| {
+            [
+                directory.join("settings.json"),
+                directory.join("settings.local.json"),
+            ]
+        });
     let mut readable = true;
     let global = files::read_json(&root.join("settings.json")).map_err(|_| ());
-    for settings in std::iter::once(global).chain(project.map(|path| try_read_settings_json(&path))) {
+    for settings in std::iter::once(global).chain(project.map(|path| try_read_settings_json(&path)))
+    {
         let Ok(settings) = settings else {
             readable = false;
             continue;
@@ -243,54 +271,88 @@ pub fn native_login_terminal_plan(
 ) -> Result<NativeLoginTerminalPlan, LoginTerminalPlanError> {
     let isolated = *source != NativeProfileSource::DirectLocal;
     let root = if isolated {
-        isolated_root.and_then(|root| files::canonical_directory(root).ok())
+        isolated_root
+            .and_then(|root| files::canonical_directory(root).ok())
             .ok_or(LoginTerminalPlanError::PrivateSourceNotPrepared)?
     } else {
-        direct.map(|direct| direct.source_root.clone())
+        direct
+            .map(|direct| direct.source_root.clone())
             .ok_or(LoginTerminalPlanError::ConfigurationSourceUnavailable)?
     };
     if !working_directory.is_absolute() || !working_directory.is_dir() {
         return Err(LoginTerminalPlanError::ConfigurationSourceUnavailable);
     }
-    let (program, mut args) = executable.parts()
+    let (program, mut args) = executable
+        .parts()
         .map_err(|_| LoginTerminalPlanError::ExecutableUnavailable)?;
     let mut env = terminal_path_environment(environment, &[])?;
     let (command, instruction, source_url, variable) = match runtime {
         NativeRuntime::Claude => (
-            "claude auth login", "在 Claude Code 原生登录流程中选择账号；完成后返回 Lab 刷新状态。",
-            "https://code.claude.com/docs/en/authentication", "CLAUDE_CONFIG_DIR",
+            "claude auth login",
+            "在 Claude Code 原生登录流程中选择账号；完成后返回 Lab 刷新状态。",
+            "https://code.claude.com/docs/en/authentication",
+            "CLAUDE_CONFIG_DIR",
         ),
         NativeRuntime::Codex => (
-            "codex login", "在 Codex 原生登录流程中完成账号授权；完成后返回 Lab 刷新状态。",
-            "https://developers.openai.com/codex/auth", "CODEX_HOME",
+            "codex login",
+            "在 Codex 原生登录流程中完成账号授权；完成后返回 Lab 刷新状态。",
+            "https://developers.openai.com/codex/auth",
+            "CODEX_HOME",
         ),
     };
-    let override_root = isolated || runtime == NativeRuntime::Codex
-        || direct.is_some_and(|direct| direct.global_config_file.as_ref() == Some(&root.join(".claude.json")));
-    env.push((variable.into(), override_root.then(|| native_cli_path(&root).into_os_string())));
+    let override_root = isolated
+        || runtime == NativeRuntime::Codex
+        || direct.is_some_and(|direct| {
+            direct.global_config_file.as_ref() == Some(&root.join(".claude.json"))
+        });
+    env.push((
+        variable.into(),
+        override_root.then(|| native_cli_path(&root).into_os_string()),
+    ));
     match runtime {
         NativeRuntime::Claude => args.extend(["auth", "login"].map(OsString::from)),
         NativeRuntime::Codex => {
-            if matches!(source, NativeProfileSource::CopyLocal { copy_file_credentials: true, .. }) {
+            if matches!(
+                source,
+                NativeProfileSource::CopyLocal {
+                    copy_file_credentials: true,
+                    ..
+                }
+            ) {
                 args.extend(["-c", "cli_auth_credentials_store=\"file\""].map(OsString::from));
             }
             args.push("login".into());
-        },
-    }
-    let mut configuration_sources = vec![LoginConfigurationSource {
-        label: if isolated { "此实例的独立原生目录" } else { "本机原生配置目录" },
-        path: native_cli_path(&root),
-    }];
-    if runtime == NativeRuntime::Claude {
-        if let Some(global) = if isolated { Some(root.join(".claude.json")) }
-            else { direct.and_then(|direct| direct.global_config_file.clone()) }
-        {
-            configuration_sources.push(LoginConfigurationSource { label: "Claude 全局配置文件", path: native_cli_path(&global) });
         }
     }
+    let mut configuration_sources = vec![LoginConfigurationSource {
+        label: if isolated {
+            "此实例的独立原生目录"
+        } else {
+            "本机原生配置目录"
+        },
+        path: native_cli_path(&root),
+    }];
+    if runtime == NativeRuntime::Claude
+        && let Some(global) = if isolated {
+            Some(root.join(".claude.json"))
+        } else {
+            direct.and_then(|direct| direct.global_config_file.clone())
+        }
+    {
+        configuration_sources.push(LoginConfigurationSource {
+            label: "Claude 全局配置文件",
+            path: native_cli_path(&global),
+        });
+    }
     Ok(NativeLoginTerminalPlan {
-        program: terminal_program(&program)?, args, environment: env,
-        working_directory: native_cli_path(working_directory), configuration_sources,
-        command, instruction, source_url, checked_at: "2026-11-15",
+        program: terminal_program(&program)?,
+        args,
+        environment: env,
+        working_directory: native_cli_path(working_directory),
+        configuration_sources,
+        command,
+        instruction,
+        source_url,
+        checked_at: "2026-11-15",
     })
 }

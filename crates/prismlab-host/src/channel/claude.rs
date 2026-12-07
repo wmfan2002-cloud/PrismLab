@@ -67,9 +67,9 @@ pub(super) fn is_bypass_permissions_launch(arguments: &[std::ffi::OsString]) -> 
             text == "--dangerously-skip-permissions"
                 || text == "--permission-mode=bypassPermissions"
         })
-    }) || arguments.windows(2).any(|pair| {
-        pair[0] == "--permission-mode" && pair[1] == "bypassPermissions"
-    })
+    }) || arguments
+        .windows(2)
+        .any(|pair| pair[0] == "--permission-mode" && pair[1] == "bypassPermissions")
 }
 
 fn is_claude_compaction_frame(frame: &Value) -> bool {
@@ -465,9 +465,7 @@ impl ClaudeState {
             return Err(reason);
         }
         if outcome == NativeOutcome::Failure || refused {
-            return Err(
-                claude_result_text(frame).unwrap_or_else(|| "Claude 上下文压缩失败".into()),
-            );
+            return Err(claude_result_text(frame).unwrap_or_else(|| "Claude 上下文压缩失败".into()));
         }
         if compaction.succeeded {
             return Ok(());
@@ -475,8 +473,9 @@ impl ClaudeState {
         let detail = claude_result_text(frame);
         Err(match detail {
             Some(text) => format!("Claude 未确认上下文压缩完成：{text}"),
-            None => "Claude 未返回压缩完成信号（可能上下文过短或当前版本不支持 /compact 帧）"
-                .into(),
+            None => {
+                "Claude 未返回压缩完成信号（可能上下文过短或当前版本不支持 /compact 帧）".into()
+            }
         })
     }
 
@@ -715,18 +714,22 @@ impl SessionChannel {
             failed = true;
             outcome.model = Some(crate::LiveSettingStatus::RequiresRestart);
         }
-        if let Some(effort) = desired_effort {
-            if failed || self.claude_send_apply_effort(effort).is_err() {
-                failed = true;
-                outcome.reasoning_effort = Some(crate::LiveSettingStatus::RequiresRestart);
-            }
+        if let Some(effort) = desired_effort
+            && (failed || self.claude_send_apply_effort(effort).is_err())
+        {
+            failed = true;
+            outcome.reasoning_effort = Some(crate::LiveSettingStatus::RequiresRestart);
         }
         for (key, value) in desired_flags {
             if failed || self.claude_send_apply_flag(key, value).is_err() {
                 failed = true;
                 match key {
-                    "fastMode" => outcome.fast_mode = Some(crate::LiveSettingStatus::RequiresRestart),
-                    "ultracode" => outcome.ultracode = Some(crate::LiveSettingStatus::RequiresRestart),
+                    "fastMode" => {
+                        outcome.fast_mode = Some(crate::LiveSettingStatus::RequiresRestart)
+                    }
+                    "ultracode" => {
+                        outcome.ultracode = Some(crate::LiveSettingStatus::RequiresRestart)
+                    }
                     _ => {}
                 }
             }
@@ -743,12 +746,19 @@ impl SessionChannel {
         Ok(outcome)
     }
 
-    fn claude_send_apply_flag(&mut self, key: &'static str, value: bool) -> Result<(), ChannelError> {
+    fn claude_send_apply_flag(
+        &mut self,
+        key: &'static str,
+        value: bool,
+    ) -> Result<(), ChannelError> {
         let req_num = self.request_id()?;
         let id = format!("lab-live-{req_num}");
         let mut next = self.driver.claude().codec.clone();
         let settings = Value::Object([(key.into(), Value::Bool(value))].into_iter().collect());
-        let frame = next.apply_flag_settings(&id, settings).map_err(|_| ChannelError::Protocol)?.into_value();
+        let frame = next
+            .apply_flag_settings(&id, settings)
+            .map_err(|_| ChannelError::Protocol)?
+            .into_value();
         self.process.send_json(&frame)?;
         let state = self.driver.claude();
         state.codec = next;
@@ -768,7 +778,9 @@ impl SessionChannel {
         self.process.send_json(&frame)?;
         let state = self.driver.claude();
         state.codec = next;
-        state.live_controls.insert(id, LiveControlKind::Model(target));
+        state
+            .live_controls
+            .insert(id, LiveControlKind::Model(target));
         Ok(())
     }
 
@@ -783,7 +795,9 @@ impl SessionChannel {
         self.process.send_json(&frame)?;
         let state = self.driver.claude();
         state.codec = next;
-        state.live_controls.insert(id, LiveControlKind::PermissionMode);
+        state
+            .live_controls
+            .insert(id, LiveControlKind::PermissionMode);
         Ok(())
     }
 
@@ -810,7 +824,9 @@ impl SessionChannel {
         self.process.send_json(&frame)?;
         let state = self.driver.claude();
         state.codec = next;
-        state.live_controls.insert(id, LiveControlKind::Effort(level));
+        state
+            .live_controls
+            .insert(id, LiveControlKind::Effort(level));
         Ok(())
     }
 
@@ -824,7 +840,9 @@ impl SessionChannel {
             self.claude_send_apply_effort(level)?;
         }
         let flags = std::mem::take(&mut self.driver.claude().pending_flags);
-        for (key, value) in flags { self.claude_send_apply_flag(key, value)?; }
+        for (key, value) in flags {
+            self.claude_send_apply_flag(key, value)?;
+        }
         let first = !self.driver.claude().codec.has_input();
         let mut next = self.driver.claude().codec.clone();
         let uuid = input_uuid()?;
@@ -1078,13 +1096,15 @@ impl SessionChannel {
                         LiveControlKind::Model(model) => {
                             state.model = model;
                             if let Some(report) = state.native_model() {
-                                self.output.push_back(ChannelEvent::RuntimeModelUpdated(report));
+                                self.output
+                                    .push_back(ChannelEvent::RuntimeModelUpdated(report));
                             }
                         }
                         LiveControlKind::Effort(effort) => {
                             state.reasoning_effort = Some(effort);
                             if let Some(report) = state.native_model() {
-                                self.output.push_back(ChannelEvent::RuntimeModelUpdated(report));
+                                self.output
+                                    .push_back(ChannelEvent::RuntimeModelUpdated(report));
                             }
                         }
                         LiveControlKind::Flag(_) | LiveControlKind::PermissionMode => {}
@@ -1330,14 +1350,18 @@ impl SessionChannel {
                     .as_ref()
                     .is_some_and(|c| !c.maintenance && (c.succeeded || c.emitted));
                 if !turn.assistant_seen {
-                    if let Some(text) = payload
-                        .as_value()["result"]
+                    if let Some(text) = payload.as_value()["result"]
                         .as_str()
                         .filter(|text| !text.trim().is_empty())
                     {
                         self.assistant_text(&key, &format!("result-{key}"), text, false);
                     } else if compacted_this_turn {
-                        self.assistant_text(&key, &format!("compact-{key}"), "上下文已压缩。", false);
+                        self.assistant_text(
+                            &key,
+                            &format!("compact-{key}"),
+                            "上下文已压缩。",
+                            false,
+                        );
                     }
                 }
                 // The native outcome is reported as is: a success that races
@@ -1760,7 +1784,11 @@ fn parse_claude_command_rows(
                 argument_hint: None,
                 kind: kind.to_owned(),
             });
-        } else if let Some(name) = item["name"].as_str().map(str::trim).filter(|s| !s.is_empty()) {
+        } else if let Some(name) = item["name"]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
             let clean = name.trim_start_matches('/');
             let kind = if item["kind"].as_str() == Some("skill")
                 || skill_names.contains(&clean.to_ascii_lowercase())
@@ -1875,7 +1903,10 @@ mod compaction_tests {
             "--permission-prompt-tool=stdio",
         ] {
             let restricted = vec![OsString::from("--print"), OsString::from(flag)];
-            assert!(!is_automatic_launch(&restricted), "{flag} must disable /compact");
+            assert!(
+                !is_automatic_launch(&restricted),
+                "{flag} must disable /compact"
+            );
         }
     }
 
@@ -1968,7 +1999,13 @@ mod compaction_tests {
                 "result": "Total cost: $0.04"
             }))
             .unwrap();
-        assert!(matches!(res, ClaudeEvent::NativeResult { outcome: NativeOutcome::Success, .. }));
+        assert!(matches!(
+            res,
+            ClaudeEvent::NativeResult {
+                outcome: NativeOutcome::Success,
+                ..
+            }
+        ));
 
         let result_err = json!({
             "type": "system",

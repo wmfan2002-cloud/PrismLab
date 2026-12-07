@@ -697,9 +697,11 @@ pub(crate) fn release(
         return Ok(());
     }
     let usage = connection
-        .query_row("SELECT record FROM turn_usage WHERE turn=?1", [turn], |row| {
-            row.get::<_, String>(0)
-        })
+        .query_row(
+            "SELECT record FROM turn_usage WHERE turn=?1",
+            [turn],
+            |row| row.get::<_, String>(0),
+        )
         .optional()?
         .map(|record| crate::usage::stored(&record))
         .transpose()?;

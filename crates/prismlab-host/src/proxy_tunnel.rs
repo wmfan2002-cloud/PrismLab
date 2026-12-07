@@ -131,10 +131,10 @@ impl HttpsProxyTunnel {
             transport.read_exact(&mut byte)?;
             response.push(byte[0]);
         }
-        if !std::str::from_utf8(&response)
+        if std::str::from_utf8(&response)
             .ok()
             .and_then(|text| text.lines().next())
-            .is_some_and(|line| line.split_whitespace().nth(1) == Some("200"))
+            .is_none_or(|line| line.split_whitespace().nth(1) != Some("200"))
         {
             return Err(io::Error::other("HTTPS proxy refused CONNECT"));
         }
@@ -194,8 +194,9 @@ impl Write for HttpsProxyTunnel {
 mod tests {
     use super::*;
     use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
-    const CERT: &[u8] = include_bytes!("../tests/agent_config_checks/tls-cert.der");
-    const KEY: &[u8] = include_bytes!("../tests/agent_config_checks/tls-key.der");
+    const CA_CERT: &[u8] = include_bytes!("../tests/agent_config_checks/proxy-ca-cert.der");
+    const LEAF_CERT: &[u8] = include_bytes!("../tests/agent_config_checks/proxy-leaf-cert.der");
+    const LEAF_KEY: &[u8] = include_bytes!("../tests/agent_config_checks/proxy-leaf-key.der");
 
     fn tls_proxy(accept: bool) -> (SocketAddr, std::thread::JoinHandle<()>) {
         let config = rustls::ServerConfig::builder_with_provider(Arc::new(
@@ -205,8 +206,8 @@ mod tests {
         .unwrap()
         .with_no_client_auth()
         .with_single_cert(
-            vec![CertificateDer::from(CERT.to_vec())],
-            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(KEY.to_vec())),
+            vec![CertificateDer::from(LEAF_CERT.to_vec())],
+            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(LEAF_KEY.to_vec())),
         )
         .unwrap();
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -249,7 +250,8 @@ mod tests {
     #[test]
     fn trusted_https_proxy_tunnels_checked_ip_and_preserves_proxy_authentication() {
         let (address, server) = tls_proxy(true);
-        let roots = ureq::tls::RootCerts::new_with_certs(&[ureq::tls::Certificate::from_der(CERT)]);
+        let roots =
+            ureq::tls::RootCerts::new_with_certs(&[ureq::tls::Certificate::from_der(CA_CERT)]);
         let mut tunnel = HttpsProxyTunnel::connect_with_roots(
             &format!("https://localhost:{}", address.port()),
             &[address],

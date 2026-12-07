@@ -1316,6 +1316,7 @@ impl ProjectController {
             request.source.run_id
         ))
     }
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn independent_review_tool(
         &mut self,
         command: &str,

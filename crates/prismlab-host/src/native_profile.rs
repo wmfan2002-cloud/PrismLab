@@ -15,8 +15,8 @@ mod login;
 mod readiness;
 pub use control::probe_native_version;
 pub use login::{native_login_plan, native_login_terminal_plan};
-pub use readiness::*;
 pub(crate) use login::{read_settings_json, try_read_settings_json};
+pub use readiness::*;
 
 use std::{
     error::Error,
@@ -152,13 +152,17 @@ impl NativeCapabilities {
                 automatic: true,
                 fine: true,
                 summary_only: false,
-                reason: format!("精细模式使用 Codex 原生 untrusted 审批和 workspace-write 沙箱；/btw 不支持。{AUTOMATIC_BYPASS_NOTE}"),
+                reason: format!(
+                    "精细模式使用 Codex 原生 untrusted 审批和 workspace-write 沙箱；/btw 不支持。{AUTOMATIC_BYPASS_NOTE}"
+                ),
             },
             NativeRuntime::Claude => Self {
                 automatic: true,
                 fine: true,
                 summary_only: true,
-                reason: format!("精细模式使用 Claude Code 默认审批；/btw 通过无工具分叉。{AUTOMATIC_BYPASS_NOTE}"),
+                reason: format!(
+                    "精细模式使用 Claude Code 默认审批；/btw 通过无工具分叉。{AUTOMATIC_BYPASS_NOTE}"
+                ),
             },
         }
     }
@@ -177,7 +181,9 @@ impl NativeCapabilities {
                     automatic: true,
                     fine: true,
                     summary_only: runtime == NativeRuntime::Claude,
-                    reason: format!("精细模式沿用本机 Agent 的审批规则；{btw}{AUTOMATIC_BYPASS_NOTE}"),
+                    reason: format!(
+                        "精细模式沿用本机 Agent 的审批规则；{btw}{AUTOMATIC_BYPASS_NOTE}"
+                    ),
                 }
             }
             _ => Self::for_runtime(runtime),
@@ -605,12 +611,18 @@ pub(crate) fn native_cli_path(path: &Path) -> PathBuf {
 pub fn discover_native_executable(
     runtime: NativeRuntime,
 ) -> Result<NativeExecutable, NativeProfileError> {
-    discover_native_executable_in(runtime, &DiscoveryEnvironment {
-        path: std::env::var_os("PATH").map(|value| std::env::split_paths(&value).collect()).unwrap_or_default(),
-        home: std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from),
-        appdata: std::env::var_os("APPDATA").map(PathBuf::from),
-        ..DiscoveryEnvironment::default()
-    })
+    discover_native_executable_in(
+        runtime,
+        &DiscoveryEnvironment {
+            path: std::env::var_os("PATH")
+                .map(|value| std::env::split_paths(&value).collect())
+                .unwrap_or_default(),
+            home: std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+                .map(PathBuf::from),
+            appdata: std::env::var_os("APPDATA").map(PathBuf::from),
+            ..DiscoveryEnvironment::default()
+        },
+    )
 }
 
 /// Dedicated Claude/Codex discovery using the same refreshed search snapshot
@@ -620,30 +632,42 @@ pub fn discover_native_executable_in(
     runtime: NativeRuntime,
     environment: &DiscoveryEnvironment,
 ) -> Result<NativeExecutable, NativeProfileError> {
-    if let Some(executable) = environment
-        .variables
-        .get(&crate::agent_config::manual_executable_path_key(native_catalog_id(runtime)))
+    if let Some(executable) =
+        environment
+            .variables
+            .get(&crate::agent_config::manual_executable_path_key(
+                native_catalog_id(runtime),
+            ))
     {
         // Use the same strict resolver as a discovered candidate. An explicit
         // path is authoritative: a stale choice must not select another CLI.
         return resolve_native_executable_from_environment(runtime, executable, None, environment);
     }
     let mut directories = environment.path.clone();
-    if let Some(home) = &environment.home { directories.push(home.join(".local/bin")); }
-    if cfg!(windows) && let Some(appdata) = &environment.appdata { directories.push(appdata.join("npm")); }
+    if let Some(home) = &environment.home {
+        directories.push(home.join(".local/bin"));
+    }
+    if cfg!(windows)
+        && let Some(appdata) = &environment.appdata
+    {
+        directories.push(appdata.join("npm"));
+    }
     let catalog = builtin_catalog().map_err(|_| NativeProfileError::InvalidConfiguration)?;
     let entry = catalog
         .get(native_catalog_id(runtime))
         .ok_or(NativeProfileError::InvalidConfiguration)?;
-    for candidate in executable_candidates(
-        &entry.executable_names,
-        directories,
-        environment.platform,
-    ) {
+    for candidate in
+        executable_candidates(&entry.executable_names, directories, environment.platform)
+    {
         match std::fs::metadata(&candidate) {
             Ok(metadata) if metadata.is_file() => {
                 // Keep first-candidate/error semantics and search roots.
-                return resolve_native_executable_from_environment(runtime, &candidate, None, environment);
+                return resolve_native_executable_from_environment(
+                    runtime,
+                    &candidate,
+                    None,
+                    environment,
+                );
             }
             Ok(_) => {}
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
@@ -660,14 +684,19 @@ pub fn resolve_native_executable(
     node: Option<&Path>,
 ) -> Result<NativeExecutable, NativeProfileError> {
     let environment = DiscoveryEnvironment {
-        path: std::env::var_os("PATH").map(|value| std::env::split_paths(&value).collect()).unwrap_or_default(),
+        path: std::env::var_os("PATH")
+            .map(|value| std::env::split_paths(&value).collect())
+            .unwrap_or_default(),
         ..DiscoveryEnvironment::default()
     };
     resolve_native_executable_from_environment(runtime, executable, node, &environment)
 }
 
 fn resolve_native_executable_from_environment(
-    runtime: NativeRuntime, executable: &Path, node: Option<&Path>, environment: &DiscoveryEnvironment,
+    runtime: NativeRuntime,
+    executable: &Path,
+    node: Option<&Path>,
+    environment: &DiscoveryEnvironment,
 ) -> Result<NativeExecutable, NativeProfileError> {
     check_absolute(executable)?;
     if !executable.is_file() {
@@ -865,35 +894,65 @@ pub struct NativeLaunchParts {
 impl NativeLaunchParts {
     /// Session-only overrides. A restricted launch retains its existing private
     /// settings (including permissions) rather than appending another --settings.
-    pub fn apply_model_controls(&mut self, service_tier: Option<Option<&str>>, fast_mode: Option<bool>, ultracode: Option<bool>) -> Result<(), NativeProfileError> {
+    pub fn apply_model_controls(
+        &mut self,
+        service_tier: Option<Option<&str>>,
+        fast_mode: Option<bool>,
+        ultracode: Option<bool>,
+    ) -> Result<(), NativeProfileError> {
         match self.runtime {
             NativeRuntime::Codex => {
-                if fast_mode.is_some() || ultracode.is_some() { return Err(NativeProfileError::InvalidConfiguration); }
+                if fast_mode.is_some() || ultracode.is_some() {
+                    return Err(NativeProfileError::InvalidConfiguration);
+                }
                 if let Some(tier) = service_tier {
-                    let tier = tier.map(|tier| crate::agent_config::native_models::codex_service_tier(tier).ok_or(NativeProfileError::InvalidConfiguration)).transpose()?;
-                    self.codex_thread_options.insert("serviceTier".into(), json!(tier));
+                    let tier = tier
+                        .map(|tier| {
+                            crate::agent_config::native_models::codex_service_tier(tier)
+                                .ok_or(NativeProfileError::InvalidConfiguration)
+                        })
+                        .transpose()?;
+                    self.codex_thread_options
+                        .insert("serviceTier".into(), json!(tier));
                 }
             }
             NativeRuntime::Claude => {
-                if service_tier.is_some() { return Err(NativeProfileError::InvalidConfiguration); }
-                if fast_mode.is_none() && ultracode.is_none() { return Ok(()); }
+                if service_tier.is_some() {
+                    return Err(NativeProfileError::InvalidConfiguration);
+                }
+                if fast_mode.is_none() && ultracode.is_none() {
+                    return Ok(());
+                }
                 let previous = self.control_config_file.clone();
                 let mut settings = match &previous {
                     Some(path) => files::control_settings(path)?,
                     None => json!({}),
                 };
-                if let Some(value) = fast_mode { settings["fastMode"] = json!(value); }
-                if let Some(value) = ultracode { settings["ultracode"] = json!(value); }
+                if let Some(value) = fast_mode {
+                    settings["fastMode"] = json!(value);
+                }
+                if let Some(value) = ultracode {
+                    settings["ultracode"] = json!(value);
+                }
                 if let Some(previous) = previous {
-                    let index = self.args.iter().position(|arg| arg == "--settings").ok_or(NativeProfileError::InvalidConfiguration)?;
-                    if self.args.get(index + 1) != Some(&native_cli_path(&previous).into_os_string()) { return Err(NativeProfileError::InvalidConfiguration); }
+                    let index = self
+                        .args
+                        .iter()
+                        .position(|arg| arg == "--settings")
+                        .ok_or(NativeProfileError::InvalidConfiguration)?;
+                    if self.args.get(index + 1)
+                        != Some(&native_cli_path(&previous).into_os_string())
+                    {
+                        return Err(NativeProfileError::InvalidConfiguration);
+                    }
                     let path = files::write_control_config(&self.private_native_root, &settings)?;
                     self.args[index + 1] = native_cli_path(&path).into_os_string();
                     self.control_config_file = Some(path);
                     let _ = std::fs::remove_file(previous);
                 } else {
                     // Only public boolean settings are placed on argv.
-                    self.args.extend([OsString::from("--settings"), settings.to_string().into()]);
+                    self.args
+                        .extend([OsString::from("--settings"), settings.to_string().into()]);
                 }
                 let mut required = Vec::new();
                 if ultracode == Some(true) {
@@ -921,14 +980,11 @@ impl NativeLaunchParts {
             .as_ref()
             .and_then(|doc| doc.get("env"))
             .and_then(Value::as_object);
-        let arg_model = self
-            .args
-            .windows(2)
-            .find_map(|pair| {
-                (pair[0] == "--model")
-                    .then(|| pair[1].to_str().map(str::to_owned))
-                    .flatten()
-            });
+        let arg_model = self.args.windows(2).find_map(|pair| {
+            (pair[0] == "--model")
+                .then(|| pair[1].to_str().map(str::to_owned))
+                .flatten()
+        });
         let raw_model = arg_model.or_else(|| {
             settings_env
                 .and_then(|env| env.get("ANTHROPIC_MODEL"))
@@ -963,10 +1019,7 @@ impl NativeLaunchParts {
         let Some(model_key) = canonical_claude_capability_model(resolved_model) else {
             return;
         };
-        let is_direct = !self
-            .env
-            .iter()
-            .any(|(key, _)| key == "CLAUDE_CONFIG_DIR");
+        let is_direct = !self.env.iter().any(|(key, _)| key == "CLAUDE_CONFIG_DIR");
         let existing = self
             .env
             .iter()
@@ -1573,7 +1626,9 @@ impl PreparedNativeProfile {
         if request.control == NativeControlMode::Fine
             && let Some(tools) = &request.restricted_builtin_tools
         {
-            parts.args.extend(["--tools".into(), tools.join(",").into()]);
+            parts
+                .args
+                .extend(["--tools".into(), tools.join(",").into()]);
         }
         let identity = match &request.session {
             NativeSessionMode::Create {
@@ -1842,7 +1897,11 @@ mod fork_launch_tests {
             json!({})
         };
         fs::write(source.join("settings.json"), settings.to_string()).unwrap();
-        let exe = root.0.join(if cfg!(windows) { "claude.exe" } else { "claude" });
+        let exe = root.0.join(if cfg!(windows) {
+            "claude.exe"
+        } else {
+            "claude"
+        });
         if cfg!(windows) {
             let mut pe = vec![0u8; 90];
             pe[..2].copy_from_slice(b"MZ");
@@ -1910,7 +1969,8 @@ mod fork_launch_tests {
         // Exact fork selector flags.
         let fork_seq = ["--resume", SOURCE, "--fork-session", "--session-id", TARGET];
         assert!(
-            args.windows(fork_seq.len()).any(|window| window == fork_seq),
+            args.windows(fork_seq.len())
+                .any(|window| window == fork_seq),
             "missing fork argv sequence in {args:?}"
         );
         // Exact SummaryOnly restricted launch flags (retaining native auth/config root).
@@ -1926,7 +1986,11 @@ mod fork_launch_tests {
                 "missing restricted pair {pair:?} in {args:?}"
             );
         }
-        for flag in ["--disable-slash-commands", "--strict-mcp-config", "--settings"] {
+        for flag in [
+            "--disable-slash-commands",
+            "--strict-mcp-config",
+            "--settings",
+        ] {
             assert!(args.contains(&flag), "missing {flag} in {args:?}");
         }
         assert!(!args.contains(&"--bare"), "unexpected --bare in {args:?}");
@@ -1955,7 +2019,11 @@ mod fork_launch_tests {
             let err = profile
                 .launch_parts(&NativeLaunchRequest {
                     bridge: NativeBridgeConfig {
-                        executable: root.0.join(if cfg!(windows) { "claude.exe" } else { "claude" }),
+                        executable: root.0.join(if cfg!(windows) {
+                            "claude.exe"
+                        } else {
+                            "claude"
+                        }),
                         url: "http://127.0.0.1:3847/api/bridge/v1".into(),
                         token: "synthetic-token".into(),
                     },
@@ -1996,21 +2064,34 @@ mod fork_launch_tests {
             .unwrap();
         assert!(direct_parts.bridge_config_file.is_none());
         assert!(direct_parts.control_config_file.is_some());
-        assert!(!direct_parts.env.iter().any(|(k, _)| k == "CLAUDE_CONFIG_DIR"));
-        assert!(!direct_parts.env.iter().any(|(k, _)| k == "CLAUDE_CODE_TMPDIR"));
+        assert!(
+            !direct_parts
+                .env
+                .iter()
+                .any(|(k, _)| k == "CLAUDE_CONFIG_DIR")
+        );
+        assert!(
+            !direct_parts
+                .env
+                .iter()
+                .any(|(k, _)| k == "CLAUDE_CODE_TMPDIR")
+        );
         assert_eq!(direct_parts.tool_projection, parts.tool_projection);
 
         // Older versions and OAuth-only profiles are no longer artificially blocked by Lab.
         let old_root = TempRoot::new();
         let old = prepared_claude(&old_root, Some("2.1.87 (Claude Code)"), true, false);
-        assert!(old
-            .claude_fork_launch_parts(SOURCE.into(), TARGET.into(), None, None, None)
-            .is_ok());
+        assert!(
+            old.claude_fork_launch_parts(SOURCE.into(), TARGET.into(), None, None, None)
+                .is_ok()
+        );
         let oauth_root = TempRoot::new();
         let oauth = prepared_claude(&oauth_root, Some("2.1.296 (Claude Code)"), false, false);
-        assert!(oauth
-            .claude_fork_launch_parts(SOURCE.into(), TARGET.into(), None, None, None)
-            .is_ok());
+        assert!(
+            oauth
+                .claude_fork_launch_parts(SOURCE.into(), TARGET.into(), None, None, None)
+                .is_ok()
+        );
     }
 
     #[test]
@@ -2039,7 +2120,11 @@ mod fork_launch_tests {
         let mut parts = prepared
             .launch_parts(&NativeLaunchRequest {
                 bridge: NativeBridgeConfig {
-                    executable: root.0.join(if cfg!(windows) { "claude.exe" } else { "claude" }),
+                    executable: root.0.join(if cfg!(windows) {
+                        "claude.exe"
+                    } else {
+                        "claude"
+                    }),
                     url: "http://127.0.0.1:3847/api/bridge/v1".into(),
                     token: "synthetic-token".into(),
                 },
@@ -2055,7 +2140,9 @@ mod fork_launch_tests {
                 model_provider: None,
             })
             .unwrap();
-        parts.apply_model_controls(None, Some(true), Some(true)).unwrap();
+        parts
+            .apply_model_controls(None, Some(true), Some(true))
+            .unwrap();
         let caps = parts
             .env
             .iter()

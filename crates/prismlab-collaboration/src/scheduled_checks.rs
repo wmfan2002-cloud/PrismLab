@@ -288,10 +288,10 @@ impl ProjectController {
         if session.current_attempt().state == SessionAttemptState::Closed
             && !state.parked_sessions.contains_key(&check.view.session_id)
             && !state.worker_resumes.contains_key(&check.view.session_id)
-            && !self
+            && self
                 .channels
                 .get(&check.view.session_id)
-                .is_some_and(|channel| !channel.closed)
+                .is_none_or(|channel| channel.closed)
         {
             return Ok(Some("resume_required"));
         }
@@ -824,23 +824,23 @@ impl ProjectController {
             }
             let state = self.state()?;
             let approval = state.approvals.get(&check.approval).cloned();
-            if let Some(approval) = &approval {
-                if let Some(allow) = approval.decision {
-                    let command = approval.payload["decision_command"]
-                        .as_str()
-                        .ok_or(E::CorruptStore)?;
-                    match self.approve_scheduled_check(command, &approval.id, allow) {
-                        Ok(()) => {}
-                        Err(
-                            E::InvalidTransition
-                            | E::BudgetExhausted
-                            | E::ReportedBudgetExhausted
-                            | E::AuthorizationRequired,
-                        ) => {}
-                        Err(error) => return Err(error),
-                    }
-                    continue;
+            if let Some(approval) = &approval
+                && let Some(allow) = approval.decision
+            {
+                let command = approval.payload["decision_command"]
+                    .as_str()
+                    .ok_or(E::CorruptStore)?;
+                match self.approve_scheduled_check(command, &approval.id, allow) {
+                    Ok(()) => {}
+                    Err(
+                        E::InvalidTransition
+                        | E::BudgetExhausted
+                        | E::ReportedBudgetExhausted
+                        | E::AuthorizationRequired,
+                    ) => {}
+                    Err(error) => return Err(error),
                 }
+                continue;
             }
             let hold = self.check_hold(&check)?;
             if hold.is_some_and(|reason| !matches!(reason, "conversation_paused" | "task_paused")) {

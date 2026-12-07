@@ -269,21 +269,31 @@ fn split_batch_tokens(command: &str) -> Option<Vec<String>> {
         match character {
             '"' => quoted = !quoted,
             value if value.is_whitespace() && !quoted => {
-                if !token.is_empty() { tokens.push(std::mem::take(&mut token)); }
+                if !token.is_empty() {
+                    tokens.push(std::mem::take(&mut token));
+                }
             }
             '&' | '|' | '<' | '>' | '^' if !quoted => return None,
             _ => token.push(character),
         }
     }
-    if quoted { return None; }
-    if !token.is_empty() { tokens.push(token); }
+    if quoted {
+        return None;
+    }
+    if !token.is_empty() {
+        tokens.push(token);
+    }
     Some(tokens)
 }
 
 #[cfg(windows)]
 fn expand_shim_path(value: &str, directory: &Path) -> Option<PathBuf> {
     let dir = directory.to_str()?;
-    let dir = if dir.ends_with('\\') || dir.ends_with('/') { dir.to_owned() } else { format!("{dir}\\") };
+    let dir = if dir.ends_with('\\') || dir.ends_with('/') {
+        dir.to_owned()
+    } else {
+        format!("{dir}\\")
+    };
     let mut expanded = value.to_owned();
     for (needle, replacement) in [("%~dp0", &dir), ("%dp0%", &dir)] {
         let mut start = 0;
@@ -307,12 +317,16 @@ fn expand_shim_path(value: &str, directory: &Path) -> Option<PathBuf> {
 
 /// Opaque process-local identity of an owner retained after failed startup.
 /// It is independent of the operating system PID and cannot attach a process.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
+)]
 #[serde(transparent)]
 pub struct StartupClosureId(u64);
 
 impl StartupClosureId {
-    pub fn get(self) -> u64 { self.0 }
+    pub fn get(self) -> u64 {
+        self.0
+    }
 }
 
 /// Closure evidence without protocol output, arguments, environment or keys.
@@ -389,13 +403,19 @@ pub fn startup_closure_inventory() -> StartupClosureInventory {
 pub(super) struct ActiveCapture;
 
 pub(super) fn capture_started() -> ActiveCapture {
-    retained().lock().unwrap_or_else(|error| error.into_inner()).active_captures += 1;
+    retained()
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .active_captures += 1;
     ActiveCapture
 }
 
 impl Drop for ActiveCapture {
     fn drop(&mut self) {
-        retained().lock().unwrap_or_else(|error| error.into_inner()).active_captures -= 1;
+        retained()
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .active_captures -= 1;
     }
 }
 
@@ -405,7 +425,12 @@ fn record_closed(
     owner: &RetainedOwner,
     report: StartupClosureReport,
 ) {
-    if report.complete && registry.pending.get(&id).is_some_and(|current| Arc::ptr_eq(current, owner)) {
+    if report.complete
+        && registry
+            .pending
+            .get(&id)
+            .is_some_and(|current| Arc::ptr_eq(current, owner))
+    {
         registry.pending.remove(&id);
         // Keep a receipt for every exposed ID closed in this service. Another
         // consumer can finish the owner without stranding its original lease.
@@ -417,13 +442,20 @@ fn record_closed(
 /// owns. Complete receipts are idempotent for this service's registered IDs;
 /// the caller keeps the admission slot while `complete` is false.
 pub fn reconcile_startup_closure(
-    id: StartupClosureId, timeout: Duration,
+    id: StartupClosureId,
+    timeout: Duration,
 ) -> Result<StartupClosureReport, StartupClosureError> {
     let start = Instant::now();
     let owner = {
         let registry = retained().lock().unwrap_or_else(|error| error.into_inner());
-        if let Some(report) = registry.closed.get(&id) { return Ok(*report); }
-        registry.pending.get(&id).cloned().ok_or(StartupClosureError::NotRegistered)?
+        if let Some(report) = registry.closed.get(&id) {
+            return Ok(*report);
+        }
+        registry
+            .pending
+            .get(&id)
+            .cloned()
+            .ok_or(StartupClosureError::NotRegistered)?
     };
     let report = loop {
         let mut process = match owner.try_lock() {
@@ -465,7 +497,8 @@ pub fn reconcile_pending_startup_closures() -> Option<StartupClosureReport> {
             Err(TryLockError::Poisoned(error)) => error.into_inner(),
             Err(TryLockError::WouldBlock) => return None,
         };
-        let next = registry.cursor
+        let next = registry
+            .cursor
             .and_then(|cursor| registry.pending.range((Excluded(cursor), Unbounded)).next())
             .or_else(|| registry.pending.first_key_value())
             .map(|(id, owner)| (*id, owner.clone()))?;
@@ -479,13 +512,17 @@ pub fn reconcile_pending_startup_closures() -> Option<StartupClosureReport> {
             Err(TryLockError::WouldBlock) => return None,
         };
         let remaining = REGISTRY_RECONCILE_BUDGET.saturating_sub(start.elapsed());
-        if remaining.is_zero() { return None; }
+        if remaining.is_zero() {
+            return None;
+        }
         process.close_failed_start(id, remaining)
     };
     if report.complete {
         match retained().try_lock() {
             Ok(mut registry) => record_closed(&mut registry, id, &owner, report),
-            Err(TryLockError::Poisoned(error)) => record_closed(&mut error.into_inner(), id, &owner, report),
+            Err(TryLockError::Poisoned(error)) => {
+                record_closed(&mut error.into_inner(), id, &owner, report)
+            }
             // The owner remains pending and closed; a later pass publishes its
             // receipt rather than blocking this call on registry contention.
             Err(TryLockError::WouldBlock) => {}
@@ -510,22 +547,35 @@ impl ManagedProcess {
     pub(super) fn close_or_retain(mut self) -> Result<(), StartupClosureId> {
         let id = StartupClosureId(NEXT_ID.fetch_add(1, Ordering::Relaxed));
         let report = self.close_failed_start(id, STARTUP_CLOSE_TIMEOUT);
-        if report.complete { return Ok(()); }
-        retained().lock().unwrap_or_else(|error| error.into_inner())
-            .pending.insert(id, Arc::new(Mutex::new(self)));
+        if report.complete {
+            return Ok(());
+        }
+        retained()
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .pending
+            .insert(id, Arc::new(Mutex::new(self)));
         Err(id)
     }
 
-    fn close_failed_start(&mut self, id: StartupClosureId, timeout: Duration) -> StartupClosureReport {
+    fn close_failed_start(
+        &mut self,
+        id: StartupClosureId,
+        timeout: Duration,
+    ) -> StartupClosureReport {
         let start = Instant::now();
         loop {
             let report = self.shutdown(timeout.saturating_sub(start.elapsed()));
             let complete = report.leader_exit.is_some()
-                && report.stdout_closed && report.stderr_closed && report.writer_closed
-                && report.termination_error.is_none() && report.wait_error.is_none();
+                && report.stdout_closed
+                && report.stderr_closed
+                && report.writer_closed
+                && report.termination_error.is_none()
+                && report.wait_error.is_none();
             if complete || !report.batch_limit_reached || start.elapsed() >= timeout {
                 return StartupClosureReport {
-                    closure_id: id, complete,
+                    closure_id: id,
+                    complete,
                     leader_exit: report.leader_exit,
                     termination_error: report.termination_error,
                     wait_error: report.wait_error,
@@ -543,8 +593,13 @@ impl ManagedProcess {
 /// that failure. All configured wrappers have empty post_spawn hooks, so their
 /// documented spawn_with_child path preserves the same normal launch behavior.
 #[cfg(windows)]
-pub(super) fn spawn_windows(command: &mut CommandWrap) -> Result<Box<dyn ChildWrapper>, TransportError> {
-    use std::{os::windows::io::{AsHandle, OwnedHandle}, process::{Child, ChildStdin, ChildStdout, ChildStderr, ExitStatus}};
+pub(super) fn spawn_windows(
+    command: &mut CommandWrap,
+) -> Result<Box<dyn ChildWrapper>, TransportError> {
+    use std::{
+        os::windows::io::{AsHandle, OwnedHandle},
+        process::{Child, ChildStderr, ChildStdin, ChildStdout, ExitStatus},
+    };
 
     struct StartupChild {
         native: Arc<Mutex<Option<Child>>>,
@@ -557,34 +612,62 @@ pub(super) fn spawn_windows(command: &mut CommandWrap) -> Result<Box<dyn ChildWr
 
     impl fmt::Debug for StartupChild {
         fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-            f.debug_struct("StartupChild").field("id", &self.id).finish_non_exhaustive()
+            f.debug_struct("StartupChild")
+                .field("id", &self.id)
+                .finish_non_exhaustive()
         }
     }
 
     impl ChildWrapper for StartupChild {
-        fn inner(&self) -> &dyn ChildWrapper { self }
-        fn inner_mut(&mut self) -> &mut dyn ChildWrapper { self }
-        fn into_inner(self: Box<Self>) -> Box<dyn ChildWrapper> { self }
-        fn id(&self) -> u32 { self.id }
-        fn stdin(&mut self) -> &mut Option<ChildStdin> { &mut self.stdin }
-        fn stdout(&mut self) -> &mut Option<ChildStdout> { &mut self.stdout }
-        fn stderr(&mut self) -> &mut Option<ChildStderr> { &mut self.stderr }
+        fn inner(&self) -> &dyn ChildWrapper {
+            self
+        }
+        fn inner_mut(&mut self) -> &mut dyn ChildWrapper {
+            self
+        }
+        fn into_inner(self: Box<Self>) -> Box<dyn ChildWrapper> {
+            self
+        }
+        fn id(&self) -> u32 {
+            self.id
+        }
+        fn stdin(&mut self) -> &mut Option<ChildStdin> {
+            &mut self.stdin
+        }
+        fn stdout(&mut self) -> &mut Option<ChildStdout> {
+            &mut self.stdout
+        }
+        fn stderr(&mut self) -> &mut Option<ChildStderr> {
+            &mut self.stderr
+        }
         fn process_handle(&self) -> Option<std::os::windows::io::BorrowedHandle<'_>> {
             Some(self.handle.as_handle())
         }
         fn start_kill(&mut self) -> io::Result<()> {
-            self.native.lock().unwrap_or_else(|error| error.into_inner())
-                .as_mut().ok_or(io::ErrorKind::BrokenPipe)?.kill()
+            self.native
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .as_mut()
+                .ok_or(io::ErrorKind::BrokenPipe)?
+                .kill()
         }
         fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
-            self.native.lock().unwrap_or_else(|error| error.into_inner())
-                .as_mut().ok_or(io::ErrorKind::BrokenPipe)?.try_wait()
+            self.native
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .as_mut()
+                .ok_or(io::ErrorKind::BrokenPipe)?
+                .try_wait()
         }
         fn wait(&mut self) -> io::Result<ExitStatus> {
             let start = Instant::now();
             loop {
-                if let Some(status) = self.try_wait()? { return Ok(status); }
-                if start.elapsed() >= STARTUP_CLOSE_TIMEOUT { return Err(io::ErrorKind::TimedOut.into()); }
+                if let Some(status) = self.try_wait()? {
+                    return Ok(status);
+                }
+                if start.elapsed() >= STARTUP_CLOSE_TIMEOUT {
+                    return Err(io::ErrorKind::TimedOut.into());
+                }
                 thread::sleep(WAIT_SLICE);
             }
         }
@@ -597,8 +680,11 @@ pub(super) fn spawn_windows(command: &mut CommandWrap) -> Result<Box<dyn ChildWr
         *slot = Some(command.spawn()?);
         let child = slot.as_mut().ok_or(io::ErrorKind::BrokenPipe)?;
         let wrapper = StartupChild {
-            id: child.id(), handle: child.as_handle().try_clone_to_owned()?,
-            stdin: child.stdin.take(), stdout: child.stdout.take(), stderr: child.stderr.take(),
+            id: child.id(),
+            handle: child.as_handle().try_clone_to_owned()?,
+            stdin: child.stdin.take(),
+            stdout: child.stdout.take(),
+            stderr: child.stderr.take(),
             native: native.clone(),
         };
         Ok(Box::new(wrapper))
@@ -606,13 +692,19 @@ pub(super) fn spawn_windows(command: &mut CommandWrap) -> Result<Box<dyn ChildWr
     match result {
         Ok(child) => Ok(child),
         Err(error) => {
-            let native = retained_native.lock().unwrap_or_else(|error| error.into_inner()).take();
+            let native = retained_native
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .take();
             let cause = TransportError::Spawn(error.kind());
             match native {
                 // No native Child was ever returned by Command::spawn.
                 None => Err(cause),
-                Some(child) => Err(ManagedProcess::without_transport(Box::new(child), ProcessLimits::default())
-                    .startup_failed(cause)),
+                Some(child) => Err(ManagedProcess::without_transport(
+                    Box::new(child),
+                    ProcessLimits::default(),
+                )
+                .startup_failed(cause)),
             }
         }
     }

@@ -1,6 +1,5 @@
 use crate::{
-    Application, ApplicationError, DeliveryClaim, DeliveryState, MessageKind, Policy,
-    Role,
+    Application, ApplicationError, DeliveryClaim, DeliveryState, MessageKind, Policy, Role,
 };
 use serde::{Deserialize, Serialize};
 
@@ -37,7 +36,11 @@ impl<P: Policy> Application<P> {
             .find_session(&target.session)?
             .ok_or(ApplicationError::NotFound)?;
         if record.message.kind != MessageKind::Feedback
-            || !tx.feedback_recipient_matches(&record.message.task, &record.message.recipient, &session.intent.instance)?
+            || !tx.feedback_recipient_matches(
+                &record.message.task,
+                &record.message.recipient,
+                &session.intent.instance,
+            )?
         {
             return Err(ApplicationError::BindingMismatch);
         }
@@ -68,8 +71,11 @@ impl<P: Policy> Application<P> {
         let session = transaction
             .find_session(&target.session)?
             .ok_or(ApplicationError::NotFound)?;
-        if !transaction.feedback_recipient_matches(&record.message.task, &record.message.recipient, &session.intent.instance)?
-            || session.current_attempt().id != target.attempt
+        if !transaction.feedback_recipient_matches(
+            &record.message.task,
+            &record.message.recipient,
+            &session.intent.instance,
+        )? || session.current_attempt().id != target.attempt
         {
             return Err(ApplicationError::BindingMismatch);
         }
@@ -98,7 +104,11 @@ impl<P: Policy> Application<P> {
         let transaction = self.database.write()?;
         let record = transaction.check_claim(claim)?;
         if record.message.kind != MessageKind::Feedback
-            || !transaction.feedback_recipient_matches(&record.message.task, &record.message.recipient, &instance)?
+            || !transaction.feedback_recipient_matches(
+                &record.message.task,
+                &record.message.recipient,
+                &instance,
+            )?
         {
             return Err(ApplicationError::BindingMismatch);
         }

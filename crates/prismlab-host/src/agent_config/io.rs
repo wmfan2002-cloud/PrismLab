@@ -34,9 +34,13 @@ impl SystemAclBackend {
     /// Protect one existing ordinary directory without inventorying its contents.
     pub fn secure_private_directory_only(&self, path: &Path) -> Result<(), AgentConfigError> {
         let path = resolve(path)?;
-        if !check_existing_directory(&path)? { return Err(AgentConfigError::UnsafePath); }
+        if !check_existing_directory(&path)? {
+            return Err(AgentConfigError::UnsafePath);
+        }
         #[cfg(windows)]
-        { run_acl(&powershell()?, "private_directory", &path, None) }
+        {
+            run_acl(&powershell()?, "private_directory", &path, None)
+        }
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -44,15 +48,21 @@ impl SystemAclBackend {
             Ok(())
         }
         #[cfg(not(any(windows, unix)))]
-        { Err(AgentConfigError::StorageUnavailable) }
+        {
+            Err(AgentConfigError::StorageUnavailable)
+        }
     }
 
     /// Protect one existing ordinary single-link file before publication.
     pub fn secure_private_file(&self, path: &Path) -> Result<(), AgentConfigError> {
         let path = resolve(path)?;
-        if !check_existing_file(&path)? { return Err(AgentConfigError::UnsafePath); }
+        if !check_existing_file(&path)? {
+            return Err(AgentConfigError::UnsafePath);
+        }
         #[cfg(windows)]
-        { run_acl(&powershell()?, "private_file", &path, None) }
+        {
+            run_acl(&powershell()?, "private_file", &path, None)
+        }
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -60,7 +70,9 @@ impl SystemAclBackend {
             Ok(())
         }
         #[cfg(not(any(windows, unix)))]
-        { Err(AgentConfigError::StorageUnavailable) }
+        {
+            Err(AgentConfigError::StorageUnavailable)
+        }
     }
 }
 
@@ -728,7 +740,9 @@ fn private_items(root: &Path) -> Result<Vec<PathBuf>, AgentConfigError> {
         let entry = entry?;
         let path = entry.path();
         let metadata = fs::symlink_metadata(&path)?;
-        if linked(&metadata) { return Err(AgentConfigError::UnsafePath); }
+        if linked(&metadata) {
+            return Err(AgentConfigError::UnsafePath);
+        }
         if metadata.is_file() && check_existing_file(&path)? {
             items.push(path);
         }
@@ -1059,34 +1073,61 @@ mod private_permission_tests {
 
     #[test]
     fn private_inventory_includes_new_regular_configuration_files() {
-        let root = std::env::temp_dir().join(format!("prismlab-private-permissions-{}", random_id().unwrap()));
+        let root = std::env::temp_dir().join(format!(
+            "prismlab-private-permissions-{}",
+            random_id().unwrap()
+        ));
         fs::create_dir(&root).unwrap();
-        for name in ["resource-routing.json", "team-preferences.json", "conversation-team-preferences.json"] {
+        for name in [
+            "resource-routing.json",
+            "team-preferences.json",
+            "conversation-team-preferences.json",
+        ] {
             fs::write(root.join(name), b"{}").unwrap();
         }
         let items = private_items(&root).unwrap();
         assert_eq!(items.len(), 3);
-        for item in &items { assert!(item.starts_with(&root)); }
+        for item in &items {
+            assert!(item.starts_with(&root));
+        }
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             SystemAclBackend.secure_private_directory(&root).unwrap();
-            assert_eq!(fs::metadata(&root).unwrap().permissions().mode() & 0o777, 0o700);
-            for item in &items { assert_eq!(fs::metadata(item).unwrap().permissions().mode() & 0o777, 0o600); }
+            assert_eq!(
+                fs::metadata(&root).unwrap().permissions().mode() & 0o777,
+                0o700
+            );
+            for item in &items {
+                assert_eq!(
+                    fs::metadata(item).unwrap().permissions().mode() & 0o777,
+                    0o600
+                );
+            }
         }
-        for item in items { fs::remove_file(item).unwrap(); }
+        for item in items {
+            fs::remove_file(item).unwrap();
+        }
         fs::remove_dir(root).unwrap();
     }
 
     #[test]
     fn standalone_private_file_rejects_hard_links_before_changing_permissions() {
-        let root = std::env::temp_dir().join(format!("prismlab-private-file-{}", random_id().unwrap()));
+        let root =
+            std::env::temp_dir().join(format!("prismlab-private-file-{}", random_id().unwrap()));
         fs::create_dir(&root).unwrap();
-        let original = root.join("original"); let linked = root.join("linked");
-        fs::write(&original, b"unchanged").unwrap(); fs::hard_link(&original, &linked).unwrap();
-        assert_eq!(SystemAclBackend.secure_private_file(&linked).unwrap_err(), AgentConfigError::UnsafePath);
+        let original = root.join("original");
+        let linked = root.join("linked");
+        fs::write(&original, b"unchanged").unwrap();
+        fs::hard_link(&original, &linked).unwrap();
+        assert_eq!(
+            SystemAclBackend.secure_private_file(&linked).unwrap_err(),
+            AgentConfigError::UnsafePath
+        );
         assert_eq!(fs::read(&original).unwrap(), b"unchanged");
-        fs::remove_file(linked).unwrap(); fs::remove_file(original).unwrap(); fs::remove_dir(root).unwrap();
+        fs::remove_file(linked).unwrap();
+        fs::remove_file(original).unwrap();
+        fs::remove_dir(root).unwrap();
     }
 }
 

@@ -63,7 +63,8 @@ fn scripted_directory(fixture: &Fixture, names: &[&str], behavior: Option<&str>)
     unverified_pi.id = "unverified-pi".into();
     unverified_pi.display_name = "Unverified Pi".into();
     unverified_pi.executable_names = vec!["unverified-pi".into()];
-    unverified_pi.integration_status = prismlab_host::agent_config::IntegrationStatus::NotIntegrated;
+    unverified_pi.integration_status =
+        prismlab_host::agent_config::IntegrationStatus::NotIntegrated;
     let pi_control = unverified_pi.control.as_mut().unwrap();
     pi_control.lab_tools = prismlab_host::agent_config::LabToolsStrategy::None;
     pi_control.bridge_conflicts = None;
@@ -79,11 +80,7 @@ fn scripted_directory(fixture: &Fixture, names: &[&str], behavior: Option<&str>)
     preserved_control.model_resume = Some(prismlab_host::agent_config::ResumeModelPolicy::Preserve);
     preserved_control.resume = prismlab_host::agent_config::ResumeStrategy::AcpLoad;
     preserved_control.lab_tools = prismlab_host::agent_config::LabToolsStrategy::AcpSessionMcp;
-    preserved_control
-        .auto_bypass
-        .as_mut()
-        .unwrap()
-        .args = vec!["--no-permissions".into()];
+    preserved_control.auto_bypass.as_mut().unwrap().args = vec!["--no-permissions".into()];
     catalog.agents.push(preserved);
     AgentCatalog::from_json(&serde_json::to_string(&catalog).unwrap()).unwrap();
     AgentDirectory::with(
@@ -1991,8 +1988,13 @@ async fn instances_and_team_expose_concrete_configured_model_when_instance_model
         .find(|item| item["instance_id"] == "lead")
         .unwrap();
     assert_eq!(listed, &confirmed);
-    let (status, overview) =
-        request(&server, "GET", &format!("{PROJECT}/team-overview"), Value::Null).await;
+    let (status, overview) = request(
+        &server,
+        "GET",
+        &format!("{PROJECT}/team-overview"),
+        Value::Null,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{overview}");
     let member = overview["items"][0]["detail"]["collaborators"]
         .as_array()
@@ -2001,9 +2003,25 @@ async fn instances_and_team_expose_concrete_configured_model_when_instance_model
         .find(|item| item["instance_id"] == "lead")
         .unwrap();
     assert_eq!(member["configured_model"], "openai/gpt-5.4-mini");
-    let mut fields = member.as_object().unwrap().keys().map(String::as_str).collect::<Vec<_>>();
+    let mut fields = member
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect::<Vec<_>>();
     fields.sort_unstable();
-    assert_eq!(fields, ["configured_model", "instance_id", "label", "model", "runtime", "runtime_label", "version"]);
+    assert_eq!(
+        fields,
+        [
+            "configured_model",
+            "instance_id",
+            "label",
+            "model",
+            "runtime",
+            "runtime_label",
+            "version"
+        ]
+    );
     let scans = server.projects.agents.read_cache_scan_counts();
     fs::write(
         pi_agent_dir.join("settings.json"),
@@ -2012,20 +2030,44 @@ async fn instances_and_team_expose_concrete_configured_model_when_instance_model
     .unwrap();
     for _ in 0..3 {
         assert_eq!(
-            request(&server, "GET", &format!("{PROJECT}/instances"), Value::Null).await.1,
+            request(&server, "GET", &format!("{PROJECT}/instances"), Value::Null)
+                .await
+                .1,
             instances
         );
         assert_eq!(
-            request(&server, "GET", &format!("{PROJECT}/team-overview"), Value::Null).await.1,
+            request(
+                &server,
+                "GET",
+                &format!("{PROJECT}/team-overview"),
+                Value::Null
+            )
+            .await
+            .1,
             overview
         );
     }
     assert_eq!(server.projects.agents.read_cache_scan_counts(), scans);
     server.projects.agents.invalidate_runtimes_cache();
-    let refreshed = request(&server, "GET", &format!("{PROJECT}/instances"), Value::Null).await.1;
-    assert_eq!(refreshed["items"][0]["configured_model"], "openai/changed-model");
-    let refreshed = request(&server, "GET", &format!("{PROJECT}/team-overview"), Value::Null).await.1;
-    assert_eq!(refreshed["items"][0]["detail"]["collaborators"][0]["configured_model"], "openai/changed-model");
+    let refreshed = request(&server, "GET", &format!("{PROJECT}/instances"), Value::Null)
+        .await
+        .1;
+    assert_eq!(
+        refreshed["items"][0]["configured_model"],
+        "openai/changed-model"
+    );
+    let refreshed = request(
+        &server,
+        "GET",
+        &format!("{PROJECT}/team-overview"),
+        Value::Null,
+    )
+    .await
+    .1;
+    assert_eq!(
+        refreshed["items"][0]["detail"]["collaborators"][0]["configured_model"],
+        "openai/changed-model"
+    );
     server.state.owned.lock().unwrap().shutdown().unwrap();
 }
 

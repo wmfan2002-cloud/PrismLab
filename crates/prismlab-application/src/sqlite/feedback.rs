@@ -11,11 +11,20 @@ impl StoreTransaction<'_> {
         recipient: &crate::Recipient,
         instance: &str,
     ) -> Result<bool, ApplicationError> {
-        let crate::Recipient::Instance(original) = recipient else { return Ok(false) };
-        if original == instance { return Ok(true); }
+        let crate::Recipient::Instance(original) = recipient else {
+            return Ok(false);
+        };
+        if original == instance {
+            return Ok(true);
+        }
         let task = self.task(task)?.task;
         Ok(task.coordinator().is_some_and(|id| id.as_str() == instance)
-            && task.coordinator_history().iter().any(|record| record.from.as_ref().is_some_and(|id| id.as_str() == original)))
+            && task.coordinator_history().iter().any(|record| {
+                record
+                    .from
+                    .as_ref()
+                    .is_some_and(|id| id.as_str() == original)
+            }))
     }
     pub(crate) fn requeue_rejected_feedback(
         &self,

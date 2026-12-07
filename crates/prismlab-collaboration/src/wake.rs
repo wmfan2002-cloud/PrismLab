@@ -319,8 +319,7 @@ impl ProjectController {
         let Some(coordinator) = state.coordinator else {
             return Ok(None);
         };
-        let (_, messages) =
-            self.coordinator_batch(&coordinator.instance_id, state.mode, None)?;
+        let (_, messages) = self.coordinator_batch(&coordinator.instance_id, state.mode, None)?;
         if messages.is_empty() || !self.needs_coordinator_wakeup_confirmation(&messages)? {
             return Ok(None);
         }
@@ -352,15 +351,11 @@ impl ProjectController {
         mode: CoordinatorWakeupMode,
     ) -> Result<(), E> {
         valid_id(command)?;
-        self.conversation.decide(
-            command,
-            None,
-            &("coordinator_wakeup_mode", mode),
-            |state| {
+        self.conversation
+            .decide(command, None, &("coordinator_wakeup_mode", mode), |state| {
                 state.coordinator_wakeup_mode = mode;
                 Ok(())
-            },
-        )?;
+            })?;
         Ok(())
     }
 
@@ -377,8 +372,9 @@ impl ProjectController {
             None,
             &("approve_coordinator_wakeup", up_to_sequence),
             |state| {
-                state.coordinator_wakeup_approved_through =
-                    state.coordinator_wakeup_approved_through.max(up_to_sequence);
+                state.coordinator_wakeup_approved_through = state
+                    .coordinator_wakeup_approved_through
+                    .max(up_to_sequence);
                 Ok(())
             },
         )?;

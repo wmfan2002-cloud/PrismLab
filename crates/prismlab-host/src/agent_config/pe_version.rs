@@ -37,19 +37,39 @@ pub(crate) fn is_pe_executable(path: &Path) -> bool {
     {
         return false;
     }
-    let Some(mut file) = File::open(path).ok() else { return false; };
-    let Some(dos) = read(&mut file, 0, 64) else { return false; };
-    if dos.get(..2) != Some(&b"MZ"[..]) { return false; }
-    let Some(pe_offset) = u32_at(&dos, 60).map(u64::from) else { return false; };
-    if pe_offset > 1024 * 1024 { return false; }
-    let Some(header) = read(&mut file, pe_offset, 24) else { return false; };
-    if header.get(..4) != Some(&b"PE\0\0"[..]) { return false; }
-    let Some(section_count) = u16_at(&header, 6) else { return false; };
-    let Some(optional_size) = u16_at(&header, 20).map(usize::from) else { return false; };
+    let Some(mut file) = File::open(path).ok() else {
+        return false;
+    };
+    let Some(dos) = read(&mut file, 0, 64) else {
+        return false;
+    };
+    if dos.get(..2) != Some(&b"MZ"[..]) {
+        return false;
+    }
+    let Some(pe_offset) = u32_at(&dos, 60).map(u64::from) else {
+        return false;
+    };
+    if pe_offset > 1024 * 1024 {
+        return false;
+    }
+    let Some(header) = read(&mut file, pe_offset, 24) else {
+        return false;
+    };
+    if header.get(..4) != Some(&b"PE\0\0"[..]) {
+        return false;
+    }
+    let Some(section_count) = u16_at(&header, 6) else {
+        return false;
+    };
+    let Some(optional_size) = u16_at(&header, 20).map(usize::from) else {
+        return false;
+    };
     if section_count == 0 || section_count > 96 || !(2..=4096).contains(&optional_size) {
         return false;
     }
-    let Some(optional) = read(&mut file, pe_offset + 24, optional_size) else { return false; };
+    let Some(optional) = read(&mut file, pe_offset + 24, optional_size) else {
+        return false;
+    };
     matches!(u16_at(&optional, 0), Some(0x10b | 0x20b))
 }
 

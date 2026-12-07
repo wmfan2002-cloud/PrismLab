@@ -57,10 +57,10 @@ impl HtmlSandboxStore {
             }
         };
 
-        if state.snapshots.len() >= MAX_SNAPSHOTS {
-            if let Some(oldest) = state.insertion_order.pop_front() {
-                state.snapshots.remove(&oldest);
-            }
+        if state.snapshots.len() >= MAX_SNAPSHOTS
+            && let Some(oldest) = state.insertion_order.pop_front()
+        {
+            state.snapshots.remove(&oldest);
         }
         state.snapshots.insert(render_id.clone(), snapshot);
         state.insertion_order.push_back(render_id.clone());

@@ -790,10 +790,7 @@ mod tests {
                 "{address}"
             );
         }
-        for address in [
-            "2001:470::200:5efe:8.8.8.8",
-            "2001:470::5efe:8.8.8.8",
-        ] {
+        for address in ["2001:470::200:5efe:8.8.8.8", "2001:470::5efe:8.8.8.8"] {
             assert_eq!(validate_resolved_ip(ip(address)), Ok(()), "{address}");
             assert!(
                 validate_public_skill_url(&format!("https://[{address}]/SKILL.md")).is_ok(),

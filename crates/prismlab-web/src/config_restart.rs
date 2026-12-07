@@ -61,6 +61,7 @@ pub(crate) struct RestartSummary {
 
 /// Restart categories of the written native fields, as the collaboration
 /// layer labels them; values never leave the configuration writer.
+#[cfg(test)]
 pub(crate) fn categories(fields: &[String]) -> Vec<String> {
     classify_fields(None, fields)
 }

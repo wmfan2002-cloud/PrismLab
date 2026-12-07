@@ -170,7 +170,9 @@ impl fmt::Display for TransportError {
             Self::Control(_) => "managed process termination request failed",
             Self::Wait(_) => "managed process exit observation failed",
             Self::StartupIdentityUnavailable => "could not create a process startup identity",
-            Self::StartupClosureUnconfirmed(_) => "failed process startup requires owned closure reconciliation",
+            Self::StartupClosureUnconfirmed(_) => {
+                "failed process startup requires owned closure reconciliation"
+            }
         })
     }
 }
@@ -396,16 +398,17 @@ impl ManagedProcess {
             } else {
                 None
             };
-            owner.workers.push(spawn_worker("prismlab-stdout", move || {
-                match stdout_format {
+            owner.workers.push(spawn_worker(
+                "prismlab-stdout",
+                move || match stdout_format {
                     StdoutFormat::PiRpc => {
                         pi::read_stream(stdout, limits.max_frame_bytes, stdout_events);
                     }
                     StdoutFormat::Ndjson | StdoutFormat::Raw => {
                         read_stream(stdout, Stream::Stdout, decoder, stdout_events);
                     }
-                }
-            })?);
+                },
+            )?);
             owner.stdout_closed = false;
             owner.workers.push(spawn_worker("prismlab-stderr", move || {
                 read_stream(stderr, Stream::Stderr, None, stderr_events);
@@ -693,7 +696,13 @@ impl ManagedProcess {
 fn spawn_child(spec: &ProcessSpec, stdin: Stdio) -> Result<Box<dyn ChildWrapper>, TransportError> {
     startup::prepare_identity()?;
     #[cfg(windows)]
-    let (program, shim_args) = startup::unwrap_windows_cmd(&spec.program, &spec.args, &spec.env, &spec.env_remove, spec.clear_env)?;
+    let (program, shim_args) = startup::unwrap_windows_cmd(
+        &spec.program,
+        &spec.args,
+        &spec.env,
+        &spec.env_remove,
+        spec.clear_env,
+    )?;
     #[cfg(not(windows))]
     let (program, shim_args) = (spec.program.clone(), spec.args.clone());
     let mut command = Command::new(&program);
@@ -727,7 +736,9 @@ fn spawn_child(spec: &ProcessSpec, stdin: Stdio) -> Result<Box<dyn ChildWrapper>
     // The Unix ProcessGroup hooks only set a native command option and wrap
     // an already-created child; neither has a fallible post-spawn operation.
     #[cfg(not(windows))]
-    command.spawn().map_err(|error| TransportError::Spawn(error.kind()))
+    command
+        .spawn()
+        .map_err(|error| TransportError::Spawn(error.kind()))
 }
 
 impl Drop for ManagedProcess {

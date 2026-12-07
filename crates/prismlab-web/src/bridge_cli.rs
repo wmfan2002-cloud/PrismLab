@@ -366,7 +366,7 @@ fn read_input(source: &str) -> Result<Value, Failure> {
 /// PowerShell's `Out-File` writes by default).
 fn decode(bytes: &[u8]) -> Option<String> {
     let utf16 = |rest: &[u8], little: bool| {
-        if rest.len() % 2 != 0 {
+        if !rest.len().is_multiple_of(2) {
             return None;
         }
         let units: Vec<u16> = rest

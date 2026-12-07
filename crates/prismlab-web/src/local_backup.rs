@@ -316,7 +316,12 @@ impl FileRole {
                     .join(name)
             }
             Self::ProjectDocument { project_id, name }
-                if matches!(name.as_str(), "recent-failures.json" | "primary-conversation.json" | "conversation-flags.json") =>
+                if matches!(
+                    name.as_str(),
+                    "recent-failures.json"
+                        | "primary-conversation.json"
+                        | "conversation-flags.json"
+                ) =>
             {
                 project_scope(scope, project_id)?
                     .registration
@@ -778,13 +783,12 @@ fn schemas(
     {
         let path = role.path(scope)?.ok_or_else(storage)?;
         let identity = database::inspect(&path, role.database().ok_or_else(storage)?)?;
-        if let FileRole::ProjectDatabase { project_id, .. } = role {
-            if identity
+        if let FileRole::ProjectDatabase { project_id, .. } = role
+            && identity
                 .as_ref()
                 .is_some_and(|identity| identity.project_id.as_ref() != Some(project_id))
-            {
-                return Err(stale());
-            }
+        {
+            return Err(stale());
         }
         result.insert(path.to_string_lossy().into_owned(), identity);
     }
@@ -1179,7 +1183,7 @@ fn validate_scope(scope: &Scope) -> Result<(), ApiError> {
                 return Err(stale());
             }
         }
-        if !conversations.contains(&DEFAULT_CONVERSATION.to_owned()) {
+        if !conversations.contains(DEFAULT_CONVERSATION) {
             return Err(stale());
         }
     }

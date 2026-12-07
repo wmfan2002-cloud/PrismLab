@@ -27,10 +27,7 @@ pub(super) struct PendingQuestion {
 pub(super) fn parse_semver(raw: &str) -> Option<(u64, u64, u64)> {
     for token in raw.split(|ch: char| ch.is_whitespace() || matches!(ch, '/' | '(' | ')' | ',')) {
         let candidate = token.trim_start_matches(['v', 'V']);
-        let core = candidate
-            .split(['-', '+'])
-            .next()
-            .unwrap_or_default();
+        let core = candidate.split(['-', '+']).next().unwrap_or_default();
         let mut parts = core.split('.');
         let (Some(major), Some(minor), Some(patch), None) =
             (parts.next(), parts.next(), parts.next(), parts.next())
@@ -60,7 +57,7 @@ pub(super) fn needs_zed_client_info(runtime_version: &str) -> bool {
 pub(super) fn disables_run_workflow(agent_version: Option<&str>) -> bool {
     agent_version
         .and_then(parse_semver)
-        .is_some_and(|version| version >= (1, 4, 2) && version <= (1, 4, 5))
+        .is_some_and(|version| ((1, 4, 2)..=(1, 4, 5)).contains(&version))
 }
 
 /// Antigravity 1.5.x returns `-32800` ("Sign-in was cancelled.") or `-32603`
@@ -94,8 +91,7 @@ pub(super) fn is_auth_error(rpc: i64, error: &Value) -> bool {
 /// process `GEMINI_API_KEY` never hijacks a user's native Google OAuth session.
 pub(super) fn explicit_gemini_api_key(environment: &[(OsString, OsString)]) -> bool {
     environment.iter().any(|(name, value)| {
-        super::super::environment::environment_name_eq(name, "GEMINI_API_KEY")
-            && !value.is_empty()
+        super::super::environment::environment_name_eq(name, "GEMINI_API_KEY") && !value.is_empty()
     })
 }
 
@@ -152,7 +148,9 @@ pub(super) fn is_interaction_request(params: &Value) -> bool {
         .is_some_and(|id| id.starts_with("interaction_"))
 }
 
-pub(super) fn parse_interaction_question(params: &Value) -> Option<(String, Vec<String>, Vec<String>)> {
+pub(super) fn parse_interaction_question(
+    params: &Value,
+) -> Option<(String, Vec<String>, Vec<String>)> {
     if !is_interaction_request(params) {
         return None;
     }

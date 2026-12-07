@@ -1,7 +1,15 @@
 //! Explicit protocol values. Model-specific acceptance remains a native runtime decision.
 
 pub const CODEX_REASONING_EFFORTS: &[&str] = &[
-    "none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "persistent",
+    "none",
+    "minimal",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max",
+    "ultra",
+    "persistent",
 ];
 pub const CLAUDE_REASONING_EFFORTS: &[&str] = &["low", "medium", "high", "xhigh", "max"];
 // `ultrathink` is a prompt keyword (CLI 2.1.87), not --effort/effortLevel.
@@ -67,7 +75,10 @@ mod tests {
         for level in CODEX_REASONING_EFFORTS {
             assert_eq!(canonical_codex_effort(level).as_deref(), Some(*level));
         }
-        assert_eq!(canonical_codex_effort("reasoning-v2").as_deref(), Some("reasoning-v2"));
+        assert_eq!(
+            canonical_codex_effort("reasoning-v2").as_deref(),
+            Some("reasoning-v2")
+        );
         assert_eq!(canonical_codex_effort(""), None);
         assert_eq!(canonical_codex_effort("two words"), None);
         assert_eq!(canonical_codex_effort(&"x".repeat(129)), None);

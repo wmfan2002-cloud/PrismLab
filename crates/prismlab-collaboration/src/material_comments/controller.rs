@@ -379,12 +379,12 @@ impl ProjectController {
 
     fn comment_source(&self, anchor: &MaterialCommentAnchor) -> Result<MaterialCommentSource, E> {
         let reference = anchor.material();
-        if let MaterialCommentAnchor::Excerpt { reference } = anchor {
-            if reference.owner.project_id != self.registration.project_id
-                || reference.owner.conversation_id != self.conversation_registration.conversation_id
-            {
-                return Err(E::Forbidden);
-            }
+        if let MaterialCommentAnchor::Excerpt { reference } = anchor
+            && (reference.owner.project_id != self.registration.project_id
+                || reference.owner.conversation_id
+                    != self.conversation_registration.conversation_id)
+        {
+            return Err(E::Forbidden);
         }
         let value = self.material(&reference.material_id, Some(&reference.version))?;
         let (producer_instance_id, producer_coordinator_id) = if let Some(origin) = &value.origin {

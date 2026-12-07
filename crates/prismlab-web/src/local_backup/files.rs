@@ -169,10 +169,10 @@ pub(super) fn existing(path: &Path) -> Result<Option<File>, ApiError> {
 
 pub(super) fn owner(path: &Path) -> Result<File, ApiError> {
     checked_path(path)?;
-    if let Some(file) = existing(path)? {
-        if file.metadata().map_err(|_| storage())?.len() != 0 {
-            return Err(storage());
-        }
+    if let Some(file) = existing(path)?
+        && file.metadata().map_err(|_| storage())?.len() != 0
+    {
+        return Err(storage());
     }
     let file = options()
         .read(true)

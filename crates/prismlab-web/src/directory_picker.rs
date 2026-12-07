@@ -155,7 +155,11 @@ impl DirectoryPicker {
         if *self.stopped.borrow() {
             let active = state.active.clone();
             state.close();
-            if let Some(operation) = state.entries.iter().find(|operation| Some(&operation.request_id) == active.as_ref()) {
+            if let Some(operation) = state
+                .entries
+                .iter()
+                .find(|operation| Some(&operation.request_id) == active.as_ref())
+            {
                 self.publish_operation(operation);
             }
         }
@@ -166,7 +170,11 @@ impl DirectoryPicker {
         if let Ok(mut state) = self.operations.lock() {
             let active = state.active.clone();
             state.close();
-            if let Some(operation) = state.entries.iter().find(|operation| Some(&operation.request_id) == active.as_ref()) {
+            if let Some(operation) = state
+                .entries
+                .iter()
+                .find(|operation| Some(&operation.request_id) == active.as_ref())
+            {
                 self.publish_operation(operation);
             }
         }

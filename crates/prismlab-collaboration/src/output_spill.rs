@@ -30,8 +30,7 @@ const MAX_SPILL_ID_ATTEMPTS: usize = 16;
 /// observed tool output before storing a redacted projection. No credential
 /// configuration is read. Spill lengths and digests then describe this result.
 pub fn redact_observed_output(text: &str) -> String {
-    let text =
-        prismlab_host::agent_config::ConfigBackupCapture::redact_credential_context(text);
+    let text = prismlab_host::agent_config::ConfigBackupCapture::redact_credential_context(text);
     let mut redactor = crate::activity::Redactor::default();
     text.split_inclusive('\n')
         .map(|line| {
@@ -633,9 +632,7 @@ fn context_bytes(entries: &[PruneEntry]) -> Result<u64, PruneError> {
 fn spill_placeholder(locator: &SpillLocator) -> String {
     let mut placeholder = format!(
         "[Tool output spilled: {}; {} bytes; sha256 {}]",
-        locator.spill_id,
-        locator.byte_len,
-        locator.sha256,
+        locator.spill_id, locator.byte_len, locator.sha256,
     );
     if !locator.preview_head.is_empty() {
         placeholder.push_str("\nPreview head:\n");
@@ -682,9 +679,7 @@ fn private_child_directory(
     workspace: &Path,
 ) -> Result<PathBuf, SpillError> {
     let parent_metadata = fs::symlink_metadata(parent)?;
-    if linked(&parent_metadata)
-        || !parent_metadata.is_dir()
-        || fs::canonicalize(parent)? != parent
+    if linked(&parent_metadata) || !parent_metadata.is_dir() || fs::canonicalize(parent)? != parent
     {
         return Err(SpillError::SpillDirectoryUnsafe);
     }

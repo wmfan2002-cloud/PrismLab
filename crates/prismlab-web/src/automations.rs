@@ -735,10 +735,14 @@ impl AutomationStore {
         let generation = hint.map_or(0, |hint| hint.generation.wrapping_add(1));
         *hint = Some(ScheduleHint::from_data(data, generation));
         if let Some(events) = &self.events {
-            events.publish("automations", String::new(), json!({
-                "generation":generation,
-                "unread_count":data.items.iter().filter(|task| task.unread).count(),
-            }));
+            events.publish(
+                "automations",
+                String::new(),
+                json!({
+                    "generation":generation,
+                    "unread_count":data.items.iter().filter(|task| task.unread).count(),
+                }),
+            );
         }
     }
 
@@ -1053,7 +1057,10 @@ fn scheduler(manager: &Projects) -> Result<(PathBuf, Arc<Scheduler>), ApiError> 
             owner: Arc::downgrade(&manager.registry),
             scheduler: Arc::new(Scheduler::default()),
         });
-    entry.scheduler.events.get_or_init(|| manager.agents.events());
+    entry
+        .scheduler
+        .events
+        .get_or_init(|| manager.agents.events());
     Ok((root, entry.scheduler.clone()))
 }
 
@@ -1141,10 +1148,10 @@ pub(crate) fn tick_due_automations(manager: &Arc<Projects>, now_ms: u64) {
                 eprintln!("PrismLab automation scheduler: {}", error.code);
             }
         });
-    if spawned.is_err() {
-        if let Ok(mut tick) = scheduler.tick.lock() {
-            tick.running = false;
-        }
+    if spawned.is_err()
+        && let Ok(mut tick) = scheduler.tick.lock()
+    {
+        tick.running = false;
     }
     #[cfg(test)]
     if spawned.is_ok() {
@@ -1157,13 +1164,20 @@ pub(crate) fn tick_due_automations(manager: &Arc<Projects>, now_ms: u64) {
 /// True only after the first scheduler load and with no run receipt or deadline
 /// needing a pass before the service's 250 ms idle sleep ends.
 pub(crate) fn scheduler_idle(manager: &Arc<Projects>, now_ms: u64) -> bool {
-    let Ok((_, scheduler)) = scheduler(manager) else { return true; };
-    let Ok(tick) = scheduler.tick.try_lock() else { return false; };
-    if tick.running { return false; }
+    let Ok((_, scheduler)) = scheduler(manager) else {
+        return true;
+    };
+    let Ok(tick) = scheduler.tick.try_lock() else {
+        return false;
+    };
+    if tick.running {
+        return false;
+    }
     drop(tick);
-    scheduler.hint.try_lock().is_ok_and(|hint| {
-        hint.is_some_and(|hint| !hint.needs_pass(now_ms.saturating_add(250)))
-    })
+    scheduler
+        .hint
+        .try_lock()
+        .is_ok_and(|hint| hint.is_some_and(|hint| !hint.needs_pass(now_ms.saturating_add(250))))
 }
 
 fn scheduler_pass(
@@ -1427,16 +1441,16 @@ fn target_conversation(
     if !registration.workspace.is_dir() {
         return Err(ApiError::not_found());
     }
-    if task.session_mode == SessionMode::ReuseConversation {
-        if let Some(id) = &task.reuse_conversation_id {
-            let deleted = id == DEFAULT_CONVERSATION
-                && crate::conversations::Flags::read(&registration)?.deleted_default;
-            if !deleted {
-                match registry.conversation(&registration.project_id, id) {
-                    Ok(existing) => return Ok((existing.project_id, existing.conversation_id)),
-                    Err(CollaborationError::NotFound) => {}
-                    Err(e) => return Err(e.into()),
-                }
+    if task.session_mode == SessionMode::ReuseConversation
+        && let Some(id) = &task.reuse_conversation_id
+    {
+        let deleted = id == DEFAULT_CONVERSATION
+            && crate::conversations::Flags::read(&registration)?.deleted_default;
+        if !deleted {
+            match registry.conversation(&registration.project_id, id) {
+                Ok(existing) => return Ok((existing.project_id, existing.conversation_id)),
+                Err(CollaborationError::NotFound) => {}
+                Err(e) => return Err(e.into()),
             }
         }
     }
@@ -1594,12 +1608,12 @@ fn configure_owner(
         )?;
         return Ok(false);
     };
-    if let Some(model) = model {
-        if selected.model.as_ref() != Some(model) {
-            selected.model = Some(model.clone());
-            selected =
-                owner.put_instance(&format!("{}-model", run.run_id), selected.version, selected)?;
-        }
+    if let Some(model) = model
+        && selected.model.as_ref() != Some(model)
+    {
+        selected.model = Some(model.clone());
+        selected =
+            owner.put_instance(&format!("{}-model", run.run_id), selected.version, selected)?;
     }
     let current = owner.state()?;
     let profile = manager
@@ -1697,13 +1711,12 @@ fn execute_claim(
     store.record(&run, false)?;
     if task.session_mode == SessionMode::ReuseConversation {
         store.change(|data| {
-            if let Some(current) = data.items.iter_mut().find(|t| t.id == task.id) {
-                if current.project_id == task.project_id
-                    && current.session_mode == task.session_mode
-                    && current.reuse_conversation_id == task.reuse_conversation_id
-                {
-                    current.reuse_conversation_id = Some(conversation.clone());
-                }
+            if let Some(current) = data.items.iter_mut().find(|t| t.id == task.id)
+                && current.project_id == task.project_id
+                && current.session_mode == task.session_mode
+                && current.reuse_conversation_id == task.reuse_conversation_id
+            {
+                current.reuse_conversation_id = Some(conversation.clone());
             }
             Ok(())
         })?;

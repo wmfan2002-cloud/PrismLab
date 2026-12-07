@@ -107,7 +107,11 @@ fn a_pending_input_without_a_turn_is_repaired_on_reopen_without_waking_paused_wo
         .unwrap();
     assert_eq!(admitted(&owner, &task, &receipt.run_id), 1);
     owner
-        .control("pause-before-reopen", owner.state().unwrap().version, "pause")
+        .control(
+            "pause-before-reopen",
+            owner.state().unwrap().version,
+            "pause",
+        )
         .unwrap();
     drop(owner);
     let harness = Harness::default();

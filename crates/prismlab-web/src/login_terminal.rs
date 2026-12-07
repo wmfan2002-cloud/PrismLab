@@ -485,7 +485,10 @@ async fn open(
         Some(state) => Some(
             tokio::time::timeout(
                 source_deadline.saturating_duration_since(Instant::now()),
-                state.work_slots.clone().acquire_many_owned(crate::server::WORK_SLOTS as u32),
+                state
+                    .work_slots
+                    .clone()
+                    .acquire_many_owned(crate::server::WORK_SLOTS as u32),
             )
             .await
             .map_err(|_| {

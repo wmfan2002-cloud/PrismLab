@@ -614,7 +614,11 @@ fn acp_agents_run_only_in_automatic_mode_and_need_lab_tools_to_coordinate() {
     assert!(capabilities.automatic);
     assert!(capabilities.fine);
     assert!(!capabilities.summary_only);
-    assert!(capabilities.reason.contains("精细模式保留 Agent 原生权限规则"));
+    assert!(
+        capabilities
+            .reason
+            .contains("精细模式保留 Agent 原生权限规则")
+    );
     assert!(capabilities.reason.contains("尚无可用的无工具分叉"));
     assert!(catalog_can_coordinate(&kimi));
     assert!(catalog_exact_resume(&kimi));

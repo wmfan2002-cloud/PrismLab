@@ -28,10 +28,10 @@ use prismlab_host::agent_config::{
     AclBackend, AdditionalConfigTargets, AgentCatalog, AgentCheckService, AgentConfigError,
     AgentConfigPaths, AgentConfigService, AgentDiscovery, ApiAuthentication, ApiProtocol,
     AppliedChannelState, ChannelInput, ChannelModel, CheckConfirmation, CheckKind, CheckRequest,
-    CheckSource, ConfigRuntime, CustomAgentDiagnosticKind, DiscoveryEnvironment, MagpieImportRequest,
-    NativeActionKind, NativeConfigAction, NativePreviewRequest, RuntimeAuthWrite, SecretUpdate,
-    SystemAclBackend, builtin_catalog, detect_magpie, discover_agent, load_custom_agents,
-    probe_discovered_version,
+    CheckSource, ConfigRuntime, CustomAgentDiagnosticKind, DiscoveryEnvironment,
+    MagpieImportRequest, NativeActionKind, NativeConfigAction, NativePreviewRequest,
+    RuntimeAuthWrite, SecretUpdate, SystemAclBackend, builtin_catalog, detect_magpie,
+    discover_agent, load_custom_agents, probe_discovered_version,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -152,14 +152,16 @@ impl AppliedChannels {
             ConfigRuntime::Copilot | ConfigRuntime::GrokBuild => {
                 model.strip_prefix("prismlab/").map(str::to_owned)
             }
-            ConfigRuntime::Dsh => model
-                .strip_prefix("prismlab/")
-                .map(str::to_owned)
-                .or_else(|| {
-                    serde_json::from_str::<[String; 2]>(model)
-                        .ok()
-                        .and_then(|[provider, id]| (provider == "prismlab").then_some(id))
-                }),
+            ConfigRuntime::Dsh => {
+                model
+                    .strip_prefix("prismlab/")
+                    .map(str::to_owned)
+                    .or_else(|| {
+                        serde_json::from_str::<[String; 2]>(model)
+                            .ok()
+                            .and_then(|[provider, id]| (provider == "prismlab").then_some(id))
+                    })
+            }
             _ => Some(model.trim_start_matches("custom-local:").to_owned()),
         };
         let configured = self.initialized.as_ref()?.get()?.as_ref().ok()?;
@@ -959,12 +961,12 @@ pub(crate) fn secondary_config_targets(
         ConfigRuntime::Copilot,
         ConfigRuntime::Dsh,
     ]
-        .into_iter()
-        .filter_map(|runtime| {
-            prismlab_host::agent_config::paired_config_paths(runtime, environment)
-                .map(|(_, secondary)| (runtime, secondary))
-        })
-        .collect()
+    .into_iter()
+    .filter_map(|runtime| {
+        prismlab_host::agent_config::paired_config_paths(runtime, environment)
+            .map(|(_, secondary)| (runtime, secondary))
+    })
+    .collect()
 }
 
 fn legacy_kimi_configuration(environment: &DiscoveryEnvironment) -> bool {
@@ -1223,7 +1225,10 @@ pub(crate) fn routes_with_agents(
         .with_state(context.clone());
     if let Some(agents) = agents {
         routes = routes
-            .merge(crate::agent_updates::routes_for_projects(agents.clone(), context.projects.clone()))
+            .merge(crate::agent_updates::routes_for_projects(
+                agents.clone(),
+                context.projects.clone(),
+            ))
             .merge(crate::antigravity_login::routes(agents));
     }
     if let Some(picker) = executable_picker {
@@ -1557,7 +1562,12 @@ async fn agent_model_source(
     }
     context
         .inspect(move |state| {
-            view(state.channels.agent_model_source(&runtime, &state.environment()).map_err(agent_error)?)
+            view(
+                state
+                    .channels
+                    .agent_model_source(&runtime, &state.environment())
+                    .map_err(agent_error)?,
+            )
         })
         .await
 }
@@ -2085,7 +2095,11 @@ async fn scan(
         })
         .await?;
     let operation_id = start.view.command_id.clone();
-    context.publish_operation("agent_config", &operation_id, check_state_name(start.view.state));
+    context.publish_operation(
+        "agent_config",
+        &operation_id,
+        check_state_name(start.view.state),
+    );
     let response = view(start.view)?;
     if let Some(ticket) = start.execution {
         let projects = context.projects.clone();
@@ -2123,8 +2137,13 @@ async fn scan(
                 .finish_scan(ticket, json!({"items":items, "notices":search.notices, "truncated":control.as_ref().is_some_and(|control|control.cancelled())}));
             if let Some(projects) = projects.get() {
                 projects.agents.invalidate_runtimes_cache();
-                projects.agents.events().operation("agent_config", &operation_id,
-                    result.as_ref().map_or("outcome_unknown", |view| check_state_name(view.state)));
+                projects.agents.events().operation(
+                    "agent_config",
+                    &operation_id,
+                    result
+                        .as_ref()
+                        .map_or("outcome_unknown", |view| check_state_name(view.state)),
+                );
             }
         });
     }
@@ -2247,15 +2266,24 @@ async fn run_check(
         })
         .await?;
     let check_id = start.view.check_id.clone();
-    context.publish_operation("agent_config", &check_id, check_state_name(start.view.state));
+    context.publish_operation(
+        "agent_config",
+        &check_id,
+        check_state_name(start.view.state),
+    );
     let response = view(start.view)?;
     if let Some(ticket) = start.execution {
         let context = context.clone();
         tokio::task::spawn_blocking(move || {
             let _permit = permit;
             let result = configured.checks.execute(ticket);
-            context.publish_operation("agent_config", &check_id,
-                result.as_ref().map_or("outcome_unknown", |view| check_state_name(view.state)));
+            context.publish_operation(
+                "agent_config",
+                &check_id,
+                result
+                    .as_ref()
+                    .map_or("outcome_unknown", |view| check_state_name(view.state)),
+            );
         });
     }
     Ok((StatusCode::ACCEPTED, response))

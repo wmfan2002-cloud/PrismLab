@@ -476,11 +476,19 @@ async fn notify_project_diagram_change(
     primary: &crate::server::AppState,
 ) -> Result<(), ApiError> {
     let (rev, conversation) = primary
-        .inspect(|owner| Ok((owner.conversation.bump_feed_rev()?, owner.conversation_registration.conversation_id.clone())))
+        .inspect(|owner| {
+            Ok((
+                owner.conversation.bump_feed_rev()?,
+                owner.conversation_registration.conversation_id.clone(),
+            ))
+        })
         .await?;
     let _ = primary.push.publish(rev);
-    manager.agents.events().publish("feed", format!("{project_id}/{conversation}"),
-        json!({"project_id":project_id,"conversation_id":conversation,"rev":rev.to_string()}));
+    manager.agents.events().publish(
+        "feed",
+        format!("{project_id}/{conversation}"),
+        json!({"project_id":project_id,"conversation_id":conversation,"rev":rev.to_string()}),
+    );
     manager.scheduler_wake.notify();
     if let Ok(contexts) = manager.project_contexts(project_id) {
         for ctx in contexts {
@@ -488,7 +496,12 @@ async fn notify_project_diagram_change(
                 continue;
             }
             if let Ok((sibling_rev, conversation)) = ctx
-                .inspect(|owner| Ok((owner.conversation.bump_feed_rev()?, owner.conversation_registration.conversation_id.clone())))
+                .inspect(|owner| {
+                    Ok((
+                        owner.conversation.bump_feed_rev()?,
+                        owner.conversation_registration.conversation_id.clone(),
+                    ))
+                })
                 .await
             {
                 let _ = ctx.push.publish(sibling_rev);

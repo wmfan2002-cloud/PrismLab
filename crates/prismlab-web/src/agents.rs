@@ -16,11 +16,9 @@ use prismlab_collaboration::AgentRuntime;
 use prismlab_host::{
     CatalogLaunchError, CatalogLaunchSupport, NativeExecutable, NativeProfileError, NativeRuntime,
     agent_config::{
-        AgentCatalog, AgentDiscovery, AgentDiscoveryBatchResult, AgentEntry,
-        CapabilityAssessment, ControlDriver,
-        DiscoveredExecutable, DiscoveryDiagnostic, DiscoveryEnvironment, FreshSearchPath, builtin_catalog,
-        discover_agents,
-        native_models::NativeModelChoices,
+        AgentCatalog, AgentDiscovery, AgentDiscoveryBatchResult, AgentEntry, CapabilityAssessment,
+        ControlDriver, DiscoveredExecutable, DiscoveryDiagnostic, DiscoveryEnvironment,
+        FreshSearchPath, builtin_catalog, discover_agents, native_models::NativeModelChoices,
         resolve_catalog_executable,
     },
     catalog_automatic_approval, catalog_can_coordinate, catalog_capabilities, catalog_exact_resume,
@@ -104,7 +102,10 @@ impl RuntimesScanFlight {
     }
 
     fn wait(&self) -> Value {
-        let mut result = self.result.lock().unwrap_or_else(|error| error.into_inner());
+        let mut result = self
+            .result
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         while result.is_none() {
             result = self
                 .ready
@@ -115,7 +116,10 @@ impl RuntimesScanFlight {
     }
 
     fn complete(&self, value: Value) {
-        let mut result = self.result.lock().unwrap_or_else(|error| error.into_inner());
+        let mut result = self
+            .result
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         *result = Some(value);
         self.ready.notify_all();
     }
@@ -163,7 +167,10 @@ struct StoredManualExecutablePaths {
 
 impl Default for StoredManualExecutablePaths {
     fn default() -> Self {
-        Self { schema_version: MANUAL_EXECUTABLE_PATHS_SCHEMA, paths: BTreeMap::new() }
+        Self {
+            schema_version: MANUAL_EXECUTABLE_PATHS_SCHEMA,
+            paths: BTreeMap::new(),
+        }
     }
 }
 
@@ -272,7 +279,9 @@ impl AgentDirectory {
             .map(|path| PathBuf::from(path).join("PrismLab").join("agents.d"));
         let mut directory = Self::load(custom, |name| std::env::var_os(name));
         directory.load_manual_executable_paths(
-            config.private_state.join("agent-runtime-executable-paths.json"),
+            config
+                .private_state
+                .join("agent-runtime-executable-paths.json"),
         );
         directory.search_paths = Arc::new(crate::discovery::SearchPaths::live(
             directory.environment.path.clone(),
@@ -315,7 +324,9 @@ impl AgentDirectory {
         runtime: &str,
         requested: &Path,
     ) -> Result<PathBuf, ManualExecutablePathError> {
-        let entry = self.entry(runtime).ok_or(ManualExecutablePathError::RuntimeNotFound)?;
+        let entry = self
+            .entry(runtime)
+            .ok_or(ManualExecutablePathError::RuntimeNotFound)?;
         if !requested.is_absolute()
             || requested.to_string_lossy().len() > 4096
             || requested.to_string_lossy().chars().any(char::is_control)
@@ -347,7 +358,8 @@ impl AgentDirectory {
         &self,
         runtime: &str,
     ) -> Result<bool, ManualExecutablePathError> {
-        self.entry(runtime).ok_or(ManualExecutablePathError::RuntimeNotFound)?;
+        self.entry(runtime)
+            .ok_or(ManualExecutablePathError::RuntimeNotFound)?;
         let mut paths = self
             .manual_executable_paths
             .lock()
@@ -374,7 +386,9 @@ impl AgentDirectory {
             .manual_executable_paths_file
             .as_ref()
             .ok_or(ManualExecutablePathError::StorageUnavailable)?;
-        let parent = file.parent().ok_or(ManualExecutablePathError::StorageUnavailable)?;
+        let parent = file
+            .parent()
+            .ok_or(ManualExecutablePathError::StorageUnavailable)?;
         fs::create_dir_all(parent).map_err(|_| ManualExecutablePathError::StorageUnavailable)?;
         let stored = StoredManualExecutablePaths {
             schema_version: MANUAL_EXECUTABLE_PATHS_SCHEMA,
@@ -383,7 +397,8 @@ impl AgentDirectory {
                 .map(|(runtime, path)| (runtime.clone(), path.to_string_lossy().into_owned()))
                 .collect(),
         };
-        let bytes = serde_json::to_vec(&stored).map_err(|_| ManualExecutablePathError::StorageUnavailable)?;
+        let bytes = serde_json::to_vec(&stored)
+            .map_err(|_| ManualExecutablePathError::StorageUnavailable)?;
         if bytes.len() as u64 > MANUAL_EXECUTABLE_PATHS_MAX_BYTES {
             return Err(ManualExecutablePathError::StorageUnavailable);
         }
@@ -391,7 +406,10 @@ impl AgentDirectory {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
-        let temporary = parent.join(format!(".agent-runtime-paths-{}-{nonce}.tmp", std::process::id()));
+        let temporary = parent.join(format!(
+            ".agent-runtime-paths-{}-{nonce}.tmp",
+            std::process::id()
+        ));
         fs::write(&temporary, bytes).map_err(|_| ManualExecutablePathError::StorageUnavailable)?;
         if fs::rename(&temporary, file).is_err() {
             let _ = fs::remove_file(&temporary);
@@ -611,7 +629,12 @@ impl AgentDirectory {
                 .unwrap_or_else(|error| error.into_inner());
             if let Some(flight) = &state.in_flight {
                 let retry_force_refresh = force_refresh && !flight.force_refresh;
-                (flight.clone(), false, flight.generation, retry_force_refresh)
+                (
+                    flight.clone(),
+                    false,
+                    flight.generation,
+                    retry_force_refresh,
+                )
             } else if !force_refresh
                 && let Some(cached) = state.cached.as_ref()
                 && cached.cached_at.elapsed() < RUNTIMES_CACHE_TTL
@@ -641,7 +664,10 @@ impl AgentDirectory {
         }
 
         let value = {
-            let _abandoned = AbandonedScanGuard { state: &self.runtimes_cache, flight: &flight };
+            let _abandoned = AbandonedScanGuard {
+                state: &self.runtimes_cache,
+                flight: &flight,
+            };
             self.scan_runtimes(force_refresh)
         };
         let invalidated = {
@@ -707,7 +733,8 @@ impl AgentDirectory {
                 .runtimes_cache
                 .lock()
                 .unwrap_or_else(|error| error.into_inner())
-                .invalidation_generation == generation
+                .invalidation_generation
+                == generation
             {
                 return value;
             }
@@ -725,7 +752,8 @@ impl AgentDirectory {
             |state| &mut state.catalog_executables,
             || {
                 #[cfg(test)]
-                self.executable_scans.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                self.executable_scans
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 find_catalog_executables(entry, &self.environment())
             },
         )
@@ -744,7 +772,8 @@ impl AgentDirectory {
             |state| &mut state.native_executables,
             || {
                 #[cfg(test)]
-                self.executable_scans.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                self.executable_scans
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 discover_native_executable_in(runtime, &self.environment())
             },
         )
@@ -764,11 +793,16 @@ impl AgentDirectory {
             workspace.to_owned(),
             private_root.map(Path::to_owned),
         );
-        let value = self.read_cached(key, |state| &mut state.models, || {
-            #[cfg(test)]
-            self.model_scans.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            Arc::new(read())
-        });
+        let value = self.read_cached(
+            key,
+            |state| &mut state.models,
+            || {
+                #[cfg(test)]
+                self.model_scans
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                Arc::new(read())
+            },
+        );
         NativeModelChoices {
             items: value.items.clone(),
             default_model: value.default_model.clone(),
@@ -781,7 +815,8 @@ impl AgentDirectory {
     #[cfg(test)]
     pub(crate) fn read_cache_scan_counts(&self) -> (u64, u64) {
         (
-            self.executable_scans.load(std::sync::atomic::Ordering::Relaxed),
+            self.executable_scans
+                .load(std::sync::atomic::Ordering::Relaxed),
             self.model_scans.load(std::sync::atomic::Ordering::Relaxed),
         )
     }
@@ -904,7 +939,10 @@ impl AgentDirectory {
         environment: &DiscoveryEnvironment,
     ) -> Value {
         let found = if discovery.executables.is_empty() {
-            let error = if discovery.diagnostics.contains(&DiscoveryDiagnostic::NodeMissing) {
+            let error = if discovery
+                .diagnostics
+                .contains(&DiscoveryDiagnostic::NodeMissing)
+            {
                 CatalogLaunchError::NodeMissing
             } else if discovery.powershell_shim_only {
                 CatalogLaunchError::PowerShellShimOnly
@@ -917,9 +955,10 @@ impl AgentDirectory {
                 )
             }) {
                 CatalogLaunchError::ExecutableUnverified
-            } else if discovery.diagnostics.iter().any(|diagnostic| {
-                *diagnostic == DiscoveryDiagnostic::FilesystemUnavailable
-            }) {
+            } else if discovery
+                .diagnostics
+                .contains(&DiscoveryDiagnostic::FilesystemUnavailable)
+            {
                 CatalogLaunchError::ExecutableUnavailable
             } else {
                 CatalogLaunchError::ExecutableMissing
@@ -942,7 +981,12 @@ impl AgentDirectory {
                 let version = primary.and_then(|item| item.package_version.as_deref());
                 let version_source = primary.map(detection_version_source);
                 let method = primary.map(|item| {
-                    detection_method(entry, &item.discovered_path, manual_path.as_deref(), &environment)
+                    detection_method(
+                        entry,
+                        &item.discovered_path,
+                        manual_path.as_deref(),
+                        environment,
+                    )
                 });
                 json!({
                     "status": "found",
@@ -966,7 +1010,8 @@ impl AgentDirectory {
                 })
             }
             Err(error) => {
-                let missing = error.is_none_or(|error| error.code() == "catalog_executable_missing");
+                let missing =
+                    error.is_none_or(|error| error.code() == "catalog_executable_missing");
                 json!({
                     "status": if missing {"missing"} else {"unusable"},
                     "count": 0,
@@ -991,8 +1036,14 @@ impl AgentDirectory {
 }
 
 fn normalized_executable_path(path: &Path) -> String {
-    let normalized = path.to_string_lossy().replace('\\', "/").to_ascii_lowercase();
-    normalized.strip_prefix("//?/").unwrap_or(&normalized).to_owned()
+    let normalized = path
+        .to_string_lossy()
+        .replace('\\', "/")
+        .to_ascii_lowercase();
+    normalized
+        .strip_prefix("//?/")
+        .unwrap_or(&normalized)
+        .to_owned()
 }
 
 fn detection_method(
@@ -1019,43 +1070,101 @@ fn detection_method(
     {
         return "managed_tool";
     }
-    if path_text.contains("/scoop/") { return "scoop"; }
-    if path_text.contains("/chocolatey/") || path_text.contains("/choco/") { return "chocolatey"; }
-    if path_text.contains("/.cargo/bin/") || path_text.contains("/cargo/bin/") { return "cargo"; }
-    if path_text.contains("/homebrew/") || path_text.contains("/.linuxbrew/") || path_text.contains("/cellar/") || path_text.contains("/caskroom/") || path_text.contains("/opt/homebrew/") { return "homebrew"; }
-    if path_text.contains("/volta/") || path_text.contains("/.volta/") { return "volta"; }
-    if path_text.contains("/fnm/") || path_text.contains("/fnm_multishells/") { return "fnm"; }
-    if path_text.contains("/nvm/") || path_text.contains("/.nvm/") { return "nvm"; }
-    if path_text.contains("/pnpm/") || environment.variables.get("PNPM_HOME").is_some_and(|root| normalized_executable_path(path).starts_with(&normalized_executable_path(root))) { return "pnpm_global"; }
-    if path_text.contains("/yarn/") || path_text.contains("/.yarn/") { return "yarn_global"; }
-    if path_text.contains("/.bun/") || path_text.contains("/bun/install/") { return "bun_global"; }
-    if environment.variables.get("UV_TOOL_BIN_DIR").is_some_and(|root| path_text.starts_with(&normalized_executable_path(root))) { return "uv_tool"; }
-    if environment.variables.get("PIPX_BIN_DIR").is_some_and(|root| path_text.starts_with(&normalized_executable_path(root))) { return "pipx"; }
-    if path_text.contains("/npm/") || path_text.contains("node_modules/") || path_text.contains("/.npm-global/") { return "npm_global"; }
-    if path_text.contains("/windowsapps/") || path_text.contains("/winget/") { return "app_package"; }
-    if matches!(entry.id.as_str(), "antigravity" | "pi" | "omp" | "hermes" | "kimi" | "grok-build" | "opencode")
-        && (path_text.contains("/agy/bin/")
-            || path_text.contains("/.pi/agent/bin/")
-            || path_text.contains("/localappdata/omp/")
-            || path_text.contains("/hermes/bin/")
-            || path_text.contains("/hermes-agent/venv/scripts/")
-            || path_text.contains("/.gemini/antigravity-cli/bin/")
-            || path_text.contains("/.kimi-code/bin/")
-            || path_text.contains("/.grok/bin/")
-            || path_text.contains("/.opencode/bin/"))
+    if path_text.contains("/scoop/") {
+        return "scoop";
+    }
+    if path_text.contains("/chocolatey/") || path_text.contains("/choco/") {
+        return "chocolatey";
+    }
+    if path_text.contains("/.cargo/bin/") || path_text.contains("/cargo/bin/") {
+        return "cargo";
+    }
+    if path_text.contains("/homebrew/")
+        || path_text.contains("/.linuxbrew/")
+        || path_text.contains("/cellar/")
+        || path_text.contains("/caskroom/")
+        || path_text.contains("/opt/homebrew/")
+    {
+        return "homebrew";
+    }
+    if path_text.contains("/volta/") || path_text.contains("/.volta/") {
+        return "volta";
+    }
+    if path_text.contains("/fnm/") || path_text.contains("/fnm_multishells/") {
+        return "fnm";
+    }
+    if path_text.contains("/nvm/") || path_text.contains("/.nvm/") {
+        return "nvm";
+    }
+    if path_text.contains("/pnpm/")
+        || environment.variables.get("PNPM_HOME").is_some_and(|root| {
+            normalized_executable_path(path).starts_with(&normalized_executable_path(root))
+        })
+    {
+        return "pnpm_global";
+    }
+    if path_text.contains("/yarn/") || path_text.contains("/.yarn/") {
+        return "yarn_global";
+    }
+    if path_text.contains("/.bun/") || path_text.contains("/bun/install/") {
+        return "bun_global";
+    }
+    if environment
+        .variables
+        .get("UV_TOOL_BIN_DIR")
+        .is_some_and(|root| path_text.starts_with(&normalized_executable_path(root)))
+    {
+        return "uv_tool";
+    }
+    if environment
+        .variables
+        .get("PIPX_BIN_DIR")
+        .is_some_and(|root| path_text.starts_with(&normalized_executable_path(root)))
+    {
+        return "pipx";
+    }
+    if path_text.contains("/npm/")
+        || path_text.contains("node_modules/")
+        || path_text.contains("/.npm-global/")
+    {
+        return "npm_global";
+    }
+    if path_text.contains("/windowsapps/") || path_text.contains("/winget/") {
+        return "app_package";
+    }
+    if matches!(
+        entry.id.as_str(),
+        "antigravity" | "pi" | "omp" | "hermes" | "kimi" | "grok-build" | "opencode"
+    ) && (path_text.contains("/agy/bin/")
+        || path_text.contains("/.pi/agent/bin/")
+        || path_text.contains("/localappdata/omp/")
+        || path_text.contains("/hermes/bin/")
+        || path_text.contains("/hermes-agent/venv/scripts/")
+        || path_text.contains("/.gemini/antigravity-cli/bin/")
+        || path_text.contains("/.kimi-code/bin/")
+        || path_text.contains("/.grok/bin/")
+        || path_text.contains("/.opencode/bin/"))
         || (path_text.contains("/programs/claude/") && entry.id == "claude")
         || (path_text.contains("/programs/openai/codex/") && entry.id == "codex")
-        || (path_text.contains("/.local/bin/") && matches!(entry.id.as_str(), "claude" | "antigravity" | "omp" | "hermes"))
-        || (entry.id == "droid" && environment.home.as_ref().is_some_and(|home| {
-            normalized_executable_path(path).starts_with(&format!("{}/bin/droid.", normalized_executable_path(home)))
-        }))
+        || (path_text.contains("/.local/bin/")
+            && matches!(
+                entry.id.as_str(),
+                "claude" | "antigravity" | "omp" | "hermes"
+            ))
+        || (entry.id == "droid"
+            && environment.home.as_ref().is_some_and(|home| {
+                normalized_executable_path(path)
+                    .starts_with(&format!("{}/bin/droid.", normalized_executable_path(home)))
+            }))
     {
         return "official_installer";
     }
     "path"
 }
 
-fn detection_version_source(executable: &prismlab_host::agent_config::DiscoveredExecutable) -> &'static str {
+fn detection_version_source(
+    executable: &prismlab_host::agent_config::DiscoveredExecutable,
+) -> &'static str {
     if executable.package_name.is_some() {
         "package_json"
     } else if executable.package_version.is_some() {

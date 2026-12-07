@@ -88,7 +88,11 @@ pub(super) fn agent(url: &str, allow_private_network: bool) -> Agent {
 /// The no-proxy HTTP client used by MCP OAuth metadata and token requests.
 /// Redirects are not followed and DNS pinning respects the server's own
 /// `allow_private_network` setting.
-pub(crate) fn no_proxy_agent_with_policy(url: &str, allow_private_network: bool, public_only: bool) -> Agent {
+pub(crate) fn no_proxy_agent_with_policy(
+    url: &str,
+    allow_private_network: bool,
+    public_only: bool,
+) -> Agent {
     let config = Agent::config_builder()
         .proxy(None)
         .max_redirects(0)
@@ -113,7 +117,9 @@ pub(super) fn request_failure(error: ureq::Error) -> McpFailure {
     match error {
         ureq::Error::Timeout(_) => McpFailure::Timeout,
         ureq::Error::Io(error)
-            if error.get_ref().is_some_and(|inner| inner.is::<PrivateAnswer>()) =>
+            if error
+                .get_ref()
+                .is_some_and(|inner| inner.is::<PrivateAnswer>()) =>
         {
             McpFailure::Unavailable(error.to_string())
         }
@@ -156,17 +162,29 @@ impl McpResolver {
             let (host, port) = host_port(&uri)?;
             Some(Target { uri, host, port })
         });
-        Self { target, allow_private_network, public_only: false, lookup }
+        Self {
+            target,
+            allow_private_network,
+            public_only: false,
+            lookup,
+        }
     }
 
     /// An IP literal, `localhost` or `*.localhost` names the intended host
     /// explicitly, so its loopback or private answer is allowed.
     fn checks(&self, host: &str) -> bool {
-        self.public_only || (!self.allow_private_network && host.parse::<IpAddr>().is_err() && !is_localhost(host))
+        self.public_only
+            || (!self.allow_private_network
+                && host.parse::<IpAddr>().is_err()
+                && !is_localhost(host))
     }
 
     /// The server host's answer, checked unless the host is explicit.
-    fn target_answer(&self, target: &Target, timeout: NextTimeout) -> Result<Vec<SocketAddr>, ureq::Error> {
+    fn target_answer(
+        &self,
+        target: &Target,
+        timeout: NextTimeout,
+    ) -> Result<Vec<SocketAddr>, ureq::Error> {
         let resolved = if let Ok(ip) = target.host.parse::<IpAddr>() {
             vec![SocketAddr::new(ip, target.port)]
         } else {
@@ -177,13 +195,23 @@ impl McpResolver {
         }
         let ips: Vec<IpAddr> = resolved.iter().map(SocketAddr::ip).collect();
         if self.checks(&target.host) && validate_resolved_ips(&ips).is_err() {
-            let refusal = PrivateAnswer { host: target.host.clone() };
-            return Err(ureq::Error::Io(io::Error::new(io::ErrorKind::PermissionDenied, refusal)));
+            let refusal = PrivateAnswer {
+                host: target.host.clone(),
+            };
+            return Err(ureq::Error::Io(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                refusal,
+            )));
         }
         Ok(resolved)
     }
 
-    fn lookup_bounded(&self, host: &str, port: u16, timeout: NextTimeout) -> Result<Vec<SocketAddr>, ureq::Error> {
+    fn lookup_bounded(
+        &self,
+        host: &str,
+        port: u16,
+        timeout: NextTimeout,
+    ) -> Result<Vec<SocketAddr>, ureq::Error> {
         if timeout.after.is_not_happening() {
             return (self.lookup)(host, port).map_err(ureq::Error::Io);
         }
@@ -206,20 +234,26 @@ impl McpResolver {
 }
 
 impl Resolver for McpResolver {
-    fn resolve(&self, uri: &Uri, config: &Config, timeout: NextTimeout) -> Result<ResolvedSocketAddrs, ureq::Error> {
+    fn resolve(
+        &self,
+        uri: &Uri,
+        config: &Config,
+        timeout: NextTimeout,
+    ) -> Result<ResolvedSocketAddrs, ureq::Error> {
         let target = self
             .target
             .as_ref()
             .ok_or_else(|| ureq::Error::BadUri("invalid MCP server URL".into()))?;
         let requested = host_port(uri);
-        if requested
-            .as_ref()
-            .is_some_and(|(host, port)| host.eq_ignore_ascii_case(&target.host) && *port == target.port)
-        {
+        if requested.as_ref().is_some_and(|(host, port)| {
+            host.eq_ignore_ascii_case(&target.host) && *port == target.port
+        }) {
             return pin(self.target_answer(target, timeout)?, config);
         }
         if config.proxy().is_none() {
-            return Err(ureq::Error::BadUri("unexpected host for MCP resolver".into()));
+            return Err(ureq::Error::BadUri(
+                "unexpected host for MCP resolver".into(),
+            ));
         }
         // Any other host is the environment proxy. A CONNECT proxy resolves
         // the server host itself, so that connection cannot be pinned; the
@@ -240,7 +274,11 @@ impl Resolver for McpResolver {
 /// Hands ureq exactly the checked answer, so it connects to nothing else.
 fn pin(resolved: Vec<SocketAddr>, config: &Config) -> Result<ResolvedSocketAddrs, ureq::Error> {
     let mut addresses = DefaultResolver::default().empty();
-    for address in config.ip_family().keep_wanted(resolved.into_iter()).take(16) {
+    for address in config
+        .ip_family()
+        .keep_wanted(resolved.into_iter())
+        .take(16)
+    {
         addresses.push(address);
     }
     if addresses.is_empty() {
@@ -252,7 +290,10 @@ fn pin(resolved: Vec<SocketAddr>, config: &Config) -> Result<ResolvedSocketAddrs
 /// Host without IPv6 brackets, and the port or the scheme's default.
 fn host_port(uri: &Uri) -> Option<(String, u16)> {
     let authority = uri.authority()?;
-    let host = authority.host().trim_start_matches('[').trim_end_matches(']');
+    let host = authority
+        .host()
+        .trim_start_matches('[')
+        .trim_end_matches(']');
     let port = match (authority.port_u16(), uri.scheme_str()) {
         (Some(port), _) => port,
         (None, Some("https")) => 443,
@@ -302,15 +343,32 @@ mod tests {
     #[test]
     fn public_only_checks_explicit_ips_localhost_and_private_dns() {
         let config = Agent::config_builder().proxy(None).build();
-        for url in ["https://127.0.0.1/token", "https://[::1]/token", "https://169.254.169.254/token", "https://localhost/token", "https://auth.localhost/token", "https://internal.example/token"] {
-            let host = url.parse::<Uri>().unwrap().host().unwrap().trim_matches(['[', ']']).to_owned();
+        for url in [
+            "https://127.0.0.1/token",
+            "https://[::1]/token",
+            "https://169.254.169.254/token",
+            "https://localhost/token",
+            "https://auth.localhost/token",
+            "https://internal.example/token",
+        ] {
+            let host = url
+                .parse::<Uri>()
+                .unwrap()
+                .host()
+                .unwrap()
+                .trim_matches(['[', ']'])
+                .to_owned();
             let lookup: Lookup = Arc::new(move |name, port| {
                 assert_eq!(name, host);
                 Ok(vec![SocketAddr::from(([10, 1, 2, 3], port))])
             });
             let mut resolver = McpResolver::new(url, true, lookup);
             resolver.public_only = true;
-            assert!(is_private_answer(&resolver.resolve(&url.parse().unwrap(), &config, timeout()).unwrap_err()));
+            assert!(is_private_answer(
+                &resolver
+                    .resolve(&url.parse().unwrap(), &config, timeout())
+                    .unwrap_err()
+            ));
         }
     }
 
@@ -325,7 +383,11 @@ mod tests {
         );
         let config = Agent::config_builder().build();
         let error = resolver
-            .resolve(&"https://rebind.example/mcp".parse().unwrap(), &config, timeout())
+            .resolve(
+                &"https://rebind.example/mcp".parse().unwrap(),
+                &config,
+                timeout(),
+            )
             .unwrap_err();
         let failure = request_failure(error);
         match failure {
@@ -351,26 +413,48 @@ mod tests {
         );
         let config = Agent::config_builder().build();
         let resolved = literal_resolver
-            .resolve(&"http://127.0.0.1:8080/mcp".parse().unwrap(), &config, timeout())
+            .resolve(
+                &"http://127.0.0.1:8080/mcp".parse().unwrap(),
+                &config,
+                timeout(),
+            )
             .unwrap();
-        assert_eq!(&*resolved, &[SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 8080)]);
+        assert_eq!(
+            &*resolved,
+            &[SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 8080)]
+        );
         assert!(!called.load(Ordering::SeqCst));
 
         let v6_resolver = McpResolver::new("http://[::1]:9090/mcp", false, lookup_map(vec![]));
         let v6_resolved = v6_resolver
-            .resolve(&"http://[::1]:9090/mcp".parse().unwrap(), &config, timeout())
+            .resolve(
+                &"http://[::1]:9090/mcp".parse().unwrap(),
+                &config,
+                timeout(),
+            )
             .unwrap();
-        assert_eq!(&*v6_resolved, &[SocketAddr::new(IpAddr::V6(Ipv6Addr::LOCALHOST), 9090)]);
+        assert_eq!(
+            &*v6_resolved,
+            &[SocketAddr::new(IpAddr::V6(Ipv6Addr::LOCALHOST), 9090)]
+        );
 
         for host in ["localhost", "tool.localhost"] {
             let url = format!("http://{host}:7000/mcp");
             let resolver = McpResolver::new(
                 &url,
                 false,
-                lookup_map(vec![(host, vec![SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 7000)])]),
+                lookup_map(vec![(
+                    host,
+                    vec![SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 7000)],
+                )]),
             );
-            let addrs = resolver.resolve(&url.parse().unwrap(), &config, timeout()).unwrap();
-            assert_eq!(&*addrs, &[SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 7000)]);
+            let addrs = resolver
+                .resolve(&url.parse().unwrap(), &config, timeout())
+                .unwrap();
+            assert_eq!(
+                &*addrs,
+                &[SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 7000)]
+            );
         }
     }
 
@@ -384,7 +468,11 @@ mod tests {
         );
         let config = Agent::config_builder().build();
         let addrs = resolver
-            .resolve(&"https://mcp.internal/mcp".parse().unwrap(), &config, timeout())
+            .resolve(
+                &"https://mcp.internal/mcp".parse().unwrap(),
+                &config,
+                timeout(),
+            )
             .unwrap();
         assert_eq!(&*addrs, &[lan]);
 
@@ -395,7 +483,11 @@ mod tests {
             lookup_map(vec![("mcp.example", vec![public])]),
         );
         let public_addrs = public_resolver
-            .resolve(&"https://mcp.example/mcp".parse().unwrap(), &config, timeout())
+            .resolve(
+                &"https://mcp.example/mcp".parse().unwrap(),
+                &config,
+                timeout(),
+            )
             .unwrap();
         assert_eq!(&*public_addrs, &[public]);
     }
@@ -416,7 +508,11 @@ mod tests {
             ]),
         );
         let proxy_addrs = allowed
-            .resolve(&"http://proxy.local:7890".parse().unwrap(), &config, timeout())
+            .resolve(
+                &"http://proxy.local:7890".parse().unwrap(),
+                &config,
+                timeout(),
+            )
             .unwrap();
         assert_eq!(&*proxy_addrs, &[local_proxy]);
 
@@ -424,14 +520,23 @@ mod tests {
             "https://rebind.example/mcp",
             false,
             lookup_map(vec![
-                ("rebind.example", vec![SocketAddr::new(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 5)), 443)]),
+                (
+                    "rebind.example",
+                    vec![SocketAddr::new(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 5)), 443)],
+                ),
                 ("proxy.local", vec![local_proxy]),
             ]),
         );
         let error = blocked
-            .resolve(&"http://proxy.local:7890".parse().unwrap(), &config, timeout())
+            .resolve(
+                &"http://proxy.local:7890".parse().unwrap(),
+                &config,
+                timeout(),
+            )
             .unwrap_err();
-        assert!(matches!(request_failure(error), McpFailure::Unavailable(msg) if msg.contains("rebind.example")));
+        assert!(
+            matches!(request_failure(error), McpFailure::Unavailable(msg) if msg.contains("rebind.example"))
+        );
     }
 
     #[test]
@@ -474,7 +579,10 @@ mod tests {
             let uri: Uri = url.parse().unwrap();
             let denied = McpResolver::new(url, false, lookup_map(vec![(host, vec![addr])]));
             let error = denied.resolve(&uri, &config, timeout()).unwrap_err();
-            assert!(is_private_answer(&error), "expected private answer error for {url}");
+            assert!(
+                is_private_answer(&error),
+                "expected private answer error for {url}"
+            );
             assert!(matches!(
                 request_failure(error),
                 McpFailure::Unavailable(message) if message.contains(host) && message.contains("DNS 重绑定")
@@ -502,7 +610,11 @@ mod tests {
             ]),
         );
         let error = blocked
-            .resolve(&"http://proxy.local:7890".parse().unwrap(), &config, timeout())
+            .resolve(
+                &"http://proxy.local:7890".parse().unwrap(),
+                &config,
+                timeout(),
+            )
             .unwrap_err();
         assert!(is_private_answer(&error));
 
@@ -515,7 +627,11 @@ mod tests {
             ]),
         );
         let proxy_addrs = allowed
-            .resolve(&"http://proxy.local:7890".parse().unwrap(), &config, timeout())
+            .resolve(
+                &"http://proxy.local:7890".parse().unwrap(),
+                &config,
+                timeout(),
+            )
             .unwrap();
         assert_eq!(&*proxy_addrs, &[local_proxy]);
     }
@@ -530,7 +646,11 @@ mod tests {
         );
         let config = Agent::config_builder().proxy(None).build();
         let error = resolver
-            .resolve(&"https://other.example/mcp".parse().unwrap(), &config, timeout())
+            .resolve(
+                &"https://other.example/mcp".parse().unwrap(),
+                &config,
+                timeout(),
+            )
             .unwrap_err();
         assert!(matches!(error, ureq::Error::BadUri(_)));
     }

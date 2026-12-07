@@ -1111,7 +1111,9 @@ fn grok_build_applies_masks_imports_and_restores_toml_losslessly() {
         observed_at: None,
         ..Default::default()
     }];
-    service.put_channel("save-grok", "grok-ch", 0, channel).unwrap();
+    service
+        .put_channel("save-grok", "grok-ch", 0, channel)
+        .unwrap();
 
     let preview = service
         .preview(NativePreviewRequest {
@@ -1237,7 +1239,9 @@ fn dsh_applies_paired_yaml_preserves_magpie_and_records_and_restores_losslessly(
         observed_at: None,
         ..Default::default()
     }];
-    service.put_channel("save-dsh", "dsh-ch", 0, channel).unwrap();
+    service
+        .put_channel("save-dsh", "dsh-ch", 0, channel)
+        .unwrap();
 
     let preview = service
         .preview(NativePreviewRequest {
@@ -1250,8 +1254,7 @@ fn dsh_applies_paired_yaml_preserves_magpie_and_records_and_restores_losslessly(
         })
         .unwrap();
     assert!(preview.changes.iter().any(|diff| {
-        diff.path == "models.refs.PRISMLAB_API_KEY"
-            && matches!(diff.after, FieldDisplay::Masked)
+        diff.path == "models.refs.PRISMLAB_API_KEY" && matches!(diff.after, FieldDisplay::Masked)
     }));
     let dsh_provider_diff = preview
         .changes
@@ -1448,8 +1451,7 @@ fn channel_model_effort_and_fast_metadata_propagates_to_native_writers() {
     assert_eq!(pi_model["contextWindow"], 200_000);
     assert_eq!(pi_model["maxTokens"], 16_384);
 
-    let oc_doc: Value =
-        serde_json::from_str(&fs::read_to_string(&opencode_path).unwrap()).unwrap();
+    let oc_doc: Value = serde_json::from_str(&fs::read_to_string(&opencode_path).unwrap()).unwrap();
     let oc_model = &oc_doc["provider"]["prismlab"]["models"]["reason-v2"];
     assert_eq!(oc_model["reasoning"], true);
     assert_eq!(oc_model["variants"]["max"]["reasoningEffort"], "max");
@@ -1466,8 +1468,7 @@ fn channel_model_effort_and_fast_metadata_propagates_to_native_writers() {
         json!(["low", "high", "max"])
     );
 
-    let droid_doc: Value =
-        serde_json::from_str(&fs::read_to_string(&droid_path).unwrap()).unwrap();
+    let droid_doc: Value = serde_json::from_str(&fs::read_to_string(&droid_path).unwrap()).unwrap();
     assert_eq!(droid_doc["customModels"][0]["reasoningEffort"], "high");
 
     let grok_text = fs::read_to_string(&grok_path).unwrap();

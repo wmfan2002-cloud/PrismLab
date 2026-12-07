@@ -3,9 +3,7 @@
 use rusqlite::{OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 
-use crate::{
-    CollaborationError as E, ProjectRegistration, ProjectRegistry, valid_id, valid_text,
-};
+use crate::{CollaborationError as E, ProjectRegistration, ProjectRegistry, valid_id, valid_text};
 
 pub const DEFAULT_CONVERSATION: &str = "default";
 

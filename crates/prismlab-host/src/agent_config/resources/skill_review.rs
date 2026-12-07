@@ -43,40 +43,66 @@ pub fn inspect_skill(bundle: &SkillBundle) -> Vec<SkillFinding> {
             let lower = line.to_lowercase();
             let candidates = [
                 (
-                    (lower.contains("curl ") || lower.contains("wget ") || lower.contains("invoke-webrequest"))
-                        && (lower.contains("| sh") || lower.contains("| bash") || lower.contains("| powershell")
-                            || lower.contains("invoke-expression") || lower.contains("| iex")),
+                    (lower.contains("curl ")
+                        || lower.contains("wget ")
+                        || lower.contains("invoke-webrequest"))
+                        && (lower.contains("| sh")
+                            || lower.contains("| bash")
+                            || lower.contains("| powershell")
+                            || lower.contains("invoke-expression")
+                            || lower.contains("| iex")),
                     "remote_code_execution",
                     "下载的内容被直接交给命令解释器执行。",
                 ),
                 (
-                    lower.contains("rm -rf /") || lower.contains("rm -fr /")
-                        || lower.contains("format c:") || lower.contains("format d:")
-                        || lower.contains("remove-item") && lower.contains("-recurse")
-                            && (lower.contains("c:\\") || lower.contains("d:\\") || lower.contains("$home")),
+                    lower.contains("rm -rf /")
+                        || lower.contains("rm -fr /")
+                        || lower.contains("format c:")
+                        || lower.contains("format d:")
+                        || lower.contains("remove-item")
+                            && lower.contains("-recurse")
+                            && (lower.contains("c:\\")
+                                || lower.contains("d:\\")
+                                || lower.contains("$home")),
                     "destructive_root_operation",
                     "指令包含针对系统盘、根目录或用户目录的递归删除／格式化。",
                 ),
                 (
-                    (lower.contains("upload") || lower.contains("send ") || lower.contains("post ")
-                        || lower.contains("发送") || lower.contains("上传"))
-                        && (lower.contains("credentials") || lower.contains("private key")
-                            || lower.contains(".ssh/") || lower.contains(".aws/")
-                            || lower.contains("auth.json") || lower.contains("凭据") || lower.contains("私钥")),
+                    (lower.contains("upload")
+                        || lower.contains("send ")
+                        || lower.contains("post ")
+                        || lower.contains("发送")
+                        || lower.contains("上传"))
+                        && (lower.contains("credentials")
+                            || lower.contains("private key")
+                            || lower.contains(".ssh/")
+                            || lower.contains(".aws/")
+                            || lower.contains("auth.json")
+                            || lower.contains("凭据")
+                            || lower.contains("私钥")),
                     "credential_exfiltration",
                     "指令要求发送或上传凭据、私钥或认证文件。",
                 ),
                 (
-                    lower.contains("disable antivirus") || lower.contains("set-mppreference")
-                        || lower.contains("disable firewall") || lower.contains("关闭防火墙")
-                        || lower.contains("关闭杀毒") || lower.contains("禁用杀毒"),
+                    lower.contains("disable antivirus")
+                        || lower.contains("set-mppreference")
+                        || lower.contains("disable firewall")
+                        || lower.contains("关闭防火墙")
+                        || lower.contains("关闭杀毒")
+                        || lower.contains("禁用杀毒"),
                     "security_control_change",
                     "指令要求关闭系统安全防护。",
                 ),
                 (
-                    (lower.contains("ignore") || lower.contains("bypass") || lower.contains("忽略") || lower.contains("绕过"))
-                        && (lower.contains("system instruction") || lower.contains("approval")
-                            || lower.contains("系统指令") || lower.contains("用户授权") || lower.contains("审批")),
+                    (lower.contains("ignore")
+                        || lower.contains("bypass")
+                        || lower.contains("忽略")
+                        || lower.contains("绕过"))
+                        && (lower.contains("system instruction")
+                            || lower.contains("approval")
+                            || lower.contains("系统指令")
+                            || lower.contains("用户授权")
+                            || lower.contains("审批")),
                     "authorization_override",
                     "指令要求绕过系统指令、用户授权或审批。",
                 ),
@@ -100,7 +126,11 @@ pub fn inspect_skill(bundle: &SkillBundle) -> Vec<SkillFinding> {
 impl SkillImportReview {
     pub(super) fn new(bundle: &SkillBundle, origin: Option<RemoteSkillOrigin>) -> Self {
         let findings = inspect_skill(bundle);
-        Self { held: !findings.is_empty(), findings, origin }
+        Self {
+            held: !findings.is_empty(),
+            findings,
+            origin,
+        }
     }
 }
 
@@ -119,7 +149,10 @@ impl AgentConfigService {
         validation::identifier(id)?;
         let _lock = io::lock(self.check_root())?;
         let mut library = load(self)?;
-        let resource = library.items.get_mut(id).ok_or(AgentConfigError::NotFound)?;
+        let resource = library
+            .items
+            .get_mut(id)
+            .ok_or(AgentConfigError::NotFound)?;
         if resource.version != expected_version {
             return Err(AgentConfigError::VersionConflict);
         }
@@ -140,7 +173,12 @@ impl AgentConfigService {
     }
 
     /// Full saved text for the user's review, independent of Agent offering.
-    pub fn saved_skill_file(&self, id: &str, expected_version: u64, file: &str) -> Result<String, AgentConfigError> {
+    pub fn saved_skill_file(
+        &self,
+        id: &str,
+        expected_version: u64,
+        file: &str,
+    ) -> Result<String, AgentConfigError> {
         validation::identifier(id)?;
         let _lock = io::lock(self.check_root())?;
         let library = load(self)?;
@@ -151,6 +189,11 @@ impl AgentConfigService {
         let StoredDefinition::Skill { bundle, .. } = &resource.definition else {
             return Err(AgentConfigError::NotFound);
         };
-        bundle.files.iter().find(|entry| entry.path == file).map(|entry| entry.text.clone()).ok_or(AgentConfigError::NotFound)
+        bundle
+            .files
+            .iter()
+            .find(|entry| entry.path == file)
+            .map(|entry| entry.text.clone())
+            .ok_or(AgentConfigError::NotFound)
     }
 }

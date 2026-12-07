@@ -21,7 +21,11 @@ pub fn fresh_search_path(process_path: &[PathBuf]) -> FreshSearchPath {
     #[cfg(windows)]
     {
         match windows::read(process_path) {
-            Ok((path, variables)) => FreshSearchPath { path, notices: Vec::new(), variables },
+            Ok((path, variables)) => FreshSearchPath {
+                path,
+                notices: Vec::new(),
+                variables,
+            },
             Err(_) => FreshSearchPath {
                 path: process_path.to_vec(),
                 notices: vec!["discovery_path_refresh_unavailable"],
@@ -30,18 +34,33 @@ pub fn fresh_search_path(process_path: &[PathBuf]) -> FreshSearchPath {
         }
     }
     #[cfg(not(windows))]
-    FreshSearchPath { path: process_path.to_vec(), notices: Vec::new(), variables: BTreeMap::new() }
+    FreshSearchPath {
+        path: process_path.to_vec(),
+        notices: Vec::new(),
+        variables: BTreeMap::new(),
+    }
 }
 
 #[cfg(windows)]
 mod windows {
-    use std::{collections::{BTreeMap, BTreeSet}, ffi::OsString, io, path::{Path, PathBuf}};
+    use std::{
+        collections::{BTreeMap, BTreeSet},
+        ffi::OsString,
+        io,
+        path::{Path, PathBuf},
+    };
 
-    use winreg::{RegKey, enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_QUERY_VALUE, REG_EXPAND_SZ, REG_SZ}};
+    use winreg::{
+        RegKey,
+        enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_QUERY_VALUE, REG_EXPAND_SZ, REG_SZ},
+    };
 
     const MAX_TEXT_BYTES: usize = 64 * 1024;
 
-    struct RegistryEnvironment { machine: Option<RegKey>, user: Option<RegKey> }
+    struct RegistryEnvironment {
+        machine: Option<RegKey>,
+        user: Option<RegKey>,
+    }
 
     fn key(root: RegKey, name: &str) -> io::Result<Option<RegKey>> {
         match root.open_subkey_with_flags(name, KEY_QUERY_VALUE) {
@@ -52,19 +71,30 @@ mod windows {
     }
 
     fn value(key: Option<&RegKey>, name: &str) -> io::Result<Option<String>> {
-        let Some(key) = key else { return Ok(None); };
+        let Some(key) = key else {
+            return Ok(None);
+        };
         let raw = match key.get_raw_value(name) {
             Ok(value) => value,
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(error),
         };
-        if !matches!(raw.vtype, REG_SZ | REG_EXPAND_SZ) || raw.bytes.len() > MAX_TEXT_BYTES || raw.bytes.len() % 2 != 0 {
+        if !matches!(raw.vtype, REG_SZ | REG_EXPAND_SZ)
+            || raw.bytes.len() > MAX_TEXT_BYTES
+            || raw.bytes.len() % 2 != 0
+        {
             return Err(io::ErrorKind::InvalidData.into());
         }
-        let units = raw.bytes.chunks_exact(2).map(|bytes| u16::from_le_bytes([bytes[0], bytes[1]])).collect::<Vec<_>>();
+        let units = raw
+            .bytes
+            .chunks_exact(2)
+            .map(|bytes| u16::from_le_bytes([bytes[0], bytes[1]]))
+            .collect::<Vec<_>>();
         let text = String::from_utf16(&units).map_err(|_| io::ErrorKind::InvalidData)?;
         let text = text.trim_end_matches('\0');
-        if text.contains('\0') { return Err(io::ErrorKind::InvalidData.into()); }
+        if text.contains('\0') {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
         Ok(Some(text.to_owned()))
     }
 
@@ -73,11 +103,23 @@ mod windows {
             // Read only directory variables named by PATH, never an auth/token
             // variable or a full environment inventory.
             let upper = name.to_ascii_uppercase();
-            if name.is_empty() || name.len() > 128 || !name.chars().all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '(' | ')'))
-                || ["KEY", "TOKEN", "SECRET", "PASSWORD", "CREDENTIAL", "AUTH"].iter().any(|word| upper.contains(word))
-            { return Ok(None); }
-            if let Some(value) = value(self.user.as_ref(), name)? { return Ok(Some(value)); }
-            if let Some(value) = value(self.machine.as_ref(), name)? { return Ok(Some(value)); }
+            if name.is_empty()
+                || name.len() > 128
+                || !name
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '(' | ')'))
+                || ["KEY", "TOKEN", "SECRET", "PASSWORD", "CREDENTIAL", "AUTH"]
+                    .iter()
+                    .any(|word| upper.contains(word))
+            {
+                return Ok(None);
+            }
+            if let Some(value) = value(self.user.as_ref(), name)? {
+                return Ok(Some(value));
+            }
+            if let Some(value) = value(self.machine.as_ref(), name)? {
+                return Ok(Some(value));
+            }
             Ok(std::env::var_os(name).and_then(|value| value.into_string().ok()))
         }
 
@@ -89,32 +131,56 @@ mod windows {
                 while let Some(start) = rest.find('%') {
                     expanded.push_str(&rest[..start]);
                     let tail = &rest[start + 1..];
-                    let Some(end) = tail.find('%') else { return Ok(None); };
-                    let Some(value) = self.variable(&tail[..end])? else { return Ok(None); };
+                    let Some(end) = tail.find('%') else {
+                        return Ok(None);
+                    };
+                    let Some(value) = self.variable(&tail[..end])? else {
+                        return Ok(None);
+                    };
                     expanded.push_str(&value);
                     rest = &tail[end + 1..];
                 }
                 expanded.push_str(rest);
-                if expanded.len() > MAX_TEXT_BYTES { return Ok(None); }
-                if !expanded.contains('%') { return Ok(Some(expanded.into())); }
-                if expanded == text { return Ok(None); }
+                if expanded.len() > MAX_TEXT_BYTES {
+                    return Ok(None);
+                }
+                if !expanded.contains('%') {
+                    return Ok(Some(expanded.into()));
+                }
+                if expanded == text {
+                    return Ok(None);
+                }
                 text = expanded;
             }
             Ok(None)
         }
     }
 
-    fn path_key(path: &Path) -> String { path.to_string_lossy().trim_end_matches(['/', '\\']).to_ascii_lowercase() }
+    fn path_key(path: &Path) -> String {
+        path.to_string_lossy()
+            .trim_end_matches(['/', '\\'])
+            .to_ascii_lowercase()
+    }
 
-    pub(super) fn read(process_path: &[PathBuf]) -> io::Result<(Vec<PathBuf>, BTreeMap<String, PathBuf>)> {
+    pub(super) fn read(
+        process_path: &[PathBuf],
+    ) -> io::Result<(Vec<PathBuf>, BTreeMap<String, PathBuf>)> {
         let environment = RegistryEnvironment {
-            machine: key(RegKey::predef(HKEY_LOCAL_MACHINE), r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")?,
+            machine: key(
+                RegKey::predef(HKEY_LOCAL_MACHINE),
+                r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment",
+            )?,
             user: key(RegKey::predef(HKEY_CURRENT_USER), r"Environment")?,
         };
         let mut path = process_path.to_vec();
-        let mut known = path.iter().map(|path| path_key(path)).collect::<BTreeSet<_>>();
+        let mut known = path
+            .iter()
+            .map(|path| path_key(path))
+            .collect::<BTreeSet<_>>();
         let mut append = |entry: PathBuf| {
-            if entry.is_absolute() && known.insert(path_key(&entry)) { path.push(entry); }
+            if entry.is_absolute() && known.insert(path_key(&entry)) {
+                path.push(entry);
+            }
         };
         for root in [environment.machine.as_ref(), environment.user.as_ref()] {
             if let Some(raw) = value(root, "Path")? {
@@ -155,7 +221,11 @@ mod windows {
                 }
                 if matches!(
                     name,
-                    "NPM_CONFIG_PREFIX" | "NVM_SYMLINK" | "PNPM_HOME" | "UV_TOOL_BIN_DIR" | "PIPX_BIN_DIR"
+                    "NPM_CONFIG_PREFIX"
+                        | "NVM_SYMLINK"
+                        | "PNPM_HOME"
+                        | "UV_TOOL_BIN_DIR"
+                        | "PIPX_BIN_DIR"
                 ) {
                     append(entry);
                 }

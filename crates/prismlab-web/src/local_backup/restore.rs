@@ -173,7 +173,7 @@ fn current_projects(catalog: &Path) -> Result<Vec<ProjectScope>, ApiError> {
 }
 
 fn projects_from_database(reader: &Connection) -> Result<Vec<ProjectScope>, ApiError> {
-    let identity = database::identity(&reader, DatabaseKind::Registry)?;
+    let identity = database::identity(reader, DatabaseKind::Registry)?;
     let records = {
         let mut query = reader
             .prepare("SELECT record FROM project_catalog ORDER BY id")
@@ -351,12 +351,10 @@ fn acquire_owners(
         for project in scope.projects.iter().chain(&inventory) {
             if let Some(prior) =
                 identities.insert(&project.registration.project_id, &project.registration)
+                && (!files::same_path(&prior.workspace, &project.registration.workspace)
+                    || !files::same_path(&prior.private_state, &project.registration.private_state))
             {
-                if !files::same_path(&prior.workspace, &project.registration.workspace)
-                    || !files::same_path(&prior.private_state, &project.registration.private_state)
-                {
-                    return Err(stale());
-                }
+                return Err(stale());
             }
         }
     }
@@ -377,7 +375,8 @@ fn validate_binding(bytes: &[u8], role: &FileRole, scope: &Scope) -> Result<(), 
         project_id,
         conversation_id,
         location,
-    } = role else {
+    } = role
+    else {
         if let FileRole::ProjectDocument { project_id, name } = role {
             if name == "primary-conversation.json" {
                 let value: Value = serde_json::from_slice(bytes).map_err(|_| storage())?;
@@ -475,10 +474,10 @@ fn payload(
         if Some(&identity) != entry.database.as_ref() {
             return Err(stale());
         }
-        if let FileRole::ProjectDatabase { project_id, .. } = &entry.role {
-            if identity.project_id.as_ref() != Some(project_id) {
-                return Err(stale());
-            }
+        if let FileRole::ProjectDatabase { project_id, .. } = &entry.role
+            && identity.project_id.as_ref() != Some(project_id)
+        {
+            return Err(stale());
         }
         if kind == DatabaseKind::Registry {
             // A restored catalog must describe exactly this manifest's
@@ -520,13 +519,12 @@ fn check_target_identity(
         if current.is_some_and(|current| current.project_id.as_ref() != Some(project_id)) {
             return Err(stale());
         }
-        if let (Some(saved), Some(current)) = (&entry.database, current) {
-            if saved.conversation_identity.is_some()
-                && current.conversation_identity.is_some()
-                && saved.conversation_identity != current.conversation_identity
-            {
-                return Err(stale());
-            }
+        if let (Some(saved), Some(current)) = (&entry.database, current)
+            && saved.conversation_identity.is_some()
+            && current.conversation_identity.is_some()
+            && saved.conversation_identity != current.conversation_identity
+        {
+            return Err(stale());
         }
     }
     Ok(())
@@ -1241,29 +1239,29 @@ fn execute(arguments: Arguments) -> Result<Value, ApiError> {
             .as_deref()
             .ok_or_else(ApiError::invalid)?,
     )?;
-    if arguments.action == "restore" {
-        if let Some(id) = &arguments.preview_id {
-            let path = journal_path(&manifest.scope.catalog_root, id)?;
-            if let Some(journal) = files::read_json::<Journal>(&path)? {
-                validate_journal(&journal)?;
-                if journal.restore_id != *id
-                    || !files::same_path(&journal.manifest_path, &manifest_path)
-                    || journal.manifest_digest != manifest_digest
-                    || journal.backup_manifest.backup_id != manifest.backup_id
-                {
-                    return Err(stale());
-                }
-                // A replay reads the historical result, not today's targets or
-                // an expired preview. Unfinished operations never apply twice.
-                return if matches!(journal.phase.as_str(), "restored" | "rolled_back") {
-                    Ok(journal.public_receipt)
-                } else {
-                    Err(failure(
-                        "local_restore_pending",
-                        "此恢复编号尚待核对。请查看原恢复回执并使用其中的回退命令；当前命令未再次应用备份。",
-                    ))
-                };
+    if arguments.action == "restore"
+        && let Some(id) = &arguments.preview_id
+    {
+        let path = journal_path(&manifest.scope.catalog_root, id)?;
+        if let Some(journal) = files::read_json::<Journal>(&path)? {
+            validate_journal(&journal)?;
+            if journal.restore_id != *id
+                || !files::same_path(&journal.manifest_path, &manifest_path)
+                || journal.manifest_digest != manifest_digest
+                || journal.backup_manifest.backup_id != manifest.backup_id
+            {
+                return Err(stale());
             }
+            // A replay reads the historical result, not today's targets or
+            // an expired preview. Unfinished operations never apply twice.
+            return if matches!(journal.phase.as_str(), "restored" | "rolled_back") {
+                Ok(journal.public_receipt)
+            } else {
+                Err(failure(
+                    "local_restore_pending",
+                    "此恢复编号尚待核对。请查看原恢复回执并使用其中的回退命令；当前命令未再次应用备份。",
+                ))
+            };
         }
     }
     let prepared = prepare(manifest, manifest_path, manifest_digest)?;

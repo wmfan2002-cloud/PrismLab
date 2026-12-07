@@ -253,9 +253,13 @@ impl AgentConfigService {
                 }
                 if item.oauth_enabled
                     && let StoredDefinition::Mcp { headers, .. } = &item.definition
-                    && !headers.keys().any(|name| name.eq_ignore_ascii_case("authorization"))
+                    && !headers
+                        .keys()
+                        .any(|name| name.eq_ignore_ascii_case("authorization"))
                 {
-                    return Err(AgentConfigError::InvalidInput("已网页登录的MCP由Lab按需调用，请使用按需入口而非固定原生附加。"));
+                    return Err(AgentConfigError::InvalidInput(
+                        "已网页登录的MCP由Lab按需调用，请使用按需入口而非固定原生附加。",
+                    ));
                 }
                 Ok(item.definition.clone())
             })
@@ -330,14 +334,22 @@ impl AgentConfigService {
             if kind(&resource.definition) != Some(reference.kind) {
                 return Err(invalid());
             }
-            if resource.skill_import.as_ref().is_some_and(|review| review.held) {
+            if resource
+                .skill_import
+                .as_ref()
+                .is_some_and(|review| review.held)
+            {
                 return Err(AgentConfigError::ConfirmationRequired);
             }
             if resource.oauth_enabled
                 && let StoredDefinition::Mcp { headers, .. } = &resource.definition
-                && !headers.keys().any(|name| name.eq_ignore_ascii_case("authorization"))
+                && !headers
+                    .keys()
+                    .any(|name| name.eq_ignore_ascii_case("authorization"))
             {
-                return Err(AgentConfigError::InvalidInput("已网页登录的MCP由Lab按需调用，请使用按需入口而非固定原生附加。"));
+                return Err(AgentConfigError::InvalidInput(
+                    "已网页登录的MCP由Lab按需调用，请使用按需入口而非固定原生附加。",
+                ));
             }
             definitions.push(resource.definition.clone());
         }

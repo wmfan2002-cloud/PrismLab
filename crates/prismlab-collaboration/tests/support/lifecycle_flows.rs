@@ -335,11 +335,7 @@ fn resumed_coordinator_startup_failure_and_exit_remain_structured_without_chat_r
         .unwrap();
     assert_eq!(failure.attempt_id, resumed.attempt_id);
     assert_eq!(failure.code, "synthetic_startup_failure");
-    let messages = owner
-        .conversation
-        .messages(None, None, 256)
-        .unwrap()
-        .items;
+    let messages = owner.conversation.messages(None, None, 256).unwrap().items;
     assert!(
         messages
             .iter()
@@ -785,7 +781,11 @@ fn opening_resumes_the_registered_coordinator_session_without_input_or_unpausing
     let native = native_id(&owner, &first.session_id).unwrap();
     let used = owner.state().unwrap().authorization.used_turns;
     owner
-        .control("pause-before-shutdown", owner.state().unwrap().version, "pause")
+        .control(
+            "pause-before-shutdown",
+            owner.state().unwrap().version,
+            "pause",
+        )
         .unwrap();
     owner.shutdown().unwrap();
     drop(owner);

@@ -109,7 +109,9 @@ pub(crate) enum ProbeKind {
     /// `credentials_elsewhere`: whether a key, token, key helper or cloud
     /// provider is configured outside the login the command reports, so
     /// that `loggedIn: false` would not mean a run fails. `None`: unknown.
-    Claude { credentials_elsewhere: Option<bool> },
+    Claude {
+        credentials_elsewhere: Option<bool>,
+    },
     Codex,
     Pi,
 }
@@ -186,7 +188,11 @@ struct ClaudeAuth {
     api_key_source: Option<String>,
 }
 
-fn claude_status(stdout: &[u8], code: Option<i32>, credentials_elsewhere: Option<bool>) -> LoginStatus {
+fn claude_status(
+    stdout: &[u8],
+    code: Option<i32>,
+    credentials_elsewhere: Option<bool>,
+) -> LoginStatus {
     let Ok(auth) = serde_json::from_slice::<ClaudeAuth>(stdout) else {
         return LoginStatus::UNKNOWN;
     };
@@ -307,7 +313,9 @@ pub fn catalog_login_plan(
 fn provider_id(value: &str) -> bool {
     let mut bytes = value.bytes();
     value.len() <= 64
-        && bytes.next().is_some_and(|byte| byte.is_ascii_alphanumeric())
+        && bytes
+            .next()
+            .is_some_and(|byte| byte.is_ascii_alphanumeric())
         && bytes.all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
 }
 
@@ -378,7 +386,9 @@ fn pi_plan(
     };
     let (Some(provider), Some(cwd)) = (
         provider.filter(|provider| provider_id(provider)),
-        workspace.filter(|path| path.is_dir()).or_else(|| executable.executable.parent()),
+        workspace
+            .filter(|path| path.is_dir())
+            .or_else(|| executable.executable.parent()),
     ) else {
         return LoginPlan::Known(LoginStatus::UNKNOWN);
     };
@@ -401,7 +411,14 @@ fn pi_plan(
     };
     // Never `--credentials` (it prints the secret) and never `--model`, which
     // would resolve against a runtime that does not load models.json.
-    for argument in ["auth", "check", "--provider", &provider, "--json", "--no-refresh"] {
+    for argument in [
+        "auth",
+        "check",
+        "--provider",
+        &provider,
+        "--json",
+        "--no-refresh",
+    ] {
         args.push(argument.into());
     }
     LoginPlan::Run(LoginProbe {

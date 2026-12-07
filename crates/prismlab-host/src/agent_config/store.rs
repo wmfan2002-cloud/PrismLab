@@ -19,17 +19,18 @@ use serde_json::{Value, json};
 
 use super::ConfigRuntime;
 use super::{
-    AclBackend, AgentConfigError, AgentConfigOperation, AgentConfigPaths,
-    AntigravityAuthMode, AntigravityAuthResolution, AntigravityConfigSource,
-    AntigravityEndpointReason, AntigravityResolvedAuth, ApiAuthentication, ApiProtocol,
-    AppliedChannelFacts, AppliedChannelState, AppliedConfigView, AppliedStatus, CatalogPlatform,
-    ChannelInput, ChannelModel, ChannelView, ChannelWriteReceipt, DeleteChannelReceipt,
-    FieldChangeKind,
-    HttpProxyUpdate, RuntimeAuthLocalConfig, RuntimeAuthView,
-    FieldDisplay, NativeActionKind, NativeConfigAction, NativeConfigChanged, NativeConfigPreview,
-    NativeConfigTarget, NativeFieldDiff, NativePreviewRequest, NativeWriteReceipt, SecretUpdate,
-    SystemAclBackend, io,
-    channel_headers::{native_field as native_header_field, native_value as native_header_value, pi_literal},
+    AclBackend, AgentConfigError, AgentConfigOperation, AgentConfigPaths, AntigravityAuthMode,
+    AntigravityAuthResolution, AntigravityConfigSource, AntigravityEndpointReason,
+    AntigravityResolvedAuth, ApiAuthentication, ApiProtocol, AppliedChannelFacts,
+    AppliedChannelState, AppliedConfigView, AppliedStatus, CatalogPlatform, ChannelInput,
+    ChannelModel, ChannelView, ChannelWriteReceipt, DeleteChannelReceipt, FieldChangeKind,
+    FieldDisplay, HttpProxyUpdate, NativeActionKind, NativeConfigAction, NativeConfigChanged,
+    NativeConfigPreview, NativeConfigTarget, NativeFieldDiff, NativePreviewRequest,
+    NativeWriteReceipt, RuntimeAuthLocalConfig, RuntimeAuthView, SecretUpdate, SystemAclBackend,
+    channel_headers::{
+        native_field as native_header_field, native_value as native_header_value, pi_literal,
+    },
+    io,
     native_edit::{
         FieldEdit, FieldPath, FieldValue, NativeDocument, PiDocuments, array_member, array_value,
     },
@@ -64,10 +65,7 @@ impl fmt::Debug for StoredChannel {
 impl StoredChannel {
     fn view(&self) -> ChannelView {
         let mut view = self.view.clone();
-        view.key_mask = self
-            .key
-            .as_deref()
-            .map(super::channel_headers::mask_key);
+        view.key_mask = self.key.as_deref().map(super::channel_headers::mask_key);
         view.header_masks = super::channel_headers::masks(&self.headers);
         view
     }
@@ -97,7 +95,10 @@ impl StoredChannel {
             || view.http_proxy.as_ref().is_some_and(|proxy| {
                 validation::http_proxy(proxy).ok().as_ref() != Some(proxy)
                     || self.key.as_ref().is_some_and(|key| proxy.contains(key))
-                    || self.headers.values().any(|value| !value.is_empty() && proxy.contains(value))
+                    || self
+                        .headers
+                        .values()
+                        .any(|value| !value.is_empty() && proxy.contains(value))
             })
         {
             return Err(AgentConfigError::StorageUnavailable);
@@ -408,7 +409,11 @@ impl AgentConfigService {
         if !(SCHEMA..=PREFERENCE_SCHEMA).contains(&value.schema_version) {
             return Err(AgentConfigError::UnsupportedSchema);
         }
-        if value.runtime_auth.keys().any(|runtime| runtime != "antigravity") {
+        if value
+            .runtime_auth
+            .keys()
+            .any(|runtime| runtime != "antigravity")
+        {
             return Err(AgentConfigError::StorageUnavailable);
         }
         for (id, channel) in &value.channels {
@@ -514,11 +519,14 @@ impl AgentConfigService {
         ] {
             io::write_private(&directory.join(name), bytes.unwrap_or(b"null"))?;
         }
-        save(&marker, &json!({
-            "schema_version": 1, "source_channel_schema": schema,
-            "saved_at_ms": saved_at_ms, "had_channels": channels.is_some(),
-            "had_applied": applied.is_some(), "had_checks": checks.is_some(),
-        }))
+        save(
+            &marker,
+            &json!({
+                "schema_version": 1, "source_channel_schema": schema,
+                "saved_at_ms": saved_at_ms, "had_channels": channels.is_some(),
+                "had_applied": applied.is_some(), "had_checks": checks.is_some(),
+            }),
+        )
     }
 
     fn save_applied(&self, value: &AppliedFile) -> Result<(), AgentConfigError> {
@@ -541,7 +549,8 @@ impl AgentConfigService {
         &self,
         detection: &mut super::MagpieDetection,
     ) -> Result<(), AgentConfigError> {
-        detection.existing_channel_ids = self.channels()?
+        detection.existing_channel_ids = self
+            .channels()?
             .into_iter()
             .filter(|channel| super::magpie_local::channel_matches(channel, detection))
             .map(|channel| channel.id)
@@ -786,12 +795,7 @@ impl AgentConfigService {
         file.schema_version = PREFERENCE_SCHEMA;
         file.runtime_auth.insert("antigravity".into(), mode);
         file.runtime_auth_version = next_version;
-        let receipt = antigravity_auth_view(
-            mode,
-            next_version,
-            environment,
-            Some(command_id),
-        );
+        let receipt = antigravity_auth_view(mode, next_version, environment, Some(command_id));
         file.commands.insert(
             command_id.into(),
             ChannelCommand::RuntimeAuth(receipt.clone()),
@@ -810,7 +814,9 @@ impl AgentConfigService {
         match mode {
             AntigravityAuthMode::GoogleAccount => AntigravityResolvedAuth::GoogleAccount,
             AntigravityAuthMode::LocalApiKey => AntigravityResolvedAuth::LocalApiKey,
-            AntigravityAuthMode::Auto if local.environment_key_available || local.magpie_available => {
+            AntigravityAuthMode::Auto
+                if local.environment_key_available || local.magpie_available =>
+            {
                 AntigravityResolvedAuth::LocalApiKey
             }
             AntigravityAuthMode::Auto => AntigravityResolvedAuth::GoogleAccount,
@@ -1082,9 +1088,13 @@ impl AgentConfigService {
             return Err(AgentConfigError::ConfigDrift(vec!["$targets".into()]));
         }
         let applied = self.load_applied()?;
-        if applied.pending.is_some() { return Err(AgentConfigError::Busy); }
+        if applied.pending.is_some() {
+            return Err(AgentConfigError::Busy);
+        }
         let record = self.record(&applied, runtime)?;
-        if record.runtime != runtime { return Err(AgentConfigError::StorageUnavailable); }
+        if record.runtime != runtime {
+            return Err(AgentConfigError::StorageUnavailable);
+        }
         if record.status != AppliedStatus::Managed
             || record.channel_id.as_deref() != Some(expected_channel_id)
             || record.channel_version != Some(expected_channel_version)
@@ -1095,7 +1105,10 @@ impl AgentConfigService {
             return Err(AgentConfigError::ConfigDrift(vec!["$targets".into()]));
         }
         let channels = self.load_channels()?;
-        let channel = channels.channels.get(expected_channel_id).ok_or(AgentConfigError::NotFound)?;
+        let channel = channels
+            .channels
+            .get(expected_channel_id)
+            .ok_or(AgentConfigError::NotFound)?;
         version(channel.view.version, expected_channel_version)?;
         let bytes = self.read_native(runtime, &record.target_path)?;
         let document = NativeDocument::parse(runtime, bytes.as_deref())
@@ -1103,7 +1116,9 @@ impl AgentConfigService {
         check_drift(&record, &document, bytes.is_some())?;
         if !channel.headers.is_empty() {
             if runtime == ConfigRuntime::Kimi && self.kimi_legacy {
-                return Err(AgentConfigError::InvalidInput("旧 Kimi 的额外请求头尚未接入。"));
+                return Err(AgentConfigError::InvalidInput(
+                    "旧 Kimi 的额外请求头尚未接入。",
+                ));
             }
             let parts = native_header_field(runtime).ok_or(AgentConfigError::InvalidInput(
                 "此 Agent 的当前额外请求头适配尚未接入。",
@@ -1121,12 +1136,18 @@ impl AgentConfigService {
             && runtime != ConfigRuntime::Claude
             && secrets.selected_provider() != Some("prismlab")
         {
-            return Err(AgentConfigError::ConfigDrift(vec!["$header_selection".into()]));
+            return Err(AgentConfigError::ConfigDrift(vec![
+                "$header_selection".into(),
+            ]));
         }
         if runtime == ConfigRuntime::Kimi && self.kimi_legacy {
             secrets.gap(super::NativeHeaderCaptureGap::UnsupportedFormat);
         }
-        secrets.bind_applied(expected_channel_id.into(), expected_channel_version, record.version);
+        secrets.bind_applied(
+            expected_channel_id.into(),
+            expected_channel_version,
+            record.version,
+        );
         Ok(secrets)
     }
 
@@ -1291,9 +1312,7 @@ impl AgentConfigService {
                             .to_owned()
                     } else if matches!(
                         runtime,
-                        ConfigRuntime::OpenCode
-                            | ConfigRuntime::Copilot
-                            | ConfigRuntime::GrokBuild
+                        ConfigRuntime::OpenCode | ConfigRuntime::Copilot | ConfigRuntime::GrokBuild
                     ) {
                         model.strip_prefix("prismlab/").unwrap_or(&model).to_owned()
                     } else {
@@ -1339,7 +1358,8 @@ impl AgentConfigService {
                 }
                 ChannelCommand::MagpieImport { request, result } => {
                     AgentConfigOperation::ChannelWrite(ChannelWriteReceipt {
-                        command_id: request.command_id.clone(), channel: result.channel.clone(),
+                        command_id: request.command_id.clone(),
+                        channel: result.channel.clone(),
                     })
                 }
             });
@@ -1412,9 +1432,7 @@ struct AntigravityAuthFacts {
 
 fn antigravity_local_facts(environment: &super::DiscoveryEnvironment) -> AntigravityAuthFacts {
     let api_key = std::env::var_os("GEMINI_API_KEY");
-    let environment_key_available = api_key
-        .as_deref()
-        .is_some_and(|value| !value.is_empty());
+    let environment_key_available = api_key.as_deref().is_some_and(|value| !value.is_empty());
     let key_mask = api_key.as_deref().map(|value| {
         value
             .to_str()
@@ -1567,9 +1585,13 @@ fn public_endpoint(value: &str) -> Option<String> {
     if !matches!(endpoint.scheme(), "http" | "https") {
         return None;
     }
-    let endpoint = format!("{}{}", endpoint.origin().ascii_serialization(), endpoint.path())
-        .trim_end_matches('/')
-        .to_owned();
+    let endpoint = format!(
+        "{}{}",
+        endpoint.origin().ascii_serialization(),
+        endpoint.path()
+    )
+    .trim_end_matches('/')
+    .to_owned();
     (!endpoint.is_empty()).then_some(endpoint)
 }
 
@@ -1613,8 +1635,10 @@ impl AgentConfigService {
         }
         let applied = self.load_reconciled()?;
         no_pending_or_command(&applied, command_id)?;
-        let receipt = self.put_channel_locked(&mut file, command_id, id, expected_version, input)?;
-        file.commands.insert(command_id.into(), ChannelCommand::Put(receipt.clone()));
+        let receipt =
+            self.put_channel_locked(&mut file, command_id, id, expected_version, input)?;
+        file.commands
+            .insert(command_id.into(), ChannelCommand::Put(receipt.clone()));
         self.save_channels(&file)?;
         Ok(receipt)
     }
@@ -1647,7 +1671,9 @@ impl AgentConfigService {
             input.auth,
         )?;
         let http_proxy = match &input.http_proxy {
-            None | Some(HttpProxyUpdate::Keep) => existing.and_then(|channel| channel.view.http_proxy.clone()),
+            None | Some(HttpProxyUpdate::Keep) => {
+                existing.and_then(|channel| channel.view.http_proxy.clone())
+            }
             Some(HttpProxyUpdate::Set { url }) => Some(validation::http_proxy(url)?),
             Some(HttpProxyUpdate::Clear) => None,
         };
@@ -1655,11 +1681,19 @@ impl AgentConfigService {
             Some(HttpProxyUpdate::Set { url }) => Some(url),
             _ => None,
         };
-        if supplied_proxy.into_iter().chain(http_proxy.as_ref()).any(|proxy| {
-            key.as_ref().is_some_and(|key| proxy.contains(key))
-                || headers.values().any(|value| !value.is_empty() && proxy.contains(value))
-        }) {
-            return Err(AgentConfigError::InvalidInput("渠道密钥或请求头值不能出现在代理地址中。"));
+        if supplied_proxy
+            .into_iter()
+            .chain(http_proxy.as_ref())
+            .any(|proxy| {
+                key.as_ref().is_some_and(|key| proxy.contains(key))
+                    || headers
+                        .values()
+                        .any(|value| !value.is_empty() && proxy.contains(value))
+            })
+        {
+            return Err(AgentConfigError::InvalidInput(
+                "渠道密钥或请求头值不能出现在代理地址中。",
+            ));
         }
         let view = ChannelView {
             id: id.into(),
@@ -1670,9 +1704,7 @@ impl AgentConfigService {
             protocol: input.protocol,
             base_url: input.base_url,
             auth: input.auth,
-            key_mask: key
-                .as_deref()
-                .map(super::channel_headers::mask_key),
+            key_mask: key.as_deref().map(super::channel_headers::mask_key),
             header_masks: super::channel_headers::masks(&headers),
             http_proxy,
             models: input.models,
@@ -2008,19 +2040,21 @@ impl AgentConfigService {
                     .get(channel_id)
                     .ok_or(AgentConfigError::NotFound)?;
                 version(channel.view.version, *channel_version)?;
-                if request.runtime == ConfigRuntime::Kimi && self.kimi_legacy && !channel.headers.is_empty() {
+                if request.runtime == ConfigRuntime::Kimi
+                    && self.kimi_legacy
+                    && !channel.headers.is_empty()
+                {
                     return Err(AgentConfigError::InvalidInput(
                         "旧 Kimi 配置来源的额外请求头尚未接入；可继续使用不含额外请求头的渠道或原生配置。",
                     ));
                 }
-                if let Some(model) = selected_model {
-                    if !channel.view.models.iter().any(|item| item.id == model)
-                        && channel.view.default_model.as_deref() != Some(model)
-                    {
-                        return Err(AgentConfigError::InvalidInput(
-                            "所选模型不在此渠道中，请重新选择。",
-                        ));
-                    }
+                if let Some(model) = selected_model
+                    && !channel.view.models.iter().any(|item| item.id == model)
+                    && channel.view.default_model.as_deref() != Some(model)
+                {
+                    return Err(AgentConfigError::InvalidInput(
+                        "所选模型不在此渠道中，请重新选择。",
+                    ));
                 }
                 let mut edits = match selected_model {
                     Some(model) => channel_edits_with_model(
@@ -2551,10 +2585,15 @@ fn validate_original_field(
         .is_some_and(|name| name.starts_with("CLAUDE_CODE_USE_"))
     {
         original.value.is_string() || original.value.is_boolean()
-    } else if edit.sensitive && edit.path.last().is_some_and(|name| {
-        matches!(name.as_str(), "http_headers" | "headers" | "custom_headers")
-    }) {
-        original.value.as_object().is_some_and(|headers| headers.values().all(Value::is_string))
+    } else if edit.sensitive
+        && edit.path.last().is_some_and(|name| {
+            matches!(name.as_str(), "http_headers" | "headers" | "custom_headers")
+        })
+    {
+        original
+            .value
+            .as_object()
+            .is_some_and(|headers| headers.values().all(Value::is_string))
     } else {
         match edit.value.as_ref().map(|field| &field.value) {
             Some(Value::Bool(_)) => original.value.is_boolean(),
@@ -2773,7 +2812,11 @@ fn channel_edits_with_model(
         }
         ConfigRuntime::OpenCode => {
             compatible_key(channel)?;
-            if channel.headers.values().any(|value| ["{env:", "{file:"].iter().any(|prefix| value.contains(prefix))) {
+            if channel.headers.values().any(|value| {
+                ["{env:", "{file:"]
+                    .iter()
+                    .any(|prefix| value.contains(prefix))
+            }) {
                 return Err(AgentConfigError::InvalidInput(
                     "OpenCode 会展开请求头中的 {env:…}／{file:…}；此字面值无法原样写入。",
                 ));
@@ -3012,23 +3055,22 @@ fn channel_edits_with_model(
                 edits.push(owned_member(doc, record, &["models", "models", &member],
                     json!({"id":id,"name":name,"vendor":"PrismLab","url":url,"apiKey":key,"api":api,"supportsToolCall":true}), true)?);
             }
-            if let Some(available) = doc.field(&path(&["models", "availableModels"]))? {
-                if let Some(allowed) = available.value.as_array() {
-                    if !allowed.is_empty() {
-                        let member = array_value(model);
-                        let field = path(&["models", "availableModels", &member]);
-                        if doc.field(&field)?.is_none()
-                            || record
-                                .fields
-                                .iter()
-                                .any(|owned| owned.path == field && owned.last.is_some())
-                        {
-                            edits.push(setting(
-                                &["models", "availableModels", &member],
-                                json!(model),
-                            ));
-                        }
-                    }
+            if let Some(available) = doc.field(&path(&["models", "availableModels"]))?
+                && let Some(allowed) = available.value.as_array()
+                && !allowed.is_empty()
+            {
+                let member = array_value(model);
+                let field = path(&["models", "availableModels", &member]);
+                if doc.field(&field)?.is_none()
+                    || record
+                        .fields
+                        .iter()
+                        .any(|owned| owned.path == field && owned.last.is_some())
+                {
+                    edits.push(setting(
+                        &["models", "availableModels", &member],
+                        json!(model),
+                    ));
                 }
             }
             edits.push(setting(&["settings", "model"], json!(model)));
@@ -3266,7 +3308,12 @@ fn channel_edits_with_model(
         }
     }
     if let Some(parts) = native_header_field(runtime) {
-        optional_header_edit(&mut edits, record, parts, native_header_value(runtime, &channel.headers));
+        optional_header_edit(
+            &mut edits,
+            record,
+            parts,
+            native_header_value(runtime, &channel.headers),
+        );
     }
     Ok(edits)
 }
@@ -3275,13 +3322,20 @@ fn channel_edits_with_model(
 /// Lab-written field returns it to the original native value, not another
 /// channel's previously written headers.
 fn optional_header_edit(
-    edits: &mut Vec<FieldEdit>, record: &AppliedRecord, parts: &[&str], value: Option<Value>,
+    edits: &mut Vec<FieldEdit>,
+    record: &AppliedRecord,
+    parts: &[&str],
+    value: Option<Value>,
 ) {
     let field = path(parts);
     if let Some(value) = value {
         edits.push(secret_setting(parts, value));
     } else if let Some(original) = record.fields.iter().find(|owned| owned.path == field) {
-        edits.push(FieldEdit { path: field, value: original.original.clone(), sensitive: true });
+        edits.push(FieldEdit {
+            path: field,
+            value: original.original.clone(),
+            sensitive: true,
+        });
     }
 }
 
@@ -3650,6 +3704,7 @@ fn official_endpoint(runtime: ConfigRuntime, provider: Option<&str>, host: &str)
 
 /// Observe the selected provider/model only, not unused custom entries. The
 /// native writer's selectors remain authoritative for paired files and Droid IDs.
+#[allow(clippy::type_complexity)]
 fn native_source_fields(
     runtime: ConfigRuntime,
     doc: &NativeDocument,
@@ -3808,14 +3863,14 @@ fn string_field(doc: &NativeDocument, parts: &[&str]) -> Result<Option<String>, 
         .and_then(|value| value.value.as_str().map(str::to_owned)))
 }
 
+#[allow(clippy::type_complexity)]
 fn config_target_fields(
     runtime: ConfigRuntime,
     doc: &NativeDocument,
 ) -> Result<(Option<String>, Option<String>, Option<String>), AgentConfigError> {
     let fields = match runtime {
         ConfigRuntime::Claude => (
-            string_field(doc, &["model"])?
-                .or(string_field(doc, &["env", "ANTHROPIC_MODEL"])?),
+            string_field(doc, &["model"])?.or(string_field(doc, &["env", "ANTHROPIC_MODEL"])?),
             Some("anthropic-messages".into()),
             string_field(doc, &["env", "ANTHROPIC_BASE_URL"])?,
         ),
@@ -4432,6 +4487,7 @@ fn read_native_files(
     Ok(Some(files.encode()?.into_bytes()))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn write_native_files(
     runtime: ConfigRuntime,
     target: &std::path::Path,

@@ -869,9 +869,7 @@ mod tests {
             );
             let required = values_schema["required"].as_array().unwrap();
             assert!(
-                !required
-                    .iter()
-                    .any(|field| field == "environment_summary"),
+                !required.iter().any(|field| field == "environment_summary"),
                 "environment_summary must remain optional in tool schema"
             );
         }

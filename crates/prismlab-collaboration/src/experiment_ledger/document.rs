@@ -185,10 +185,9 @@ fn validate(document: &ExperimentLedgerDocument) -> Result<(), E> {
 fn actor(actor: &super::ExperimentLedgerActor, executor: bool) -> Result<(), E> {
     crate::valid_id(&actor.project_id).map_err(|_| E::CorruptStore)?;
     crate::valid_id(&actor.conversation_id).map_err(|_| E::CorruptStore)?;
-    if actor.at_ms.parse::<u64>().is_err()
-        || !matches!(actor.actor.role.as_str(), "user" | "coordinator")
-            && !(executor && actor.actor.role == "executor")
-    {
+    let valid_role = matches!(actor.actor.role.as_str(), "user" | "coordinator")
+        || (executor && actor.actor.role == "executor");
+    if actor.at_ms.parse::<u64>().is_err() || !valid_role {
         return Err(E::CorruptStore);
     }
     Ok(())

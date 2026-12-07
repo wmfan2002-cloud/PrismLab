@@ -178,9 +178,14 @@ pub(super) fn configured_gateway_origin(environment: &DiscoveryEnvironment) -> O
         variable(environment, "MAGPIE_ADDR").is_some_and(|value| !value.as_os_str().is_empty());
     let config_dir = magpie_config_dir(environment);
     let configured = config_dir.as_ref().is_some_and(|root| {
-        ["providers.json", "settings.json", "gateway.json", "caller-keys.json"]
-            .iter()
-            .any(|name| root.join(name).is_file())
+        [
+            "providers.json",
+            "settings.json",
+            "gateway.json",
+            "caller-keys.json",
+        ]
+        .iter()
+        .any(|name| root.join(name).is_file())
     });
     if !has_env_addr && !configured {
         return None;
@@ -265,7 +270,11 @@ fn json_get(agent: &ureq::Agent, url: &str, api_key: Option<&str>) -> Option<Val
     if !response.status().is_success() {
         return None;
     }
-    let limit = if api_key.is_some() { 2 * 1024 * 1024 } else { 64 * 1024 };
+    let limit = if api_key.is_some() {
+        2 * 1024 * 1024
+    } else {
+        64 * 1024
+    };
     let mut bytes = Vec::new();
     response
         .body_mut()
@@ -418,9 +427,14 @@ fn detect_magpie_at(
 ) -> Result<MagpieDetection, AgentConfigError> {
     let config_dir = magpie_config_dir(environment);
     let configured = config_dir.as_ref().is_some_and(|root| {
-        ["providers.json", "settings.json", "gateway.json", "caller-keys.json"]
-            .iter()
-            .any(|name| root.join(name).is_file())
+        [
+            "providers.json",
+            "settings.json",
+            "gateway.json",
+            "caller-keys.json",
+        ]
+        .iter()
+        .any(|name| root.join(name).is_file())
     });
     let gateway_url = match origin {
         Some(origin) => gateway_origin(origin)?,
@@ -455,9 +469,8 @@ fn detect_magpie_at(
         existing_channel_ids: Vec::new(),
         existing_protocols: Vec::new(),
         caller_key_configured,
-        gateway_auth_hint: caller_key_configured.then(|| {
-            "已配置 Magpie 调用密钥；可填写网关密钥，已保存的密钥在同步时保留。".into()
-        }),
+        gateway_auth_hint: caller_key_configured
+            .then(|| "已配置 Magpie 调用密钥；可填写网关密钥，已保存的密钥在同步时保留。".into()),
         detail: detail.into(),
     })
 }
@@ -611,12 +624,30 @@ mod tests {
         ] {
             assert_eq!(gateway_origin(address).unwrap(), "http://127.0.0.1:3425");
         }
-        assert_eq!(gateway_origin("[::]:3435").unwrap(), "http://127.0.0.1:3435");
-        assert!(base_url_matches_magpie("http://127.0.0.1:3435", "http://127.0.0.1:3435"));
-        assert!(base_url_matches_magpie("http://localhost:3435/", "http://127.0.0.1:3435"));
-        assert!(base_url_matches_magpie("http://[::1]:3435/v1/", "http://127.0.0.1:3435"));
-        assert!(!base_url_matches_magpie("http://127.0.0.1:3425", "http://127.0.0.1:3435"));
-        assert!(!base_url_matches_magpie("https://api.anthropic.com", "http://127.0.0.1:3435"));
+        assert_eq!(
+            gateway_origin("[::]:3435").unwrap(),
+            "http://127.0.0.1:3435"
+        );
+        assert!(base_url_matches_magpie(
+            "http://127.0.0.1:3435",
+            "http://127.0.0.1:3435"
+        ));
+        assert!(base_url_matches_magpie(
+            "http://localhost:3435/",
+            "http://127.0.0.1:3435"
+        ));
+        assert!(base_url_matches_magpie(
+            "http://[::1]:3435/v1/",
+            "http://127.0.0.1:3435"
+        ));
+        assert!(!base_url_matches_magpie(
+            "http://127.0.0.1:3425",
+            "http://127.0.0.1:3435"
+        ));
+        assert!(!base_url_matches_magpie(
+            "https://api.anthropic.com",
+            "http://127.0.0.1:3435"
+        ));
         for address in [
             "192.168.0.1:3425",
             "example.com:3425",
@@ -642,7 +673,10 @@ mod tests {
     fn configured_gateway_origin_resolves_ipv6_wildcard_listening_file() {
         let fixture = Fixture::new();
         assert_eq!(configured_gateway_origin(&fixture.environment()), None);
-        fixture.write("gateway.json", serde_json::json!({"addr": "[::]:3435", "pid": 42}));
+        fixture.write(
+            "gateway.json",
+            serde_json::json!({"addr": "[::]:3435", "pid": 42}),
+        );
         assert_eq!(
             configured_gateway_origin(&fixture.environment()).as_deref(),
             Some("http://127.0.0.1:3435")

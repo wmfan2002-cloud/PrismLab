@@ -340,7 +340,9 @@ impl ProjectController {
         self.channels
             .iter()
             .find(|(_, c)| {
-                !c.closed && !c.failed && !c.stopping()
+                !c.closed
+                    && !c.failed
+                    && !c.stopping()
                     && crate::tools::constant_time_token_eq(&c.context.bridge_token, token)
             })
             .map(|(id, _)| id.clone())

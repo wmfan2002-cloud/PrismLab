@@ -111,7 +111,7 @@ fn diagnostic_redaction_precedes_limits_and_strips_terminal_controls() {
     );
     for safe in [
         acp_diagnostic_text(&text, std::slice::from_ref(&secret)).unwrap(),
-        acp_stderr_summary(text.as_bytes(), &[secret.clone()]).unwrap(),
+        acp_stderr_summary(text.as_bytes(), std::slice::from_ref(&secret)).unwrap(),
     ] {
         for denied in [
             secret.as_str(),

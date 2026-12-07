@@ -131,8 +131,16 @@ impl<P: Policy> Application<P> {
         if actor.role != Role::User {
             return Err(E::Forbidden);
         }
-        let canonical =
-            crate::sqlite::encode(&(if seamless { "seamless_coordinator_handoff" } else { "coordinator_handoff" }, tasks, &coordinator, &actor))?;
+        let canonical = crate::sqlite::encode(&(
+            if seamless {
+                "seamless_coordinator_handoff"
+            } else {
+                "coordinator_handoff"
+            },
+            tasks,
+            &coordinator,
+            &actor,
+        ))?;
         let tx = self.database.write()?;
         if tx
             .customization_replay::<bool>(command, &canonical)?
@@ -156,14 +164,16 @@ impl<P: Policy> Application<P> {
                     }
                 }
                 Command::Handoff {
-                    command_id: command.into(), coordinator: coordinator.clone(),
+                    command_id: command.into(),
+                    coordinator: coordinator.clone(),
                     reason: "主控已切换；未开始的派发已转交，后续执行沿用任务授权入口。".into(),
                 }
             } else if seamless
                 && view.task.coordinator().map(|id| id.as_str()) != coordinator.as_deref()
             {
                 Command::RebindCoordinator {
-                    command_id: command.into(), coordinator: coordinator.clone(),
+                    command_id: command.into(),
+                    coordinator: coordinator.clone(),
                     reason: "主控已切换；既有运行、结果与任务状态保持。".into(),
                 }
             } else {

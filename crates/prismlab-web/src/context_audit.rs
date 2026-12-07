@@ -175,6 +175,7 @@ impl CompactionStatus {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[allow(clippy::enum_variant_names)]
 pub(crate) enum CompactionCoverage {
     LabObservedProjection,
     LabObservedProjectionSinceResume,

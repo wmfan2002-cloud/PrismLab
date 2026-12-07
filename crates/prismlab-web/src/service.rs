@@ -5,7 +5,10 @@ use std::{
     fs::{self, OpenOptions},
     io::Write,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, OnceLock, atomic::{AtomicBool, Ordering}},
+    sync::{
+        Arc, Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -210,21 +213,27 @@ impl Service {
     }
 
     pub(crate) fn attach_events(&self, events: Arc<crate::events::EventBus>) {
-        if self.events.set(events.clone()).is_ok() {
-            if let Ok(mut state) = self.state.lock() {
-                state.snapshot.events = Some(events.clone());
-                events.publish("service", String::new(), json!({
+        if self.events.set(events.clone()).is_ok()
+            && let Ok(mut state) = self.state.lock()
+        {
+            state.snapshot.events = Some(events.clone());
+            events.publish(
+                "service",
+                String::new(),
+                json!({
                     "version": state.snapshot.version.parse::<u64>().unwrap_or(0),
                     "phase": state.snapshot.phase,
-                }));
-            }
+                }),
+            );
         }
     }
 
     /// Ends every feed push stream and refuses new ones; it never reopens.
     pub fn close_streams(&self) {
         self.streams_closed.send_replace(true);
-        if let Some(events) = self.events.get() { events.close(); }
+        if let Some(events) = self.events.get() {
+            events.close();
+        }
     }
 
     pub fn phase(&self) -> Result<Phase, ApiError> {
@@ -253,7 +262,8 @@ impl Service {
     }
 
     pub fn record_candidate(&self, executable: &Path, web_dir: &Path) -> Result<(), ApiError> {
-        self.has_web_dir.store(!web_dir.as_os_str().is_empty(), Ordering::Release);
+        self.has_web_dir
+            .store(!web_dir.as_os_str().is_empty(), Ordering::Release);
         let service_id = self.snapshot()?.service_id;
         let path = self.private.join("web-lifecycle.jsonl");
         check_owned_file(&path)?;
@@ -467,7 +477,9 @@ pub(crate) async fn admission(
     let wake = context.projects.scheduler_wake.clone();
     struct WakeOnReturn(Arc<crate::projects::SchedulerWake>);
     impl Drop for WakeOnReturn {
-        fn drop(&mut self) { self.0.notify(); }
+        fn drop(&mut self) {
+            self.0.notify();
+        }
     }
     let _wake = WakeOnReturn(wake);
     let _permit = context.service.gate.clone().read_owned().await;
@@ -1066,9 +1078,13 @@ fn bump(snapshot: &mut Snapshot) -> Result<(), ApiError> {
         .ok_or_else(ApiError::storage)?
         .to_string();
     if let Some(events) = &snapshot.events {
-        events.publish("service", String::new(), json!({
-            "version": crate::dto::decimal(&snapshot.version)?, "phase":snapshot.phase,
-        }));
+        events.publish(
+            "service",
+            String::new(),
+            json!({
+                "version": crate::dto::decimal(&snapshot.version)?, "phase":snapshot.phase,
+            }),
+        );
     }
     Ok(())
 }

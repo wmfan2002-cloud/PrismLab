@@ -209,7 +209,7 @@ impl ProjectController {
             if matched.is_none() {
                 for (other, guard) in others.clone() {
                     if guard.plan_step.as_ref() == Some(step)
-                        && let Some(view) = existing(other)?.filter(|view| owned(view))
+                        && let Some(view) = existing(other)?.filter(&owned)
                     {
                         matched = Some((view, "plan_step"));
                         break;
@@ -222,7 +222,7 @@ impl ProjectController {
         {
             for (other, guard) in others.clone() {
                 if guard.origin_key.as_ref() == Some(origin_key)
-                    && let Some(view) = existing(other)?.filter(|view| owned(view))
+                    && let Some(view) = existing(other)?.filter(&owned)
                 {
                     matched = Some((view, "origin_key"));
                     break;

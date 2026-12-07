@@ -42,10 +42,13 @@ pub fn paired_config_paths(
             Some((primary.join("settings.json"), secondary))
         }
         ConfigRuntime::Dsh => {
-            let dsh_home = variable(environment, "DSH_HOME", false)
-                .unwrap_or_else(|| home.join(".dsh"));
+            let dsh_home =
+                variable(environment, "DSH_HOME", false).unwrap_or_else(|| home.join(".dsh"));
             Some((
-                dsh_home.join("profiles").join("acp").join("cordis.patch.yml"),
+                dsh_home
+                    .join("profiles")
+                    .join("acp")
+                    .join("cordis.patch.yml"),
                 dsh_home.join(".credentials.yaml"),
             ))
         }

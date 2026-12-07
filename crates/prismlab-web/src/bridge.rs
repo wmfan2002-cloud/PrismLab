@@ -132,16 +132,17 @@ async fn relay(uri: &Uri, token: &str, request: &Value) -> Result<Option<Value>,
 /// refusal can replay a tool call; connection loss is retryable solely for
 /// the read-only MCP handshake. Unknown tool outcomes always reach the caller.
 async fn post(uri: &Uri, token: &str, body: &Value) -> Result<(StatusCode, Bytes), BridgeError> {
-    for attempt in 0..=RETRY_DELAYS_MS.len() {
+    let mut delays = RETRY_DELAYS_MS.iter().copied();
+    loop {
         let result = post_once(uri, token, body).await;
         let retry = match &result {
             Ok((status, bytes)) => retry_safe_busy(*status, bytes),
             Err(PostFailure::Connection) => retryable_handshake(body),
             Err(PostFailure::Other) => false,
         };
-        if !retry || attempt == RETRY_DELAYS_MS.len() {
+        let Some(delay_ms) = retry.then(|| delays.next()).flatten() else {
             return result.map_err(|_| BridgeError);
-        }
+        };
         // Independent bridge processes must not retry in lockstep under a
         // multi-Agent startup burst. This jitter contains no request data.
         let jitter = std::time::SystemTime::now()
@@ -149,12 +150,8 @@ async fn post(uri: &Uri, token: &str, body: &Value) -> Result<(StatusCode, Bytes
             .unwrap_or_default()
             .subsec_nanos() as u64
             + u64::from(std::process::id());
-        tokio::time::sleep(std::time::Duration::from_millis(
-            RETRY_DELAYS_MS[attempt] + jitter % 51,
-        ))
-        .await;
+        tokio::time::sleep(std::time::Duration::from_millis(delay_ms + jitter % 51)).await;
     }
-    unreachable!("the last attempt returns its outcome")
 }
 
 fn retry_safe_busy(status: StatusCode, bytes: &[u8]) -> bool {

@@ -670,8 +670,14 @@ fn legacy_workspace_owner_files_matching_project_migrate_and_self_clean() {
 
     // Acquire validates, migrates to the private lock store, and deletes legacy files.
     let lease = dirs.acquire().unwrap();
-    assert!(!legacy_json.exists(), "legacy .prismlab-owner.json should be cleaned");
-    assert!(!legacy_lock.exists(), "legacy .prismlab-owner.lock should be cleaned");
+    assert!(
+        !legacy_json.exists(),
+        "legacy .prismlab-owner.json should be cleaned"
+    );
+    assert!(
+        !legacy_lock.exists(),
+        "legacy .prismlab-owner.lock should be cleaned"
+    );
     let lock_dir = workspace_lock_dir(&dirs.workspace).unwrap();
     assert!(lock_dir.join("owner.json").is_file());
     assert!(lock_dir.join("owner.lock").is_file());
@@ -749,7 +755,10 @@ fn held_legacy_workspace_lock_returns_already_owned_without_deleting_it() {
 
     drop(held);
     let lease = dirs.acquire().unwrap();
-    assert!(!legacy_lock.exists(), "unlocked legacy lock should be cleaned");
+    assert!(
+        !legacy_lock.exists(),
+        "unlocked legacy lock should be cleaned"
+    );
     drop(lease);
 }
 
@@ -772,7 +781,10 @@ fn workspace_lock_dir_in_is_deterministic_across_missing_paths_and_windows_case(
     assert_eq!(before_remove.parent(), Some(lock_root.as_path()));
     let hash = before_remove.file_name().unwrap().to_str().unwrap();
     assert_eq!(hash.len(), 64);
-    assert!(hash.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()));
+    assert!(
+        hash.bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    );
 
     // Removing the workspace directory preserves the exact same lock bucket hash.
     fs::remove_dir(&target).unwrap();

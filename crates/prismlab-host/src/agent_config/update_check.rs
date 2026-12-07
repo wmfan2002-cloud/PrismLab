@@ -156,7 +156,11 @@ pub fn is_newer(candidate: &str, current: &str) -> bool {
 pub fn extract_semver(text: &str) -> Option<String> {
     let clean = strip_ansi(text);
     for raw in clean.split(|ch: char| {
-        ch.is_whitespace() || matches!(ch, '(' | ')' | ',' | ':' | ';' | '[' | ']' | '/' | '\'' | '"' | '=')
+        ch.is_whitespace()
+            || matches!(
+                ch,
+                '(' | ')' | ',' | ':' | ';' | '[' | ']' | '/' | '\'' | '"' | '='
+            )
     }) {
         let token = raw.trim_matches(|ch: char| matches!(ch, '.' | '-'));
         if token.is_empty() {
@@ -244,7 +248,8 @@ pub fn detect_install_method(
     executable: &Path,
     installed_version: Option<&str>,
 ) -> (InstallMethod, Option<String>, Option<String>) {
-    let detected = detect_install_method_detailed(agent_id, executable, None, installed_version, None);
+    let detected =
+        detect_install_method_detailed(agent_id, executable, None, installed_version, None);
     (detected.method, detected.package, detected.display_command)
 }
 
@@ -366,14 +371,23 @@ pub fn run_agent_update(spec: &UpdateCommandSpec, timeout: Duration) -> UpdateEx
 
 /// The caller's actual Project roots supplement process CWD. Desktop callers
 /// must pass registry roots because the sidecar may start in its install folder.
-pub fn run_agent_update_outside(spec: &UpdateCommandSpec, timeout: Duration, forbidden_roots: &[PathBuf]) -> UpdateExecutionOutput {
+pub fn run_agent_update_outside(
+    spec: &UpdateCommandSpec,
+    timeout: Duration,
+    forbidden_roots: &[PathBuf],
+) -> UpdateExecutionOutput {
     let prepared = prepare_update(spec, forbidden_roots);
     let (program, working_directory, args) = match prepared {
         Ok(value) => value,
-        Err(message) => return UpdateExecutionOutput {
-            ok: false, exit_code: None, output: String::new(), timed_out: false,
-            error: Some(message.into()),
-        },
+        Err(message) => {
+            return UpdateExecutionOutput {
+                ok: false,
+                exit_code: None,
+                output: String::new(),
+                timed_out: false,
+                error: Some(message.into()),
+            };
+        }
     };
     let mut command = Command::new(program);
     command
@@ -515,26 +529,60 @@ mod execution_path_tests {
     use super::*;
     #[test]
     fn updater_resolution_excludes_cwd_relative_and_workspace_programs() {
-        let root = std::env::temp_dir().join(format!("prismlab-update-path-{}", super::super::io::random_id().unwrap()));
-        let workspace = root.join("workspace"); let tools = root.join("tools");
-        std::fs::create_dir(&root).unwrap(); std::fs::create_dir(&workspace).unwrap(); std::fs::create_dir(&tools).unwrap();
+        let root = std::env::temp_dir().join(format!(
+            "prismlab-update-path-{}",
+            super::super::io::random_id().unwrap()
+        ));
+        let workspace = root.join("workspace");
+        let tools = root.join("tools");
+        std::fs::create_dir(&root).unwrap();
+        std::fs::create_dir(&workspace).unwrap();
+        std::fs::create_dir(&tools).unwrap();
         let name = if cfg!(windows) { "npm.cmd" } else { "npm" };
         for file in [workspace.join(name), tools.join(name)] {
             std::fs::write(&file, b"fixture").unwrap();
-            #[cfg(unix)] { use std::os::unix::fs::PermissionsExt; std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o700)).unwrap(); }
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o700)).unwrap();
+            }
         }
         let workspace = std::fs::canonicalize(workspace).unwrap();
-        let paths = std::env::join_paths([PathBuf::from("."), workspace.clone(), tools.clone()]).unwrap();
-        assert_eq!(resolve_update_program(name, Some(&paths), &workspace), Some(std::fs::canonicalize(tools.join(name)).unwrap()));
-        assert!(resolve_update_program(workspace.join(name).to_str().unwrap(), Some(&paths), &workspace).is_none());
+        let paths =
+            std::env::join_paths([PathBuf::from("."), workspace.clone(), tools.clone()]).unwrap();
+        assert_eq!(
+            resolve_update_program(name, Some(&paths), &workspace),
+            Some(std::fs::canonicalize(tools.join(name)).unwrap())
+        );
+        assert!(
+            resolve_update_program(
+                workspace.join(name).to_str().unwrap(),
+                Some(&paths),
+                &workspace
+            )
+            .is_none()
+        );
         assert!(resolve_update_program("./npm", Some(&paths), &workspace).is_none());
         // A desktop sidecar's CWD can be the install folder while the actual
         // registered workspaces are elsewhere. Every supplied root is excluded.
         let forbidden = vec![root.join("desktop-install"), workspace.clone()];
-        assert_eq!(resolve_update_program_outside(name, Some(&paths), &forbidden), Some(std::fs::canonicalize(tools.join(name)).unwrap()));
-        assert!(resolve_update_program_outside(workspace.join(name).to_str().unwrap(), Some(&paths), &forbidden).is_none());
-        std::fs::remove_file(workspace.join(name)).unwrap(); std::fs::remove_file(tools.join(name)).unwrap();
-        std::fs::remove_dir(workspace).unwrap(); std::fs::remove_dir(tools).unwrap(); std::fs::remove_dir(root).unwrap();
+        assert_eq!(
+            resolve_update_program_outside(name, Some(&paths), &forbidden),
+            Some(std::fs::canonicalize(tools.join(name)).unwrap())
+        );
+        assert!(
+            resolve_update_program_outside(
+                workspace.join(name).to_str().unwrap(),
+                Some(&paths),
+                &forbidden
+            )
+            .is_none()
+        );
+        std::fs::remove_file(workspace.join(name)).unwrap();
+        std::fs::remove_file(tools.join(name)).unwrap();
+        std::fs::remove_dir(workspace).unwrap();
+        std::fs::remove_dir(tools).unwrap();
+        std::fs::remove_dir(root).unwrap();
     }
 }
 
@@ -547,40 +595,66 @@ impl Drop for UpdateDirectory {
 }
 
 #[cfg(test)]
-fn resolve_update_program(program: &str, path: Option<&std::ffi::OsStr>, workspace: &Path) -> Option<PathBuf> {
+fn resolve_update_program(
+    program: &str,
+    path: Option<&std::ffi::OsStr>,
+    workspace: &Path,
+) -> Option<PathBuf> {
     resolve_update_program_outside(program, path, &[workspace.to_owned()])
 }
 
-fn resolve_update_program_outside(program: &str, path: Option<&std::ffi::OsStr>, forbidden: &[PathBuf]) -> Option<PathBuf> {
+fn resolve_update_program_outside(
+    program: &str,
+    path: Option<&std::ffi::OsStr>,
+    forbidden: &[PathBuf],
+) -> Option<PathBuf> {
     let program_path = Path::new(program);
     let candidates = if program_path.is_absolute() {
         vec![program_path.to_owned()]
     } else {
-        if program_path.components().count() != 1 { return None; }
-        std::env::split_paths(path?).filter(|directory| directory.is_absolute())
-            .map(|directory| directory.join(program)).collect()
+        if program_path.components().count() != 1 {
+            return None;
+        }
+        std::env::split_paths(path?)
+            .filter(|directory| directory.is_absolute())
+            .map(|directory| directory.join(program))
+            .collect()
     };
     candidates.into_iter().find_map(|candidate| {
-        if forbidden.iter().any(|root| candidate.starts_with(root)) { return None; }
+        if forbidden.iter().any(|root| candidate.starts_with(root)) {
+            return None;
+        }
         let metadata = std::fs::metadata(&candidate).ok()?;
-        if !metadata.is_file() { return None; }
+        if !metadata.is_file() {
+            return None;
+        }
         let resolved = std::fs::canonicalize(&candidate).ok()?;
-        if forbidden.iter().any(|root| resolved.starts_with(root)) { return None; }
+        if forbidden.iter().any(|root| resolved.starts_with(root)) {
+            return None;
+        }
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            if metadata.permissions().mode() & 0o111 == 0 { return None; }
+            if metadata.permissions().mode() & 0o111 == 0 {
+                return None;
+            }
         }
         Some(resolved)
     })
 }
 
-fn prepare_update(spec: &UpdateCommandSpec, forbidden_roots: &[PathBuf]) -> Result<(PathBuf, UpdateDirectory, Vec<String>), &'static str> {
-    let workspace = std::env::current_dir().and_then(std::fs::canonicalize)
+fn prepare_update(
+    spec: &UpdateCommandSpec,
+    forbidden_roots: &[PathBuf],
+) -> Result<(PathBuf, UpdateDirectory, Vec<String>), &'static str> {
+    let workspace = std::env::current_dir()
+        .and_then(std::fs::canonicalize)
         .map_err(|_| "无法确认更新程序的安全工作目录。")?;
     let mut forbidden = vec![workspace];
     for root in forbidden_roots {
-        if !root.is_absolute() { return Err("项目工作区路径必须为绝对路径。"); }
+        if !root.is_absolute() {
+            return Err("项目工作区路径必须为绝对路径。");
+        }
         forbidden.push(root.clone());
         match std::fs::canonicalize(root) {
             Ok(root) => forbidden.push(root),
@@ -595,28 +669,47 @@ fn prepare_update(spec: &UpdateCommandSpec, forbidden_roots: &[PathBuf]) -> Resu
     #[allow(unused_mut)]
     let mut args = spec.args.clone();
     #[cfg(windows)]
-    if program.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("cmd") || extension.eq_ignore_ascii_case("bat")) {
+    if program.extension().is_some_and(|extension| {
+        extension.eq_ignore_ascii_case("cmd") || extension.eq_ignore_ascii_case("bat")
+    }) {
         // Never execute arbitrary shell shims. Known npm package managers have
         // stable JS entry points and run through an independently resolved node.
-        let name = program.file_stem().and_then(|name| name.to_str()).unwrap_or_default();
+        let name = program
+            .file_stem()
+            .and_then(|name| name.to_str())
+            .unwrap_or_default();
         let entry = match name.to_ascii_lowercase().as_str() {
             "npm" => "node_modules/npm/bin/npm-cli.js",
             "pnpm" => "node_modules/pnpm/bin/pnpm.cjs",
             _ => return Err("此更新程序只有 shell 启动脚本，请在普通终端中更新。"),
         };
-        let script = std::fs::canonicalize(program.parent().ok_or("更新程序目录无效。")?.join(entry))
-            .map_err(|_| "未找到更新器的官方脚本入口，请在普通终端中更新。")?;
-        if forbidden.iter().any(|root| script.starts_with(root)) || !script.is_file() { return Err("更新器脚本不能来自工作区。"); }
+        let script =
+            std::fs::canonicalize(program.parent().ok_or("更新程序目录无效。")?.join(entry))
+                .map_err(|_| "未找到更新器的官方脚本入口，请在普通终端中更新。")?;
+        if forbidden.iter().any(|root| script.starts_with(root)) || !script.is_file() {
+            return Err("更新器脚本不能来自工作区。");
+        }
         let sibling_node = program.parent().unwrap().join("node.exe");
-        program = sibling_node.to_str().and_then(|value| resolve_update_program_outside(value, None, &forbidden))
+        program = sibling_node
+            .to_str()
+            .and_then(|value| resolve_update_program_outside(value, None, &forbidden))
             .or_else(|| resolve_update_program_outside("node.exe", path.as_deref(), &forbidden))
             .ok_or("未在工作区之外找到 Node.js，请在普通终端中更新。")?;
-        args.insert(0, crate::native_profile::native_cli_path(&script).to_string_lossy().into_owned());
+        args.insert(
+            0,
+            crate::native_profile::native_cli_path(&script)
+                .to_string_lossy()
+                .into_owned(),
+        );
     }
-    let directory = std::env::temp_dir().join(format!("prismlab-update-{}", super::io::random_id().map_err(|_| "无法创建私有更新目录。")?));
+    let directory = std::env::temp_dir().join(format!(
+        "prismlab-update-{}",
+        super::io::random_id().map_err(|_| "无法创建私有更新目录。")?
+    ));
     std::fs::create_dir(&directory).map_err(|_| "无法创建私有更新目录。")?;
     let directory = UpdateDirectory(directory);
-    super::SystemAclBackend.secure_private_directory_only(&directory.0)
+    super::SystemAclBackend
+        .secure_private_directory_only(&directory.0)
         .map_err(|_| "无法设置更新目录的私有权限。")?;
     Ok((program, directory, args))
 }
@@ -656,7 +749,9 @@ fn detect_install_method_detailed(
     let disc_path = discovered_path.map(normalize_path);
     let disc = disc_path.as_deref();
 
-    if agent_id == "opencode" && path_matches(&exec_path, disc, |path| path.contains("/.opencode/bin/")) {
+    if agent_id == "opencode"
+        && path_matches(&exec_path, disc, |path| path.contains("/.opencode/bin/"))
+    {
         let package = installed_version
             .and_then(opencode_package)
             .or_else(|| discovered_package_override("opencode", package_name))
@@ -806,7 +901,10 @@ fn detect_install_method_detailed(
 }
 
 fn normalize_path(path: &Path) -> String {
-    let normalized = path.to_string_lossy().replace('\\', "/").to_ascii_lowercase();
+    let normalized = path
+        .to_string_lossy()
+        .replace('\\', "/")
+        .to_ascii_lowercase();
     normalized
         .strip_prefix("//?/")
         .unwrap_or(&normalized)
@@ -1203,10 +1301,7 @@ fn resolved_cache_key(
     }
 }
 
-fn update_cache_key(
-    item: &AgentDiscovery,
-    probed: &HashMap<PathBuf, String>,
-) -> Option<String> {
+fn update_cache_key(item: &AgentDiscovery, probed: &HashMap<PathBuf, String>) -> Option<String> {
     let executable = item.executables.first()?;
     let installed_version = installed_version_for(item, probed);
     let detected = detect_install_method_detailed(
@@ -1260,7 +1355,9 @@ fn build_view(
             if let Some(entry) = cached
                 && let (Some(epoch), Some(stamp)) =
                     (entry.checked_at_epoch, entry.checked_at.as_ref())
-                && latest_checked.as_ref().is_none_or(|(best, _)| epoch > *best)
+                && latest_checked
+                    .as_ref()
+                    .is_none_or(|(best, _)| epoch > *best)
             {
                 latest_checked = Some((epoch, stamp.clone()));
             }
@@ -1336,11 +1433,7 @@ fn fetch_grok_latest(client: &ureq::Agent) -> Result<String, ()> {
     Err(())
 }
 
-fn fetch_bounded_bytes(
-    client: &ureq::Agent,
-    url: &str,
-    max_bytes: usize,
-) -> Result<Vec<u8>, ()> {
+fn fetch_bounded_bytes(client: &ureq::Agent, url: &str, max_bytes: usize) -> Result<Vec<u8>, ()> {
     let request = ureq::http::Request::builder()
         .method("GET")
         .uri(url)
@@ -1597,9 +1690,15 @@ mod tests {
             extract_semver("2.1.296 (Claude Code)").as_deref(),
             Some("2.1.296")
         );
-        assert_eq!(extract_semver("codex-cli 0.163.0").as_deref(), Some("0.163.0"));
+        assert_eq!(
+            extract_semver("codex-cli 0.163.0").as_deref(),
+            Some("0.163.0")
+        );
         assert_eq!(extract_semver("v1.19.3").as_deref(), Some("1.19.3"));
-        assert_eq!(extract_semver("kimi, version 2.2.0").as_deref(), Some("2.2.0"));
+        assert_eq!(
+            extract_semver("kimi, version 2.2.0").as_deref(),
+            Some("2.2.0")
+        );
         assert_eq!(
             extract_semver("2026.10.01-e373342").as_deref(),
             Some("2026.10.01-e373342")
@@ -1684,11 +1783,7 @@ mod tests {
                 Path::new(r"C:\Users\me\.grok\bin\grok.exe"),
                 Some("1.0.62"),
             ),
-            (
-                InstallMethod::SelfUpdater,
-                None,
-                Some("grok update".into()),
-            )
+            (InstallMethod::SelfUpdater, None, Some("grok update".into()),)
         );
         assert_eq!(
             detect_install_method(
@@ -1745,7 +1840,10 @@ mod tests {
             Some("@earendil-works/pi-coding-agent"),
         )
         .unwrap();
-        assert_eq!(pi_spec.display, "bun add -g @earendil-works/pi-coding-agent@latest");
+        assert_eq!(
+            pi_spec.display,
+            "bun add -g @earendil-works/pi-coding-agent@latest"
+        );
         assert_eq!(
             pi_spec.args,
             vec!["add", "-g", "@earendil-works/pi-coding-agent@latest"]
@@ -1758,7 +1856,9 @@ mod tests {
         assert_eq!(claude_spec.args, vec!["update"]);
         assert_eq!(claude_spec.display, "claude update");
 
-        assert!(resolve_update_command("hermes", Path::new(r"C:\bin\hermes.exe"), None, None).is_none());
+        assert!(
+            resolve_update_command("hermes", Path::new(r"C:\bin\hermes.exe"), None, None).is_none()
+        );
     }
 
     #[test]

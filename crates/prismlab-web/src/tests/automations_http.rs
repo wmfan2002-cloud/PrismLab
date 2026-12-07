@@ -168,12 +168,32 @@ fn automation_mutations_publish_generation_and_unread_without_prompts() {
     let fixture = Fixture::new();
     let store = fixture.store();
     let events = fixture.manager.agents.events();
-    let initial = events.recorded("automations").last().unwrap()["generation"].as_u64().unwrap();
-    store.create(input(json!({"kind":"manual"})), at("2026-12-06"), &FixedClock(0)).unwrap();
-    store.change(|data| { data.items[0].unread = true; Ok(()) }).unwrap();
+    let initial = events.recorded("automations").last().unwrap()["generation"]
+        .as_u64()
+        .unwrap();
+    store
+        .create(
+            input(json!({"kind":"manual"})),
+            at("2026-12-06"),
+            &FixedClock(0),
+        )
+        .unwrap();
+    store
+        .change(|data| {
+            data.items[0].unread = true;
+            Ok(())
+        })
+        .unwrap();
     let emitted = events.recorded("automations");
-    assert_eq!(emitted.last().unwrap(), &json!({"generation":initial+2,"unread_count":1}));
-    assert!(emitted.iter().all(|event| event.as_object().unwrap().len() == 2));
+    assert_eq!(
+        emitted.last().unwrap(),
+        &json!({"generation":initial+2,"unread_count":1})
+    );
+    assert!(
+        emitted
+            .iter()
+            .all(|event| event.as_object().unwrap().len() == 2)
+    );
 }
 
 #[test]

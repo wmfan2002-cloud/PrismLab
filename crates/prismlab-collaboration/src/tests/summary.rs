@@ -265,11 +265,7 @@ fn any_unbound_or_malformed_part_invalidates_the_whole_report() {
     }
     // Surrounding JSON whitespace and Markdown JSON fences stay valid envelopes.
     assert!(report().validate(&format!("\n{valid}\n")).is_ok());
-    assert!(
-        report()
-            .validate(&format!("```json\n{valid}\n```"))
-            .is_ok()
-    );
+    assert!(report().validate(&format!("```json\n{valid}\n```")).is_ok());
 }
 
 fn with_states(states: &[SummaryDecisionState]) -> SummaryReport {
@@ -849,11 +845,16 @@ fn summary_admission_refuses_inactive_unauthorized_or_exhausted_labs() {
         Err(E::InvalidInput)
     );
     store
-        .decide("disable-authorization", None, &"disable-authorization", |s| {
-            s.authorization.native_config = false;
-            s.authorization.model_calls = false;
-            Ok(())
-        })
+        .decide(
+            "disable-authorization",
+            None,
+            &"disable-authorization",
+            |s| {
+                s.authorization.native_config = false;
+                s.authorization.model_calls = false;
+                Ok(())
+            },
+        )
         .unwrap();
     assert_eq!(
         store.begin_summary_turn(&turn, admitted.clone()),

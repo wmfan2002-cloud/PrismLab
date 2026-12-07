@@ -452,9 +452,7 @@ struct ParsedHttpsUrl<'a> {
 /// It intentionally does not normalize or re-encode the input string.
 fn parse_https_url(value: &str) -> Option<ParsedHttpsUrl<'_>> {
     let rest = value.strip_prefix("https://")?;
-    let authority_end = rest
-        .find(|character| matches!(character, '/' | '?' | '#'))
-        .unwrap_or(rest.len());
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let host = &rest[..authority_end];
     if host.is_empty()
         || host

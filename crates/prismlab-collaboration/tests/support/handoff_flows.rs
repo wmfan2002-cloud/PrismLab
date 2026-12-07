@@ -292,7 +292,11 @@ fn startup_intent_failed_execution_questions_and_unprocessed_input_block() {
     assert!(unblocked.expected_preview.blockers.is_empty());
     // An active coordinator turn still blocks handoff.
     owner
-        .send("active-turn", owner.state().unwrap().version, "keep running")
+        .send(
+            "active-turn",
+            owner.state().unwrap().version,
+            "keep running",
+        )
         .unwrap();
     tick(&mut owner, 3);
     let blocked = confirmation(&owner, Some("worker"));

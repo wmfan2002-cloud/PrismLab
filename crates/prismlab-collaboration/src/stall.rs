@@ -73,9 +73,10 @@ impl ActiveChannel {
         }
         let idle = self.progressed.elapsed();
         let retry_progress = self.channel.retry_progress();
-        let retry_started = self.channel.last_retry().filter(|at| {
-            *at > self.progressed && retry_progress.is_some()
-        });
+        let retry_started = self
+            .channel
+            .last_retry()
+            .filter(|at| *at > self.progressed && retry_progress.is_some());
         // In the Lab's own continuation after a passing upstream failure, a
         // native retry loop usually ends in a reported failure first; only
         // the long limit applies there.
@@ -310,9 +311,7 @@ impl ProjectController {
                             progress.phase == prismlab_host::NativeRetryPhase::Waiting
                         })
                         .and_then(|progress| progress.wait_ms)
-                        .map(|wait_ms| {
-                            format!("，下一次尝试还需约 {} 秒", wait_ms.div_ceil(1000))
-                        })
+                        .map(|wait_ms| format!("，下一次尝试还需约 {} 秒", wait_ms.div_ceil(1000)))
                         .unwrap_or_default();
                     format!(
                         "执行者 {name} 正在重试模型请求{attempt}{wait}；本次重试已等待 {minutes} 分钟（task_id={task}，run_id={run}）。上游尚未返回时可继续等待；轮次结束后按实际失败原因继续同一任务。"

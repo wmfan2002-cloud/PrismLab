@@ -31,22 +31,26 @@ impl ProjectController {
         session: &str,
         instance: &str,
     ) -> Result<Option<usize>, E> {
-        let Some(retry) = self.state()?.coordinator_retry.filter(|retry| {
-            retry.instance_id == instance && retry.session_id == session
-        }) else {
+        let Some(retry) = self
+            .state()?
+            .coordinator_retry
+            .filter(|retry| retry.instance_id == instance && retry.session_id == session)
+        else {
             return Ok(None);
         };
         // A resume can reuse a slot already reserved for a live Lab
         // continuation. Once that shared native+Lab budget is exhausted or
         // blocked, it cannot open a separate recovery retry loop.
-        Ok(Some(if matches!(
-            retry.phase,
-            crate::CoordinatorRetryPhase::Exhausted | crate::CoordinatorRetryPhase::Blocked
-        ) {
-            TRANSIENT_RETRY_WAITS.len() + 1
-        } else {
-            usize::try_from(retry.attempts).unwrap_or(usize::MAX)
-        }))
+        Ok(Some(
+            if matches!(
+                retry.phase,
+                crate::CoordinatorRetryPhase::Exhausted | crate::CoordinatorRetryPhase::Blocked
+            ) {
+                TRANSIENT_RETRY_WAITS.len() + 1
+            } else {
+                usize::try_from(retry.attempts).unwrap_or(usize::MAX)
+            },
+        ))
     }
 
     pub(crate) fn arm_resume_retry(&mut self, session: &str, code: &str) -> Result<bool, E> {
@@ -139,9 +143,9 @@ impl ProjectController {
                     && retry.instance_id == row.instance_id
                 {
                     let restored_attempts = u32::from(row.attempts);
-                    retry.resume_attempts = retry.resume_attempts.saturating_add(
-                        restored_attempts.saturating_sub(retry.attempts),
-                    );
+                    retry.resume_attempts = retry
+                        .resume_attempts
+                        .saturating_add(restored_attempts.saturating_sub(retry.attempts));
                     retry.attempts = retry.attempts.max(restored_attempts);
                 }
                 Ok(())
@@ -255,9 +259,9 @@ impl ProjectController {
                     && retry.session_id == session
                 {
                     let restored_attempts = u32::from(row.attempts);
-                    retry.resume_attempts = retry.resume_attempts.saturating_add(
-                        restored_attempts.saturating_sub(retry.attempts),
-                    );
+                    retry.resume_attempts = retry
+                        .resume_attempts
+                        .saturating_add(restored_attempts.saturating_sub(retry.attempts));
                     retry.attempts = retry.attempts.max(restored_attempts);
                 }
                 Ok(())

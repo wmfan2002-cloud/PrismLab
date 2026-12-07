@@ -566,7 +566,9 @@ impl ProjectController {
                     .run_side_effect_checks(task.id(), run.id.as_str())
                     .map_err(app_error)?
                     .last()
-                    .is_some_and(|check| check.conclusion == SideEffectConclusion::NeedsReconciliation),
+                    .is_some_and(|check| {
+                        check.conclusion == SideEffectConclusion::NeedsReconciliation
+                    }),
                 _ => false,
             };
         let policy = self

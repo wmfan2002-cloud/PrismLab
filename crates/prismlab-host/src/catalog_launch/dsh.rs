@@ -43,9 +43,7 @@ pub(super) fn valid_path(root: &Path, patch: &Path) -> bool {
 }
 
 fn file_url(path: &Path) -> Result<String, CatalogLaunchError> {
-    let path = path
-        .to_str()
-        .ok_or(CatalogLaunchError::InvalidLaunch)?;
+    let path = path.to_str().ok_or(CatalogLaunchError::InvalidLaunch)?;
     // Node's URL parser does not treat Windows verbatim filesystem paths as
     // file URLs. Convert them to their ordinary drive/UNC spelling first.
     let path = path

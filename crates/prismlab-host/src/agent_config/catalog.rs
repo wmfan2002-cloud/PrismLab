@@ -89,9 +89,7 @@ impl AgentCatalog {
         let requested_fields: Vec<ConfigFieldKind> = categories
             .iter()
             .filter_map(|category| match category.as_str() {
-                "model" | "model_provider" | "default_model" => {
-                    Some(ConfigFieldKind::Model)
-                }
+                "model" | "model_provider" | "default_model" => Some(ConfigFieldKind::Model),
                 "reasoning_effort" => Some(ConfigFieldKind::ReasoningEffort),
                 "auth_mode" => Some(ConfigFieldKind::AuthMode),
                 "channel" | "provider" | "base_url" | "api_key" | "auth" => {
@@ -110,7 +108,10 @@ impl AgentCatalog {
             // Older catalogs grouped effort with Model. Preserve those rules
             // unless the runtime now has a specific effort-reload assessment.
             let field = if field == ConfigFieldKind::ReasoningEffort
-                && !entry.hot_reload_rules.iter().any(|rule| rule.fields.contains(&field))
+                && !entry
+                    .hot_reload_rules
+                    .iter()
+                    .any(|rule| rule.fields.contains(&field))
             {
                 ConfigFieldKind::Model
             } else {
@@ -210,8 +211,12 @@ impl AgentEntry {
         for guide in &self.install_guides {
             guide.validate()?;
         }
-        if self.login_guides.len() > MAX_ITEMS { return Err(CatalogError::InvalidEntry); }
-        for guide in &self.login_guides { guide.validate()?; }
+        if self.login_guides.len() > MAX_ITEMS {
+            return Err(CatalogError::InvalidEntry);
+        }
+        for guide in &self.login_guides {
+            guide.validate()?;
+        }
         if self.notices.len() > MAX_ITEMS {
             return Err(CatalogError::InvalidEntry);
         }
@@ -427,11 +432,15 @@ impl AutoBypassAdapter {
                 }
                 Self::AmpSession => {
                     control.lab_tools == LabToolsStrategy::AcpSessionMcp
-                        && control.command == ["{exe}"] && control.resume == ResumeStrategy::None
+                        && control.command == ["{exe}"]
+                        && control.resume == ResumeStrategy::None
                 }
                 Self::DevinSession => {
-                    matches!(control.lab_tools, LabToolsStrategy::ShellCli | LabToolsStrategy::None)
-                        && control.command == ["{exe}", "acp"] && control.resume == ResumeStrategy::None
+                    matches!(
+                        control.lab_tools,
+                        LabToolsStrategy::ShellCli | LabToolsStrategy::None
+                    ) && control.command == ["{exe}", "acp"]
+                        && control.resume == ResumeStrategy::None
                 }
                 Self::KiroPolicy => {
                     control.lab_tools == LabToolsStrategy::AcpSessionMcp
@@ -932,12 +941,18 @@ impl LoginGuide {
     }
 
     fn validate(&self) -> Result<(), CatalogError> {
-        if !text(&self.instruction) || !https_url(&self.source_url) || !date(&self.checked_at)
+        if !text(&self.instruction)
+            || !https_url(&self.source_url)
+            || !date(&self.checked_at)
             || match self.status {
-                VerificationStatus::Verified => self.command.as_ref().is_none_or(|command| !text(command)),
+                VerificationStatus::Verified => {
+                    self.command.as_ref().is_none_or(|command| !text(command))
+                }
                 VerificationStatus::Unverified => self.command.is_some(),
             }
-        { return Err(CatalogError::InvalidEntry); }
+        {
+            return Err(CatalogError::InvalidEntry);
+        }
         Ok(())
     }
 }

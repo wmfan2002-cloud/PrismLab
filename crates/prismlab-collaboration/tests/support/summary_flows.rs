@@ -4,7 +4,9 @@
 //! and restart convergence without relying on the retired SummaryOnly launch path.
 
 use super::*;
-use prismlab_application::{Assessment, Command, Review, ReviewPolicy, ReviewResult, Source, Verdict};
+use prismlab_application::{
+    Assessment, Command, Review, ReviewPolicy, ReviewResult, Source, Verdict,
+};
 use prismlab_domain::EvidenceSource;
 
 #[test]
@@ -207,7 +209,10 @@ impl Flow {
             json!({"recipient": "main", "text": format!("Follow-up update: {label}")}),
         );
         tick(&mut self.owner, 2);
-        assert_eq!(self.harness.peer("main").lock().unwrap().turns.len(), before + 1);
+        assert_eq!(
+            self.harness.peer("main").lock().unwrap().turns.len(),
+            before + 1
+        );
         self.current_live_turn()
     }
 
@@ -235,6 +240,7 @@ impl Flow {
     /// Seeds a persisted legacy SummaryOnly turn and journaled `SummaryReport`
     /// so `recover_summary_decisions()` and restart convergence are exercised
     /// end-to-end without depending on the retired SummaryOnly launch path.
+    #[allow(clippy::too_many_arguments)]
     fn seed_legacy_summary(
         &mut self,
         turn_id: &str,
@@ -1233,7 +1239,11 @@ fn committed_effects_without_receipts_recover_once_after_restart() {
         .unwrap()
         .to_owned();
     flow.owner
-        .control("pause-before-crash", flow.owner.state().unwrap().version, "pause")
+        .control(
+            "pause-before-crash",
+            flow.owner.state().unwrap().version,
+            "pause",
+        )
         .unwrap();
     let Flow {
         owner,
@@ -1454,7 +1464,10 @@ fn omitted_targets_are_unanswered_and_reports_are_incomplete_or_partial() {
     assert_eq!(answered["effective"], true);
     flow.end(&turn, ChannelTurnOutcome::Completed);
     tick(&mut flow.owner, 1);
-    assert_eq!(flow.question_state().answer.as_deref(), Some("Use dataset A."));
+    assert_eq!(
+        flow.question_state().answer.as_deref(),
+        Some("Use dataset A.")
+    );
     assert_eq!(flow.reviews(), 0);
     assert_eq!(
         flow.owner
@@ -1700,7 +1713,11 @@ fn relaxed_review_receipt_recovers_after_restart_without_conflict_or_double_revi
     assert_eq!(attempts.len(), 1);
     assert_ne!(attempts[0].1, admitted, "executed at the relaxed version");
     flow.owner
-        .control("pause-before-crash", flow.owner.state().unwrap().version, "pause")
+        .control(
+            "pause-before-crash",
+            flow.owner.state().unwrap().version,
+            "pause",
+        )
         .unwrap();
     let Flow {
         owner,
@@ -1885,7 +1902,11 @@ fn a_concurrently_rejected_review_retries_once_under_a_distinct_command_id() {
         "retry uses the re-read version"
     );
     owner
-        .control("pause-before-crash", owner.state().unwrap().version, "pause")
+        .control(
+            "pause-before-crash",
+            owner.state().unwrap().version,
+            "pause",
+        )
         .unwrap();
     drop(owner);
     assert_eq!(app_commands(&fixture, &id), vec![format!("{id}-r1")]);

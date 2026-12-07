@@ -126,7 +126,10 @@ async fn feed(
     let query = params.query()?;
     opened(&manager, &project)?
         .inspect(move |owner| {
-            let cache_key = format!("web/feed/{:?}/{:?}/{}", query.scope, query.cursor, query.limit);
+            let cache_key = format!(
+                "web/feed/{:?}/{:?}/{}",
+                query.scope, query.cursor, query.limit
+            );
             if let Some(value) = owner.cached_read_projection(&cache_key)? {
                 return Ok(Json(value));
             }
@@ -144,13 +147,13 @@ async fn feed(
                 updates.extend(owner.queued_message_delivery_updates(batch)?);
             }
             let value = page_value(
-                    page,
-                    query.cursor,
-                    &owner.conversation,
-                    &deliveries,
-                    updates,
-                )
-                .map_err(read_error)?;
+                page,
+                query.cursor,
+                &owner.conversation,
+                &deliveries,
+                updates,
+            )
+            .map_err(read_error)?;
             owner.cache_read_projection(cache_key, stamp, value.clone())?;
             Ok(Json(value))
         })

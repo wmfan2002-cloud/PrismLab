@@ -42,18 +42,8 @@ pub(crate) type OwnedWorkspace = ProjectController;
 /// made through other database connections.
 #[derive(Default)]
 struct SchedulerFeeds {
-    observed: BTreeMap<String, (
-        u64,
-        u64,
-        u64,
-        u64,
-    )>,
-    summaries: BTreeMap<String, (
-        u64,
-        u64,
-        u64,
-        u64,
-    )>,
+    observed: BTreeMap<String, (u64, u64, u64, u64)>,
+    summaries: BTreeMap<String, (u64, u64, u64, u64)>,
     #[cfg(test)]
     revision_reads: u64,
 }
@@ -67,13 +57,18 @@ impl SchedulerFeeds {
         self.publish_opened(projects, &opened);
     }
 
-    fn publish_opened(&mut self, projects: &crate::projects::Projects, opened: &[AppState]) -> bool {
+    fn publish_opened(
+        &mut self,
+        projects: &crate::projects::Projects,
+        opened: &[AppState],
+    ) -> bool {
         self.observed.retain(|route, _| {
             opened
                 .iter()
                 .any(|project| project.bridge_route.as_ref() == route.as_str())
         });
-        self.summaries.retain(|route, _| self.observed.contains_key(route));
+        self.summaries
+            .retain(|route, _| self.observed.contains_key(route));
         let mut all_idle = true;
         for project in opened {
             let Ok(owner) = project.owned.try_lock() else {
@@ -84,9 +79,7 @@ impl SchedulerFeeds {
             let commands_gen = token.3;
             let idle = owner.scheduler_idle();
             all_idle &= idle;
-            if idle
-                && self.observed.get(project.bridge_route.as_ref()) == Some(&token)
-            {
+            if idle && self.observed.get(project.bridge_route.as_ref()) == Some(&token) {
                 continue;
             }
             #[cfg(test)]
@@ -118,7 +111,8 @@ impl SchedulerFeeds {
                     }));
                 }
                 self.summaries.insert(route, summary);
-                self.observed.insert(project.bridge_route.to_string(), token);
+                self.observed
+                    .insert(project.bridge_route.to_string(), token);
             }
         }
         all_idle
@@ -390,8 +384,7 @@ impl LocalServer {
     ) -> Result<Self, StartupError> {
         crate::local_backup::check_startup_restore(&config)
             .map_err(StartupError::project_registration)?;
-        check_plain_ancestors(&config.private_state)
-            .map_err(|_| StartupError::ReadyFileWrite)?;
+        check_plain_ancestors(&config.private_state).map_err(|_| StartupError::ReadyFileWrite)?;
         let lease = WorkspaceLease::acquire(
             &config.workspace,
             &config.private_state,
@@ -585,7 +578,8 @@ impl LocalServer {
                             .map_or(0, |duration| duration.as_millis() as u64);
                         crate::automations::tick_due_automations(&projects, now_ms);
                         let idle = feeds.publish_opened(&projects, &opened);
-                        if idle && projects.checks.is_closed()
+                        if idle
+                            && projects.checks.is_closed()
                             && crate::automations::scheduler_idle(&projects, now_ms)
                         {
                             delay = Duration::from_millis(250);
@@ -794,11 +788,13 @@ fn publish_ready_file(
         .map_err(|_| StartupError::InvalidReadyFile)?;
     match fs::symlink_metadata(path) {
         Ok(_) => return Err(StartupError::ReadyFileExists),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {},
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
         Err(_) => return Err(StartupError::ReadyFileWrite),
     }
-    let temporary = path.with_file_name(prismlab_collaboration::fresh_id(".web-ready-")
-        .map_err(|_| StartupError::ReadyFileWrite)?);
+    let temporary = path.with_file_name(
+        prismlab_collaboration::fresh_id(".web-ready-")
+            .map_err(|_| StartupError::ReadyFileWrite)?,
+    );
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -806,20 +802,25 @@ fn publish_ready_file(
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    let mut file = options.open(&temporary).map_err(|_| StartupError::ReadyFileWrite)?;
+    let mut file = options
+        .open(&temporary)
+        .map_err(|_| StartupError::ReadyFileWrite)?;
     let result = (|| {
-        if !single_link_handle(&file) { return Err(StartupError::ReadyFileWrite); }
+        if !single_link_handle(&file) {
+            return Err(StartupError::ReadyFileWrite);
+        }
         prismlab_host::agent_config::SystemAclBackend
             .secure_private_file(&temporary)
             .map_err(|_| StartupError::ReadyFileWrite)?;
-        file.write_all(&bytes).and_then(|()| file.sync_all())
+        file.write_all(&bytes)
+            .and_then(|()| file.sync_all())
             .map_err(|_| StartupError::ReadyFileWrite)?;
         drop(file);
         check_plain_ancestors(path.parent().ok_or(StartupError::InvalidReadyFile)?)
             .map_err(|_| StartupError::InvalidReadyFile)?;
         match fs::symlink_metadata(path) {
             Ok(_) => return Err(StartupError::ReadyFileExists),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {},
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(_) => return Err(StartupError::ReadyFileWrite),
         }
         fs::rename(&temporary, path).map_err(|_| StartupError::ReadyFileWrite)
@@ -845,21 +846,20 @@ fn publish_service_anchor(
     check_plain_ancestors(lease.private_directory()).map_err(|_| StartupError::ReadyFileWrite)?;
     match fs::symlink_metadata(&path) {
         Ok(_) => {
-        let mut bytes = Vec::new();
-        open_plain_file(&path)
-            .and_then(|file| file.take(1024 * 1024).read_to_end(&mut bytes))
-            .map_err(|_| StartupError::ReadyFileWrite)?;
-        let previous: serde_json::Value =
-            serde_json::from_slice(&bytes)
-                .map_err(|_| StartupError::ReadyFileExists)?;
-        if previous["schema_version"] != 1
-            || previous["project_id"] != lease.project().as_str()
-            || previous["workspace"] != lease.workspace().to_string_lossy().as_ref()
-        {
-            return Err(StartupError::ReadyFileExists);
+            let mut bytes = Vec::new();
+            open_plain_file(&path)
+                .and_then(|file| file.take(1024 * 1024).read_to_end(&mut bytes))
+                .map_err(|_| StartupError::ReadyFileWrite)?;
+            let previous: serde_json::Value =
+                serde_json::from_slice(&bytes).map_err(|_| StartupError::ReadyFileExists)?;
+            if previous["schema_version"] != 1
+                || previous["project_id"] != lease.project().as_str()
+                || previous["workspace"] != lease.workspace().to_string_lossy().as_ref()
+            {
+                return Err(StartupError::ReadyFileExists);
+            }
         }
-        },
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {},
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
         Err(_) => return Err(StartupError::ReadyFileWrite),
     }
     let started_at_ms = std::time::SystemTime::now()
@@ -874,21 +874,28 @@ pub(crate) fn single_link(path: &Path) -> bool {
 }
 
 pub(crate) fn is_reparse_point(metadata: &fs::Metadata) -> bool {
-    if metadata.file_type().is_symlink() { return true; }
+    if metadata.file_type().is_symlink() {
+        return true;
+    }
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;
         metadata.file_attributes() & 0x0400 != 0
     }
     #[cfg(not(windows))]
-    { false }
+    {
+        false
+    }
 }
 
 fn check_plain_ancestors(path: &Path) -> io::Result<()> {
     for ancestor in path.ancestors() {
         let metadata = fs::symlink_metadata(ancestor)?;
         if !metadata.is_dir() || is_reparse_point(&metadata) {
-            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "unsafe private directory"));
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "unsafe private directory",
+            ));
         }
     }
     Ok(())
@@ -897,7 +904,9 @@ fn check_plain_ancestors(path: &Path) -> io::Result<()> {
 fn open_plain_file(path: &Path) -> io::Result<fs::File> {
     check_plain_ancestors(path.parent().ok_or(io::ErrorKind::InvalidInput)?)?;
     let before = fs::symlink_metadata(path)?;
-    if !before.is_file() || is_reparse_point(&before) { return Err(io::ErrorKind::PermissionDenied.into()); }
+    if !before.is_file() || is_reparse_point(&before) {
+        return Err(io::ErrorKind::PermissionDenied.into());
+    }
     let mut options = OpenOptions::new();
     options.read(true);
     #[cfg(windows)]
@@ -910,7 +919,13 @@ fn open_plain_file(path: &Path) -> io::Result<fs::File> {
         use std::os::unix::fs::OpenOptionsExt;
         options.custom_flags(0x0002_0000); // O_NOFOLLOW
     }
-    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd"))]
+    #[cfg(any(
+        target_os = "macos",
+        target_os = "ios",
+        target_os = "freebsd",
+        target_os = "openbsd",
+        target_os = "netbsd"
+    ))]
     {
         use std::os::unix::fs::OpenOptionsExt;
         options.custom_flags(0x0100); // O_NOFOLLOW

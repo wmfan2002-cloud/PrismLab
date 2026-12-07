@@ -72,7 +72,11 @@ pub(super) fn option(result: &Value) -> Result<ReasoningOption, &'static str> {
         let raw_current = selected
             .get("currentValue")
             .filter(|value| !value.is_null())
-            .or_else(|| selected.get("defaultValue").filter(|value| !value.is_null()))
+            .or_else(|| {
+                selected
+                    .get("defaultValue")
+                    .filter(|value| !value.is_null())
+            })
             .ok_or("acp_reasoning_configuration_invalid")?;
         let (current, choices) = match raw_current {
             Value::Bool(flag) => (

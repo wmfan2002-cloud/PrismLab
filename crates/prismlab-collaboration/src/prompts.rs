@@ -7,16 +7,12 @@ use serde_json::json;
 const COORDINATOR: &str = include_str!("prompts/coordinator.v2.md");
 const EXECUTOR: &str = include_str!("prompts/executor.v2.md");
 const SUMMARY: &str = include_str!("prompts/summary.v2.md");
-const COORDINATOR_CONTINUATION: &str =
-    "Continue PrismLab coordination under the existing role guidance, current context and tool schemas.";
-const COORDINATOR_FEEDBACK_CONTINUATION: &str =
-    "Executor or Lab feedback has arrived in this PrismLab coordination session. Handle every return under the existing guidance, current context and tool schemas.";
-const EXECUTOR_CONTINUATION: &str =
-    "Continue this PrismLab task under the existing executor guidance, current context and tool schemas.";
+const COORDINATOR_CONTINUATION: &str = "Continue PrismLab coordination under the existing role guidance, current context and tool schemas.";
+const COORDINATOR_FEEDBACK_CONTINUATION: &str = "Executor or Lab feedback has arrived in this PrismLab coordination session. Handle every return under the existing guidance, current context and tool schemas.";
+const EXECUTOR_CONTINUATION: &str = "Continue this PrismLab task under the existing executor guidance, current context and tool schemas.";
 const SUMMARY_CONTINUATION: &str =
     "Continue the tool-free PrismLab summary under the existing summary guidance.";
-const DISPATCH_SCHEMA_GUIDANCE: &str =
-    "\n\nDispatch: requirements = {goal, work_scope, deliverables: [...], acceptance_criteria: [...]}; follow lab_dispatch schema.";
+const DISPATCH_SCHEMA_GUIDANCE: &str = "\n\nDispatch: requirements = {goal, work_scope, deliverables: [...], acceptance_criteria: [...]}; follow lab_dispatch schema.";
 
 pub(crate) fn executor_instructions() -> &'static str {
     EXECUTOR

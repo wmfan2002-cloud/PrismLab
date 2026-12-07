@@ -268,6 +268,7 @@ pub fn curated_research_skill_catalog() -> Vec<CuratedSkillEntry> {
     ]
 }
 
+#[allow(clippy::too_many_arguments)]
 fn entry(
     id: &str,
     name: &str,

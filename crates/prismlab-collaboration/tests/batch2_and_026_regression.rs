@@ -1,8 +1,8 @@
 use prismlab_application::{Command, CommandRequest, Requirements};
 use prismlab_collaboration::{
-    AgentInstance, AgentRuntime, Availability, ChannelContext, ChannelFactory,
-    CollaborationError, ControlMode, ControlScope, CoordinatorWakeupMode, DispatchResources,
-    LibraryEntry, LibraryMetadata, MessageDelivery, NativeChannel, ProjectController,
+    AgentInstance, AgentRuntime, Availability, ChannelContext, ChannelFactory, CollaborationError,
+    ControlMode, ControlScope, CoordinatorWakeupMode, DispatchResources, LibraryEntry,
+    LibraryMetadata, MessageDelivery, NativeChannel, ProjectController,
     ResourceExecutorCapabilities, SkillText, TaskDispatchRequest, TurnState,
 };
 use prismlab_domain::{NativeSessionId, ProjectId, TaskId, TaskStatus};
@@ -323,7 +323,10 @@ fn configure_team(
         .unwrap();
 }
 
-fn start_running(main: AgentRuntime, worker: AgentRuntime) -> (Fixture, Harness, ProjectController) {
+fn start_running(
+    main: AgentRuntime,
+    worker: AgentRuntime,
+) -> (Fixture, Harness, ProjectController) {
     let fixture = Fixture::new();
     let harness = Harness::default();
     let mut owner = fixture.owner(harness.clone());
@@ -640,7 +643,8 @@ fn no_bridge_executor_skips_auto_mcp_and_refuses_manual_mcp() {
 }
 
 #[test]
-fn lab_review_accepts_integer_and_string_expected_version_and_lab_dispatch_rejects_empty_deliverables() {
+fn lab_review_accepts_integer_and_string_expected_version_and_lab_dispatch_rejects_empty_deliverables()
+ {
     let (_fixture, harness, mut owner) = start_running(AgentRuntime::Claude, AgentRuntime::Codex);
 
     // `lab_dispatch` with empty `deliverables: []` returns a field-level refusal
@@ -663,10 +667,7 @@ fn lab_review_accepts_integer_and_string_expected_version_and_lab_dispatch_rejec
     );
     assert!(nested_err.contains("invalid_request"), "{nested_err}");
     assert!(nested_err.contains("deliverables"), "{nested_err}");
-    assert!(
-        !nested_err.contains("invalid_transition"),
-        "{nested_err}"
-    );
+    assert!(!nested_err.contains("invalid_transition"), "{nested_err}");
 
     let flat_err = tool_err(
         &mut owner,
@@ -1109,8 +1110,16 @@ fn fine_mode_allows_codex_command_execution_and_claude_write_with_windows_syntax
     assert_eq!(codex_approval.decision, None);
     assert!(codex_approval.summary.contains("CommandExecution"));
     assert!(codex_approval.summary.contains(codex_command));
-    assert!(codex_approval.summary.contains("工作目录：D:\\api-test\\test"));
-    assert!(codex_approval.summary.contains("原因：Inspect workspace directory"));
+    assert!(
+        codex_approval
+            .summary
+            .contains("工作目录：D:\\api-test\\test")
+    );
+    assert!(
+        codex_approval
+            .summary
+            .contains("原因：Inspect workspace directory")
+    );
     assert!(codex_approval.summary.contains("原生环境：env-local-1"));
 
     let write_approval = &state.approvals[&write_id];
@@ -1122,11 +1131,15 @@ fn fine_mode_allows_codex_command_execution_and_claude_write_with_windows_syntax
     assert_eq!(write_approval.decision, None);
     assert_eq!(
         write_approval.summary,
-        format!("Write\n文件：D:\\api-test\\test\\prismlab-test\\claude-check.md\n内容：\n{write_content}")
+        format!(
+            "Write\n文件：D:\\api-test\\test\\prismlab-test\\claude-check.md\n内容：\n{write_content}"
+        )
     );
 
     owner.approve("allow-codex-cmd", &codex_id, true).unwrap();
-    owner.approve("allow-claude-write", &write_id, true).unwrap();
+    owner
+        .approve("allow-claude-write", &write_id, true)
+        .unwrap();
     assert_eq!(
         main_peer.lock().unwrap().permissions,
         vec![
@@ -1382,7 +1395,9 @@ fn fine_mode_redacts_high_risk_requests_allows_user_decision_and_blocks_missing_
             "{req_id}: {:?}",
             approval.payload["risk_warnings"]
         );
-        owner.approve(&format!("allow-{req_id}"), &id, true).unwrap();
+        owner
+            .approve(&format!("allow-{req_id}"), &id, true)
+            .unwrap();
         expected_decisions.push((req_id.to_owned(), ChannelPermissionDecision::AllowOnce));
     }
 
@@ -1428,7 +1443,7 @@ fn fine_mode_redacts_high_risk_requests_allows_user_decision_and_blocks_missing_
 
 #[test]
 fn confirm_wakeup_mode_holds_executor_returns_until_approved_or_dismissed_and_silent_stop_stays_quiet()
-{
+ {
     let (_fixture, harness, mut owner) = start_running(AgentRuntime::Claude, AgentRuntime::Codex);
     let main_turns_before = harness.peer("main").lock().unwrap().turns.len();
     assert_eq!(main_turns_before, 1);

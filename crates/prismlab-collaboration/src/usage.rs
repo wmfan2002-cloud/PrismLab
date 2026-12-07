@@ -247,11 +247,9 @@ impl ConversationStore {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         let order: u64 = transaction
-            .query_row(
-                "SELECT ord FROM turns WHERE id=?1",
-                [turn],
-                |row| row.get(0),
-            )
+            .query_row("SELECT ord FROM turns WHERE id=?1", [turn], |row| {
+                row.get(0)
+            })
             .optional()?
             .ok_or(E::NotFound)?;
         let previous = transaction
@@ -477,9 +475,9 @@ fn resolve_turn_cost(
         return Ok(());
     };
     usage.cost_usd = None;
-    if meter.is_some_and(|meter| {
-        meter.cumulative_regressed || meter.cumulative_covered_order.is_some()
-    }) {
+    if meter
+        .is_some_and(|meter| meter.cumulative_regressed || meter.cumulative_covered_order.is_some())
+    {
         return Ok(());
     }
     let baseline = crate::budget::prior_cumulative(connection, turn)?;

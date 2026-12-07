@@ -939,7 +939,11 @@ fn granular_domains_enforce_rules_and_sandbox_independently_and_update_worker_co
     )
     .unwrap();
     for (id, kind, input) in [
-        ("read", "Read", json!({"file_path":workspace.join("input.txt")})),
+        (
+            "read",
+            "Read",
+            json!({"file_path":workspace.join("input.txt")}),
+        ),
         (
             "edit",
             "Edit",
@@ -947,10 +951,21 @@ fn granular_domains_enforce_rules_and_sandbox_independently_and_update_worker_co
         ),
         ("test", "Bash", json!({"command":command})),
     ] {
-        let approval_id = request_claude_permission(&mut owner, &harness, "worker", id, kind, input);
-        assert_eq!(owner.state().unwrap().approvals[&approval_id].decision, None);
+        let approval_id =
+            request_claude_permission(&mut owner, &harness, "worker", id, kind, input);
+        assert_eq!(
+            owner.state().unwrap().approvals[&approval_id].decision,
+            None
+        );
     }
-    assert!(harness.peer("worker").lock().unwrap().permissions.is_empty());
+    assert!(
+        harness
+            .peer("worker")
+            .lock()
+            .unwrap()
+            .permissions
+            .is_empty()
+    );
     owner.shutdown().unwrap();
 }
 
@@ -1017,7 +1032,10 @@ fn d1_default_preserves_narrowing_across_revisions_and_retries_without_rewidenin
         "Read",
         json!({"file_path":workspace.join("input.txt")}),
     );
-    assert_eq!(owner.state().unwrap().approvals[&read_r2].decision, Some(true));
+    assert_eq!(
+        owner.state().unwrap().approvals[&read_r2].decision,
+        Some(true)
+    );
     let test_r2 = request_claude_permission(
         &mut owner,
         &harness,
@@ -1053,7 +1071,9 @@ fn d1_default_preserves_narrowing_across_revisions_and_retries_without_rewidenin
     owner
         .choose_fine_domains("allow-retry", &retry_approval_id, widened)
         .unwrap();
-    owner.approve("allow-retry", &retry_approval_id, true).unwrap();
+    owner
+        .approve("allow-retry", &retry_approval_id, true)
+        .unwrap();
     tick(&mut owner, 3);
 
     // Cannot alter the committed grant's domains after approval.

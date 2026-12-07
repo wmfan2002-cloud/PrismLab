@@ -16,8 +16,8 @@ use axum::{
 use prismlab_host::agent_config::{
     probe_discovered_version,
     update_check::{
-        AgentUpdatesView, UpdateCheckCache, extract_semver,
-        resolve_update_command_for_executable, run_agent_update_outside,
+        AgentUpdatesView, UpdateCheckCache, extract_semver, resolve_update_command_for_executable,
+        run_agent_update_outside,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -82,7 +82,10 @@ pub(crate) fn routes(agents: Arc<AgentDirectory>) -> Router {
     routes_for_projects(agents, Arc::new(OnceLock::new()))
 }
 
-pub(crate) fn routes_for_projects(agents: Arc<AgentDirectory>, projects: Arc<OnceLock<Arc<crate::projects::Projects>>>) -> Router {
+pub(crate) fn routes_for_projects(
+    agents: Arc<AgentDirectory>,
+    projects: Arc<OnceLock<Arc<crate::projects::Projects>>>,
+) -> Router {
     let state = UpdateState {
         agents,
         cache: Arc::new(UpdateCheckCache::default()),
@@ -158,9 +161,17 @@ async fn run(
     let projects = state.projects.clone();
     let result = tokio::task::spawn_blocking(move || {
         let forbidden_roots = if let Some(projects) = projects.get() {
-            projects.registry.lock().map_err(|_| ApiError::storage())?.list()?.into_iter()
-                .map(|registration| registration.workspace).collect::<Vec<_>>()
-        } else { Vec::new() };
+            projects
+                .registry
+                .lock()
+                .map_err(|_| ApiError::storage())?
+                .list()?
+                .into_iter()
+                .map(|registration| registration.workspace)
+                .collect::<Vec<_>>()
+        } else {
+            Vec::new()
+        };
         let discoveries = agents.discoveries();
         let primary = discoveries
             .iter()
@@ -168,11 +179,16 @@ async fn run(
             .and_then(|item| item.executables.first())
             .cloned()
             .ok_or_else(ApiError::invalid)?;
-        let primary_path = std::fs::canonicalize(&primary.executable).map_err(|_| ApiError::invalid())?;
+        let primary_path =
+            std::fs::canonicalize(&primary.executable).map_err(|_| ApiError::invalid())?;
         for root in &forbidden_roots {
             let root = std::fs::canonicalize(root).unwrap_or_else(|_| root.clone());
             if primary_path.starts_with(&root) {
-                return Err(ApiError { status: StatusCode::FORBIDDEN, code: "workspace_update_program", message: "更新程序不能来自项目工作区。" });
+                return Err(ApiError {
+                    status: StatusCode::FORBIDDEN,
+                    code: "workspace_update_program",
+                    message: "更新程序不能来自项目工作区。",
+                });
             }
         }
 
@@ -190,12 +206,9 @@ async fn run(
                 probed
             });
 
-        let spec = resolve_update_command_for_executable(
-            &agent_id,
-            &primary,
-            installed_before.as_deref(),
-        )
-        .ok_or_else(ApiError::invalid)?;
+        let spec =
+            resolve_update_command_for_executable(&agent_id, &primary, installed_before.as_deref())
+                .ok_or_else(ApiError::invalid)?;
 
         let execution = run_agent_update_outside(&spec, UPDATE_RUN_TIMEOUT, &forbidden_roots);
 
@@ -218,7 +231,8 @@ async fn run(
                 .is_some_and(|version| !version.trim().is_empty() && version != "0.0.0");
             let workspace_program = forbidden_roots.iter().any(|root| {
                 let root = std::fs::canonicalize(root).unwrap_or_else(|_| root.clone());
-                std::fs::canonicalize(&updated_primary.executable).is_ok_and(|program| program.starts_with(&root))
+                std::fs::canonicalize(&updated_primary.executable)
+                    .is_ok_and(|program| program.starts_with(&root))
             });
             if !has_metadata && !workspace_program {
                 let probed = probe_discovered_version(updated_primary)

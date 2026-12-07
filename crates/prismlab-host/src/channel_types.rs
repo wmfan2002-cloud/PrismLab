@@ -4,9 +4,9 @@
 
 use std::{error::Error, ffi::OsString, fmt, path::PathBuf, time::Duration};
 
+use crate::agent_config::AntigravityAuthMode;
 use prismlab_domain::{InstanceId, NativeSessionId, SessionId};
 use prismlab_runtime::process::{ProcessExit, ProcessLimits, TransportError, WriteOutcome};
-use crate::agent_config::AntigravityAuthMode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -36,9 +36,7 @@ pub struct NativeSlashCommand {
 pub fn parse_native_slash_command(text: &str) -> Option<(&str, &str)> {
     let trimmed = text.trim();
     let tail = trimmed.strip_prefix('/')?;
-    let end = tail
-        .find(char::is_whitespace)
-        .unwrap_or(tail.len());
+    let end = tail.find(char::is_whitespace).unwrap_or(tail.len());
     let name = &tail[..end];
     if name.is_empty() || name.len() > 80 {
         return None;
@@ -112,7 +110,9 @@ pub fn sanitize_native_commands(raw: Vec<NativeSlashCommand>) -> Vec<NativeSlash
         if name.is_empty()
             || name.len() > 80
             || name.starts_with("__")
-            || name.chars().any(|ch| ch.is_whitespace() || ch == '/' || ch.is_control())
+            || name
+                .chars()
+                .any(|ch| ch.is_whitespace() || ch == '/' || ch.is_control())
         {
             continue;
         }
@@ -1096,6 +1096,7 @@ impl fmt::Debug for ChannelSteeringTarget {
 /// Content-bearing variants deliberately redact their Debug representation.
 /// Assistant content is display data, never a dispatch/submission instruction.
 #[derive(Clone)]
+#[allow(clippy::large_enum_variant)]
 pub enum ChannelEvent {
     /// Control handshake permits input; Claude may announce its actual session
     /// only after the first input. This is not a native-session confirmation.
@@ -1382,8 +1383,14 @@ impl LiveSettingsOutcome {
         if self.reasoning_effort == Some(LiveSettingStatus::RequiresRestart) {
             categories.push("reasoning_effort".to_owned());
         }
-        for (name, status) in [("service_tier", self.service_tier), ("fast_mode", self.fast_mode), ("ultracode", self.ultracode)] {
-            if status == Some(LiveSettingStatus::RequiresRestart) { categories.push(name.into()); }
+        for (name, status) in [
+            ("service_tier", self.service_tier),
+            ("fast_mode", self.fast_mode),
+            ("ultracode", self.ultracode),
+        ] {
+            if status == Some(LiveSettingStatus::RequiresRestart) {
+                categories.push(name.into());
+            }
         }
         categories
     }
@@ -1391,7 +1398,8 @@ impl LiveSettingsOutcome {
     pub fn requires_restart(&self) -> bool {
         self.model == Some(LiveSettingStatus::RequiresRestart)
             || self.reasoning_effort == Some(LiveSettingStatus::RequiresRestart)
-            || [self.service_tier, self.fast_mode, self.ultracode].contains(&Some(LiveSettingStatus::RequiresRestart))
+            || [self.service_tier, self.fast_mode, self.ultracode]
+                .contains(&Some(LiveSettingStatus::RequiresRestart))
     }
 
     pub fn applied_any_live(&self) -> bool {
@@ -1401,8 +1409,14 @@ impl LiveSettingsOutcome {
         ) || matches!(
             self.reasoning_effort,
             Some(LiveSettingStatus::AppliedNow | LiveSettingStatus::NextTurn)
-        )
-            || [self.service_tier, self.fast_mode, self.ultracode].iter().any(|status| matches!(status, Some(LiveSettingStatus::AppliedNow | LiveSettingStatus::NextTurn)))
+        ) || [self.service_tier, self.fast_mode, self.ultracode]
+            .iter()
+            .any(|status| {
+                matches!(
+                    status,
+                    Some(LiveSettingStatus::AppliedNow | LiveSettingStatus::NextTurn)
+                )
+            })
     }
 }
 
@@ -1539,7 +1553,10 @@ mod compaction_support_tests {
             ControlDriver::ClaudeStreamJson,
         ] {
             let support = compaction_support(driver, NativeControlMode::Automatic);
-            assert!(support.supported, "{driver:?} Automatic should be supported");
+            assert!(
+                support.supported,
+                "{driver:?} Automatic should be supported"
+            );
             assert!(
                 support.experimental,
                 "{driver:?} Automatic should be labelled experimental"
@@ -1564,10 +1581,17 @@ mod compaction_support_tests {
                 .is_some_and(|reason| reason.contains("--disable-slash-commands"))
         );
 
-        let claude_summary =
-            compaction_support(ControlDriver::ClaudeStreamJson, NativeControlMode::SummaryOnly);
+        let claude_summary = compaction_support(
+            ControlDriver::ClaudeStreamJson,
+            NativeControlMode::SummaryOnly,
+        );
         assert!(!claude_summary.supported);
-        assert!(claude_summary.reason.as_deref().is_some_and(|r| !r.is_empty()));
+        assert!(
+            claude_summary
+                .reason
+                .as_deref()
+                .is_some_and(|r| !r.is_empty())
+        );
 
         for mode in [
             NativeControlMode::Automatic,
@@ -1600,7 +1624,10 @@ mod compaction_support_tests {
 
     #[test]
     fn native_slash_command_parser_and_sanitizer_work_accurately() {
-        assert_eq!(parse_native_slash_command("/compact"), Some(("compact", "")));
+        assert_eq!(
+            parse_native_slash_command("/compact"),
+            Some(("compact", ""))
+        );
         assert_eq!(
             parse_native_slash_command("  /compact 只保留架构决策  "),
             Some(("compact", "只保留架构决策"))

@@ -26,8 +26,8 @@ mod native_edit;
 mod native_header_secrets;
 pub mod native_mcp;
 pub mod native_models;
-pub(crate) mod pe_version;
 mod paired_targets;
+pub(crate) mod pe_version;
 pub mod provider_accounts;
 pub mod resources;
 mod search_path;
@@ -50,7 +50,8 @@ pub use native_header_secrets::{
 };
 pub use paired_targets::{codebuddy_custom_layout, paired_config_paths, paired_project_override};
 pub use provider_accounts::{
-    AgentModelSource, ModelSourceMode, ProviderAccount, ProviderAccountAuthKind, ProviderAccountStatus,
+    AgentModelSource, ModelSourceMode, ProviderAccount, ProviderAccountAuthKind,
+    ProviderAccountStatus,
 };
 pub use search_path::{FreshSearchPath, fresh_search_path};
 pub use store::{

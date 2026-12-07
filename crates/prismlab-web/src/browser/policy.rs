@@ -5,7 +5,10 @@ use std::{
     fmt,
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
     str::FromStr,
-    sync::{RwLock, atomic::{AtomicU16, Ordering}},
+    sync::{
+        RwLock,
+        atomic::{AtomicU16, Ordering},
+    },
 };
 
 use serde::{Deserialize, Serialize};
@@ -86,20 +89,28 @@ impl NetworkPolicy {
         let mut checked = HashSet::new();
         for value in origins {
             let url = validate_navigation_url(value)?;
-            let origin = url.origin.ok_or(PolicyError::InvalidAuthority("a private origin must be HTTP or HTTPS"))?;
+            let origin = url.origin.ok_or(PolicyError::InvalidAuthority(
+                "a private origin must be HTTP or HTTPS",
+            ))?;
             if value.trim_end_matches('/') != origin.to_string() {
-                return Err(PolicyError::InvalidAuthority("allowlist entries must be exact origins without paths"));
+                return Err(PolicyError::InvalidAuthority(
+                    "allowlist entries must be exact origins without paths",
+                ));
             }
             checked.insert(origin);
         }
-        *self.private_origins.write().map_err(|_| PolicyError::InvalidAuthority("network policy is unavailable"))? = checked;
+        *self
+            .private_origins
+            .write()
+            .map_err(|_| PolicyError::InvalidAuthority("network policy is unavailable"))? = checked;
         Ok(())
     }
 
     pub(crate) fn check_origin(&self, origin: &ParsedOrigin) -> Result<(), String> {
         let host = origin.host.trim_matches(['[', ']']).trim_end_matches('.');
         if host.eq_ignore_ascii_case("metadata.google.internal")
-            || host.eq_ignore_ascii_case("instance-data.ec2.internal") {
+            || host.eq_ignore_ascii_case("instance-data.ec2.internal")
+        {
             return Err("浏览器禁止访问云元数据服务。".into());
         }
         if let Ok(ip) = host.parse::<IpAddr>() {
@@ -109,33 +120,51 @@ impl NetworkPolicy {
             return Err("浏览器默认禁止访问私有网络；请在可信启动配置 PRISMLAB_BROWSER_ALLOWED_ORIGINS 中明确允许该源。".into());
         }
         if (host.eq_ignore_ascii_case("localhost") || host.ends_with(".localhost"))
-            && origin.port == self.service_port.load(Ordering::Acquire) {
+            && origin.port == self.service_port.load(Ordering::Acquire)
+        {
             return Err("浏览器禁止访问 PrismLab 服务自身。".into());
         }
         Ok(())
     }
 
     fn allowed(&self, origin: &ParsedOrigin) -> bool {
-        self.private_origins.read().is_ok_and(|origins| origins.contains(origin))
+        self.private_origins
+            .read()
+            .is_ok_and(|origins| origins.contains(origin))
     }
 
     pub(crate) async fn check_resolved_origin(&self, origin: &ParsedOrigin) -> Result<(), String> {
         self.check_origin(origin)?;
         let host = origin.host.trim_matches(['[', ']']);
-        let addresses = tokio::time::timeout(std::time::Duration::from_secs(10), tokio::net::lookup_host((host, origin.port)))
-            .await.map_err(|_| "浏览器目标地址解析超时。".to_owned())?
-            .map_err(|_| "无法解析浏览器目标地址。".to_owned())?
-            .collect::<Vec<_>>();
+        let addresses = tokio::time::timeout(
+            std::time::Duration::from_secs(10),
+            tokio::net::lookup_host((host, origin.port)),
+        )
+        .await
+        .map_err(|_| "浏览器目标地址解析超时。".to_owned())?
+        .map_err(|_| "无法解析浏览器目标地址。".to_owned())?
+        .collect::<Vec<_>>();
         self.check_addresses(origin, &addresses)
     }
 
-    pub(crate) fn check_addresses(&self, origin: &ParsedOrigin, addresses: &[SocketAddr]) -> Result<(), String> {
-        if addresses.is_empty() { return Err("浏览器目标未解析到地址。".into()); }
+    pub(crate) fn check_addresses(
+        &self,
+        origin: &ParsedOrigin,
+        addresses: &[SocketAddr],
+    ) -> Result<(), String> {
+        if addresses.is_empty() {
+            return Err("浏览器目标未解析到地址。".into());
+        }
         let service_port = self.service_port.load(Ordering::Acquire);
         for address in addresses {
             let ip = address.ip();
-            let v4 = match ip { IpAddr::V4(ip) => Some(ip), IpAddr::V6(ip) => ip.to_ipv4_mapped() };
-            if v4.is_some_and(|ip| ip.is_link_local()) || matches!(ip, IpAddr::V6(ip) if (ip.segments()[0] & 0xffc0) == 0xfe80) {
+            let v4 = match ip {
+                IpAddr::V4(ip) => Some(ip),
+                IpAddr::V6(ip) => ip.to_ipv4_mapped(),
+            };
+            if v4.is_some_and(|ip| ip.is_link_local())
+                || matches!(ip, IpAddr::V6(ip) if (ip.segments()[0] & 0xffc0) == 0xfe80)
+            {
                 return Err("浏览器禁止访问云元数据及链路本地地址。".into());
             }
             if service_port != 0 && origin.port == service_port {
@@ -461,30 +490,82 @@ pub(crate) fn truncate_chars(input: &str, max_chars: usize) -> String {
 mod network_tests {
     use super::*;
 
-    fn origin(url: &str) -> ParsedOrigin { validate_navigation_url(url).unwrap().origin.unwrap() }
+    fn origin(url: &str) -> ParsedOrigin {
+        validate_navigation_url(url).unwrap().origin.unwrap()
+    }
 
     #[test]
     fn private_access_requires_exact_origin_and_metadata_and_lab_remain_forbidden() {
         let policy = NetworkPolicy::default();
         policy.set_service_port(3847);
-        for url in ["http://127.0.0.1:8000", "https://10.0.0.1", "http://169.254.169.254", "http://[::ffff:169.254.169.254]"] {
+        for url in [
+            "http://127.0.0.1:8000",
+            "https://10.0.0.1",
+            "http://169.254.169.254",
+            "http://[::ffff:169.254.169.254]",
+        ] {
             assert!(policy.check_origin(&origin(url)).is_err());
         }
-        policy.set_private_origins(&["http://127.0.0.1:8000".into(), "http://127.0.0.1:3847".into(), "http://169.254.169.254".into()]).unwrap();
-        assert!(policy.check_origin(&origin("http://127.0.0.1:8000")).is_ok());
-        assert!(policy.check_origin(&origin("http://127.0.0.1:8001")).is_err());
-        assert!(policy.check_origin(&origin("http://127.0.0.1:3847")).is_err());
-        assert!(policy.check_origin(&origin("http://169.254.169.254")).is_err());
-        assert!(policy.set_private_origins(&["http://127.0.0.1:8000/path".into()]).is_err());
+        policy
+            .set_private_origins(&[
+                "http://127.0.0.1:8000".into(),
+                "http://127.0.0.1:3847".into(),
+                "http://169.254.169.254".into(),
+            ])
+            .unwrap();
+        assert!(
+            policy
+                .check_origin(&origin("http://127.0.0.1:8000"))
+                .is_ok()
+        );
+        assert!(
+            policy
+                .check_origin(&origin("http://127.0.0.1:8001"))
+                .is_err()
+        );
+        assert!(
+            policy
+                .check_origin(&origin("http://127.0.0.1:3847"))
+                .is_err()
+        );
+        assert!(
+            policy
+                .check_origin(&origin("http://169.254.169.254"))
+                .is_err()
+        );
+        assert!(
+            policy
+                .set_private_origins(&["http://127.0.0.1:8000/path".into()])
+                .is_err()
+        );
     }
 
     #[test]
     fn every_resolved_address_is_checked_before_connecting() {
         let policy = NetworkPolicy::default();
         let origin = origin("https://public.example");
-        assert!(policy.check_addresses(&origin, &[SocketAddr::from(([93,184,216,34],443))]).is_ok());
-        for private in [[127,0,0,1], [10,0,0,1], [169,254,169,254], [198,18,0,1]] {
-            assert!(policy.check_addresses(&origin, &[SocketAddr::from(([93,184,216,34],443)), SocketAddr::from((private,443))]).is_err());
+        assert!(
+            policy
+                .check_addresses(&origin, &[SocketAddr::from(([93, 184, 216, 34], 443))])
+                .is_ok()
+        );
+        for private in [
+            [127, 0, 0, 1],
+            [10, 0, 0, 1],
+            [169, 254, 169, 254],
+            [198, 18, 0, 1],
+        ] {
+            assert!(
+                policy
+                    .check_addresses(
+                        &origin,
+                        &[
+                            SocketAddr::from(([93, 184, 216, 34], 443)),
+                            SocketAddr::from((private, 443))
+                        ]
+                    )
+                    .is_err()
+            );
         }
     }
 }

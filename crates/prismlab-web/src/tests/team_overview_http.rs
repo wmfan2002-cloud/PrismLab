@@ -792,8 +792,14 @@ async fn team_overview_registry_contention_does_not_block_async_workers() {
     let elapsed = started.elapsed();
     let _ = release.send(());
     holder.await.unwrap();
-    assert!(yielded.is_err(), "registry contention blocked the async timer");
-    assert!(elapsed < Duration::from_secs(1), "async timer was blocked for {elapsed:?}");
+    assert!(
+        yielded.is_err(),
+        "registry contention blocked the async timer"
+    );
+    assert!(
+        elapsed < Duration::from_secs(1),
+        "async timer was blocked for {elapsed:?}"
+    );
     assert_eq!(reading.await.0, StatusCode::OK);
 }
 
@@ -804,7 +810,10 @@ struct DetachedReadFactory {
 
 impl ChannelFactory for DetachedReadFactory {
     fn availability(&self, _: &AgentInstance) -> Availability {
-        Availability { availability: "available", detail: Some("synthetic".into()) }
+        Availability {
+            availability: "available",
+            detail: Some("synthetic".into()),
+        }
     }
 
     fn detached_availability(
@@ -814,9 +823,15 @@ impl ChannelFactory for DetachedReadFactory {
         let reads = self.reads.clone();
         Some(Arc::new(move |_| {
             let owner = owner.lock().unwrap().as_ref().unwrap().upgrade().unwrap();
-            assert!(owner.try_lock().is_ok(), "availability read held the owner lock");
+            assert!(
+                owner.try_lock().is_ok(),
+                "availability read held the owner lock"
+            );
             reads.fetch_add(1, Ordering::SeqCst);
-            Availability { availability: "available", detail: Some("synthetic".into()) }
+            Availability {
+                availability: "available",
+                detail: Some("synthetic".into()),
+            }
         }))
     }
 
@@ -832,28 +847,50 @@ async fn instance_and_overview_availability_reads_release_owner_and_keep_factory
     let reads = Arc::new(AtomicUsize::new(0));
     let server = LocalServer::bind_with_channels(
         fixture.config(),
-        Box::new(DetachedReadFactory { owner: owner.clone(), reads: reads.clone() }),
-    ).await.unwrap();
+        Box::new(DetachedReadFactory {
+            owner: owner.clone(),
+            reads: reads.clone(),
+        }),
+    )
+    .await
+    .unwrap();
     let state = server.default_project();
     *owner.lock().unwrap() = Some(Arc::downgrade(&state.owned));
     configure(&state, "Detached", Some("chosen-model"));
     let expected = {
         let owner = state.owned.lock().unwrap();
         let state = owner.state().unwrap();
-        state.instances.values().map(|instance| {
-            crate::projects::instance_value(&owner, &server.projects.agents, instance).unwrap()
-        }).collect::<Vec<_>>()
+        state
+            .instances
+            .values()
+            .map(|instance| {
+                crate::projects::instance_value(&owner, &server.projects.agents, instance).unwrap()
+            })
+            .collect::<Vec<_>>()
     };
-    let (status, instances) = request(&server, "GET", &format!("{PROJECT}/instances"), Value::Null).await;
+    let (status, instances) =
+        request(&server, "GET", &format!("{PROJECT}/instances"), Value::Null).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(instances["items"], json!(expected));
     assert_eq!(reads.load(Ordering::SeqCst), 3);
-    state.owned.lock().unwrap().conversation.decide("automatic-roster", None, &"seed", |state| {
-        state.executor_ids.clear();
-        Ok(())
-    }).unwrap();
+    state
+        .owned
+        .lock()
+        .unwrap()
+        .conversation
+        .decide("automatic-roster", None, &"seed", |state| {
+            state.executor_ids.clear();
+            Ok(())
+        })
+        .unwrap();
     let overview = read(&server).await;
-    assert_eq!(detail(&overview, "default")["collaborators"].as_array().unwrap().len(), 3);
+    assert_eq!(
+        detail(&overview, "default")["collaborators"]
+            .as_array()
+            .unwrap()
+            .len(),
+        3
+    );
     assert_eq!(reads.load(Ordering::SeqCst), 6);
     let expected = {
         let owner = state.owned.lock().unwrap();

@@ -95,24 +95,32 @@ async fn upload(
 }
 
 fn ordinary(metadata: &Metadata) -> bool {
-    if metadata.file_type().is_symlink() { return false; }
+    if metadata.file_type().is_symlink() {
+        return false;
+    }
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;
-        if metadata.file_attributes() & 0x0400 != 0 { return false; }
+        if metadata.file_attributes() & 0x0400 != 0 {
+            return false;
+        }
     }
     true
 }
 
 fn unsafe_path() -> std::io::Error {
-    std::io::Error::new(std::io::ErrorKind::PermissionDenied, "attachment path is not an ordinary workspace directory")
+    std::io::Error::new(
+        std::io::ErrorKind::PermissionDenied,
+        "attachment path is not an ordinary workspace directory",
+    )
 }
 
 fn nofollow(options: &mut OpenOptions, directory: bool) {
     #[cfg(windows)]
     {
         use std::os::windows::fs::OpenOptionsExt;
-        options.share_mode(0x0001 | 0x0002)
+        options
+            .share_mode(0x0001 | 0x0002)
             .custom_flags(0x0020_0000 | if directory { 0x0200_0000 } else { 0 });
     }
     #[cfg(unix)]
@@ -140,45 +148,78 @@ impl AttachmentDirectory {
     pub(crate) fn create_new(&self, name: &str) -> std::io::Result<File> {
         if FsPath::new(name).components().count() != 1
             || name.contains(['/', '\\', ':'])
-            || !matches!(FsPath::new(name).components().next(), Some(std::path::Component::Normal(_)))
-        { return Err(unsafe_path()); }
+            || !matches!(
+                FsPath::new(name).components().next(),
+                Some(std::path::Component::Normal(_))
+            )
+        {
+            return Err(unsafe_path());
+        }
         for directory in [&self.workspace, &self.workspace.join(DIRECTORY), &self.path] {
             let metadata = fs::symlink_metadata(directory)?;
-            if !metadata.is_dir() || !ordinary(&metadata) { return Err(unsafe_path()); }
+            if !metadata.is_dir() || !ordinary(&metadata) {
+                return Err(unsafe_path());
+            }
         }
-        if !fs::canonicalize(&self.path)?.starts_with(&self.workspace) { return Err(unsafe_path()); }
+        if !fs::canonicalize(&self.path)?.starts_with(&self.workspace) {
+            return Err(unsafe_path());
+        }
         #[cfg(any(target_os = "linux", target_os = "android"))]
         let path = {
             use std::os::fd::AsRawFd;
-            let directory = PathBuf::from(format!("/proc/self/fd/{}", self.guards.last().ok_or_else(unsafe_path)?.as_raw_fd()));
-            if fs::canonicalize(&directory)? != self.path { return Err(unsafe_path()); }
+            let directory = PathBuf::from(format!(
+                "/proc/self/fd/{}",
+                self.guards.last().ok_or_else(unsafe_path)?.as_raw_fd()
+            ));
+            if fs::canonicalize(&directory)? != self.path {
+                return Err(unsafe_path());
+            }
             directory.join(name)
         };
         #[cfg(not(any(target_os = "linux", target_os = "android")))]
-        let path = { let _ = &self.guards; self.path.join(name) };
+        let path = {
+            let _ = &self.guards;
+            self.path.join(name)
+        };
         let mut options = OpenOptions::new();
         nofollow(&mut options, false);
         let file = options.write(true).create_new(true).open(path)?;
         let metadata = file.metadata()?;
         #[cfg(windows)]
-        let links = u64::from(winapi_util::file::information(&file)?.number_of_links());
+        let links = winapi_util::file::information(&file)?.number_of_links();
         #[cfg(unix)]
-        let links = { use std::os::unix::fs::MetadataExt; metadata.nlink() };
+        let links = {
+            use std::os::unix::fs::MetadataExt;
+            metadata.nlink()
+        };
         #[cfg(not(any(unix, windows)))]
         let links = 1;
-        if !metadata.is_file() || !ordinary(&metadata) || links != 1 { return Err(unsafe_path()); }
+        if !metadata.is_file() || !ordinary(&metadata) || links != 1 {
+            return Err(unsafe_path());
+        }
         Ok(file)
     }
 }
 
 /// Create only checked immediate children; never traverse an existing link or junction.
-pub(crate) fn attachment_directory(workspace: &FsPath, day: &str) -> std::io::Result<AttachmentDirectory> {
-    if day.is_empty() || !day.bytes().all(|byte| byte.is_ascii_digit() || byte == b'-') { return Err(unsafe_path()); }
+pub(crate) fn attachment_directory(
+    workspace: &FsPath,
+    day: &str,
+) -> std::io::Result<AttachmentDirectory> {
+    if day.is_empty()
+        || !day
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || byte == b'-')
+    {
+        return Err(unsafe_path());
+    }
     let workspace = fs::canonicalize(workspace)?;
     let mut guards = Vec::new();
     let mut path = workspace.clone();
     for component in [None, Some(DIRECTORY), Some(day)] {
-        if let Some(component) = component { path.push(component); }
+        if let Some(component) = component {
+            path.push(component);
+        }
         match fs::symlink_metadata(&path) {
             Ok(metadata) if metadata.is_dir() && ordinary(&metadata) => {}
             Ok(_) => return Err(unsafe_path()),
@@ -189,7 +230,9 @@ pub(crate) fn attachment_directory(workspace: &FsPath, day: &str) -> std::io::Re
                     Err(error) => return Err(error),
                 }
                 let metadata = fs::symlink_metadata(&path)?;
-                if !metadata.is_dir() || !ordinary(&metadata) { return Err(unsafe_path()); }
+                if !metadata.is_dir() || !ordinary(&metadata) {
+                    return Err(unsafe_path());
+                }
             }
             Err(error) => return Err(error),
         }
@@ -197,18 +240,31 @@ pub(crate) fn attachment_directory(workspace: &FsPath, day: &str) -> std::io::Re
         nofollow(&mut options, true);
         let handle = options.read(true).open(&path)?;
         let metadata = handle.metadata()?;
-        if !metadata.is_dir() || !ordinary(&metadata) { return Err(unsafe_path()); }
+        if !metadata.is_dir() || !ordinary(&metadata) {
+            return Err(unsafe_path());
+        }
         guards.push(handle);
     }
     let path = fs::canonicalize(path)?;
-    if !path.starts_with(&workspace) { return Err(unsafe_path()); }
+    if !path.starts_with(&workspace) {
+        return Err(unsafe_path());
+    }
     #[cfg(any(target_os = "linux", target_os = "android"))]
     {
         use std::os::fd::AsRawFd;
-        let anchor = format!("/proc/self/fd/{}", guards.last().ok_or_else(unsafe_path)?.as_raw_fd());
-        if fs::canonicalize(anchor)? != path { return Err(unsafe_path()); }
+        let anchor = format!(
+            "/proc/self/fd/{}",
+            guards.last().ok_or_else(unsafe_path)?.as_raw_fd()
+        );
+        if fs::canonicalize(anchor)? != path {
+            return Err(unsafe_path());
+        }
     }
-    Ok(AttachmentDirectory { path, workspace, guards })
+    Ok(AttachmentDirectory {
+        path,
+        workspace,
+        guards,
+    })
 }
 
 /// The last component of what the browser called the file, kept readable:
@@ -280,7 +336,10 @@ mod path_tests {
     use super::*;
 
     fn scratch() -> PathBuf {
-        let root = std::env::temp_dir().join(format!("prismlab-attachment-path-{}", prismlab_collaboration::fresh_id("test-").unwrap()));
+        let root = std::env::temp_dir().join(format!(
+            "prismlab-attachment-path-{}",
+            prismlab_collaboration::fresh_id("test-").unwrap()
+        ));
         fs::create_dir(&root).unwrap();
         root
     }
@@ -293,7 +352,8 @@ mod path_tests {
     #[cfg(windows)]
     fn link_directory(source: &FsPath, destination: &FsPath) {
         use std::os::windows::process::CommandExt;
-        let powershell = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32/WindowsPowerShell/v1.0/powershell.exe");
+        let powershell = PathBuf::from(std::env::var_os("SystemRoot").unwrap())
+            .join("System32/WindowsPowerShell/v1.0/powershell.exe");
         let status = std::process::Command::new(powershell)
             .args(["-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference='Stop'; New-Item -ItemType Junction -Path $env:PRISMLAB_TEST_LINK -Target $env:PRISMLAB_TEST_TARGET | Out-Null"])
             .env("PRISMLAB_TEST_LINK", destination).env("PRISMLAB_TEST_TARGET", source)
@@ -304,33 +364,53 @@ mod path_tests {
     #[cfg(any(unix, windows))]
     #[test]
     fn upload_and_screenshot_refuse_links_before_creating_day_directory() {
-        let root = scratch(); let workspace = root.join("workspace"); let outside = root.join("outside");
-        fs::create_dir(&workspace).unwrap(); fs::create_dir(&outside).unwrap();
+        let root = scratch();
+        let workspace = root.join("workspace");
+        let outside = root.join("outside");
+        fs::create_dir(&workspace).unwrap();
+        fs::create_dir(&outside).unwrap();
         let link = workspace.join("attachments");
         link_directory(&outside, &link);
         assert!(attachment_directory(&workspace, "2026-12-06").is_err());
         assert!(crate::browser::hub::save_png_attachment(&workspace, None, b"png").is_err());
         assert_eq!(fs::read_dir(&outside).unwrap().count(), 0);
-        #[cfg(windows)] fs::remove_dir(&link).unwrap();
-        #[cfg(unix)] fs::remove_file(&link).unwrap();
+        #[cfg(windows)]
+        fs::remove_dir(&link).unwrap();
+        #[cfg(unix)]
+        fs::remove_file(&link).unwrap();
         fs::create_dir(&link).unwrap();
-        let day = link.join("2026-12-06"); link_directory(&outside, &day);
+        let day = link.join("2026-12-06");
+        link_directory(&outside, &day);
         assert!(attachment_directory(&workspace, "2026-12-06").is_err());
         assert_eq!(fs::read_dir(&outside).unwrap().count(), 0);
-        #[cfg(windows)] fs::remove_dir(&day).unwrap();
-        #[cfg(unix)] fs::remove_file(&day).unwrap();
-        fs::remove_dir(link).unwrap(); fs::remove_dir(workspace).unwrap(); fs::remove_dir(outside).unwrap(); fs::remove_dir(root).unwrap();
+        #[cfg(windows)]
+        fs::remove_dir(&day).unwrap();
+        #[cfg(unix)]
+        fs::remove_file(&day).unwrap();
+        fs::remove_dir(link).unwrap();
+        fs::remove_dir(workspace).unwrap();
+        fs::remove_dir(outside).unwrap();
+        fs::remove_dir(root).unwrap();
     }
 
     #[test]
     fn new_attachments_are_single_link_and_never_overwrite_existing_files() {
         let root = scratch();
         let directory = attachment_directory(&root, "2026-12-06").unwrap();
-        let mut file = directory.create_new("note.txt").unwrap(); file.write_all(b"saved").unwrap(); drop(file);
-        assert_eq!(directory.create_new("note.txt").unwrap_err().kind(), std::io::ErrorKind::AlreadyExists);
+        let mut file = directory.create_new("note.txt").unwrap();
+        file.write_all(b"saved").unwrap();
+        drop(file);
+        assert_eq!(
+            directory.create_new("note.txt").unwrap_err().kind(),
+            std::io::ErrorKind::AlreadyExists
+        );
         assert!(directory.create_new("../escape.txt").is_err());
         assert_eq!(fs::read(directory.path.join("note.txt")).unwrap(), b"saved");
-        let path = directory.path.clone(); drop(directory);
-        fs::remove_file(path.join("note.txt")).unwrap(); fs::remove_dir(path).unwrap(); fs::remove_dir(root.join("attachments")).unwrap(); fs::remove_dir(root).unwrap();
+        let path = directory.path.clone();
+        drop(directory);
+        fs::remove_file(path.join("note.txt")).unwrap();
+        fs::remove_dir(path).unwrap();
+        fs::remove_dir(root.join("attachments")).unwrap();
+        fs::remove_dir(root).unwrap();
     }
 }

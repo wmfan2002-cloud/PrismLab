@@ -122,17 +122,47 @@ struct Inventory {
     failed: bool,
 }
 
-fn model_metadata(model: &Value, runtime: &str, source: &'static str) -> Option<NativeModelMetadata> {
-    let count = |value: &Value| value.as_u64().filter(|value| (1..=9_007_199_254_740_991).contains(value));
+fn model_metadata(
+    model: &Value,
+    runtime: &str,
+    source: &'static str,
+) -> Option<NativeModelMetadata> {
+    let count = |value: &Value| {
+        value
+            .as_u64()
+            .filter(|value| (1..=9_007_199_254_740_991).contains(value))
+    };
     let (context, output, inputs) = match runtime {
-        "codex" => (&model["context_window"], &model["max_output_tokens"], &model["input_modalities"]),
-        "pi" => (&model["contextWindow"], &model["maxTokens"], &model["input"]),
-        "opencode" => (&model["limit"]["context"], &model["limit"]["output"], &model["modalities"]["input"]),
-        "kimi" => (&model["max_context_size"], &model["max_output_tokens"], &model["capabilities"]),
+        "codex" => (
+            &model["context_window"],
+            &model["max_output_tokens"],
+            &model["input_modalities"],
+        ),
+        "pi" => (
+            &model["contextWindow"],
+            &model["maxTokens"],
+            &model["input"],
+        ),
+        "opencode" => (
+            &model["limit"]["context"],
+            &model["limit"]["output"],
+            &model["modalities"]["input"],
+        ),
+        "kimi" => (
+            &model["max_context_size"],
+            &model["max_output_tokens"],
+            &model["capabilities"],
+        ),
         _ => return None,
     };
     let mut modalities = Vec::new();
-    for input in inputs.as_array().into_iter().flatten().filter_map(Value::as_str).take(16) {
+    for input in inputs
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .take(16)
+    {
         if matches!(input, "text" | "image" | "audio" | "video" | "pdf")
             && !modalities.iter().any(|value| value == input)
         {
@@ -147,9 +177,8 @@ fn model_metadata(model: &Value, runtime: &str, source: &'static str) -> Option<
         tool_call: model["tool_call"].as_bool(),
         reasoning: model["reasoning"].as_bool().or_else(|| {
             (runtime == "codex"
-                && codex_reasoning_options(model, "")
-                    .is_some_and(|options| options.selectable))
-                .then_some(true)
+                && codex_reasoning_options(model, "").is_some_and(|options| options.selectable))
+            .then_some(true)
         }),
     };
     (metadata.context_tokens.is_some()
@@ -157,7 +186,7 @@ fn model_metadata(model: &Value, runtime: &str, source: &'static str) -> Option<
         || !metadata.inputs.is_empty()
         || metadata.tool_call.is_some()
         || metadata.reasoning.is_some())
-        .then_some(metadata)
+    .then_some(metadata)
 }
 
 fn text(value: Option<&Value>) -> Option<String> {
@@ -179,28 +208,27 @@ impl Inventory {
     ) {
         if let Some(id) =
             id.filter(|id| !id.is_empty() && id.len() <= 512 && !id.chars().any(char::is_control))
+            && self.items.len() < MAX_NATIVE_MODEL_CHOICES
         {
-            if self.items.len() < MAX_NATIVE_MODEL_CHOICES {
-                let wire_model = self.items.get(&id).and_then(|item| item.wire_model.clone());
-                let thinking = self.items.get(&id).and_then(|item| item.thinking.clone());
-                let metadata = self.items.get(&id).and_then(|item| item.metadata.clone());
-                let controls = self.items.get(&id).and_then(|item| item.controls.clone());
-                self.items.insert(
-                    id.clone(),
-                    NativeModelChoice {
-                        label: label
-                            .or_else(|| self.items.get(&id).map(|item| item.label.clone()))
-                            .unwrap_or_else(|| id.clone()),
-                        id,
-                        source,
-                        detail: detail.into(),
-                        wire_model,
-                        thinking,
-                        metadata,
-                        controls,
-                    },
-                );
-            }
+            let wire_model = self.items.get(&id).and_then(|item| item.wire_model.clone());
+            let thinking = self.items.get(&id).and_then(|item| item.thinking.clone());
+            let metadata = self.items.get(&id).and_then(|item| item.metadata.clone());
+            let controls = self.items.get(&id).and_then(|item| item.controls.clone());
+            self.items.insert(
+                id.clone(),
+                NativeModelChoice {
+                    label: label
+                        .or_else(|| self.items.get(&id).map(|item| item.label.clone()))
+                        .unwrap_or_else(|| id.clone()),
+                    id,
+                    source,
+                    detail: detail.into(),
+                    wire_model,
+                    thinking,
+                    metadata,
+                    controls,
+                },
+            );
         }
     }
     fn read(&mut self, path: &Path) -> Option<Value> {
@@ -233,7 +261,10 @@ impl Inventory {
                 toml::from_str::<toml::Value>(body)
                     .ok()
                     .and_then(|value| serde_json::to_value(value).ok())
-            } else if path.extension().is_some_and(|ext| ext == "yml" || ext == "yaml") {
+            } else if path
+                .extension()
+                .is_some_and(|ext| ext == "yml" || ext == "yaml")
+            {
                 omp_yaml::parse(body)
             } else {
                 CstRootNode::parse(
@@ -472,13 +503,15 @@ pub fn native_model_choices(
             // npm installation that happens to coexist with a native binary.
             // Discovery already reads the PE version when package metadata
             // is absent; a missing version must not read the same image again.
-            let installed_version = super::discover_agent(entry, environment).executables
-                .first().and_then(|executable| executable.package_version.clone());
+            let installed_version = super::discover_agent(entry, environment)
+                .executables
+                .first()
+                .and_then(|executable| executable.package_version.clone());
             let mut docs = Vec::new();
-            if let Some(root) = &root {
-                if let Some(doc) = out.read(&root.join("settings.json")) {
-                    docs.push(doc);
-                }
+            if let Some(root) = &root
+                && let Some(doc) = out.read(&root.join("settings.json"))
+            {
+                docs.push(doc);
             }
             if let Some(workspace) = workspace {
                 for file in [".claude/settings.json", ".claude/settings.local.json"] {
@@ -503,8 +536,12 @@ pub fn native_model_choices(
                         "CLAUDE_CODE_EFFORT_LEVEL",
                     ] {
                         let value = if name == "CLAUDE_CODE_MODEL_CAPABILITIES" {
-                            values.get(name).and_then(Value::as_str)
-                                .filter(|value| value.len() <= 8000 && !value.chars().any(char::is_control))
+                            values
+                                .get(name)
+                                .and_then(Value::as_str)
+                                .filter(|value| {
+                                    value.len() <= 8000 && !value.chars().any(char::is_control)
+                                })
                                 .map(str::to_owned)
                         } else {
                             text(values.get(name))
@@ -515,26 +552,23 @@ pub fn native_model_choices(
                     }
                 }
                 let configured_model = doc.get("model").and_then(|value| text(Some(value)));
-                let selected_model = env
-                    .get("ANTHROPIC_MODEL")
-                    .cloned()
-                    .or_else(|| {
-                        configured_model.clone().map(|model| match model.as_str() {
-                            "sonnet" => env
-                                .get("ANTHROPIC_DEFAULT_SONNET_MODEL")
-                                .cloned()
-                                .unwrap_or(model),
-                            "opus" => env
-                                .get("ANTHROPIC_DEFAULT_OPUS_MODEL")
-                                .cloned()
-                                .unwrap_or(model),
-                            "haiku" => env
-                                .get("ANTHROPIC_DEFAULT_HAIKU_MODEL")
-                                .cloned()
-                                .unwrap_or(model),
-                            _ => model,
-                        })
-                    });
+                let selected_model = env.get("ANTHROPIC_MODEL").cloned().or_else(|| {
+                    configured_model.clone().map(|model| match model.as_str() {
+                        "sonnet" => env
+                            .get("ANTHROPIC_DEFAULT_SONNET_MODEL")
+                            .cloned()
+                            .unwrap_or(model),
+                        "opus" => env
+                            .get("ANTHROPIC_DEFAULT_OPUS_MODEL")
+                            .cloned()
+                            .unwrap_or(model),
+                        "haiku" => env
+                            .get("ANTHROPIC_DEFAULT_HAIKU_MODEL")
+                            .cloned()
+                            .unwrap_or(model),
+                        _ => model,
+                    })
+                });
                 out.selected(
                     selected_model
                         .as_ref()
@@ -665,22 +699,41 @@ pub fn native_model_choices(
                     )
                 });
                 let configured = docs.iter().rev().find_map(|doc| {
-                    resolved.and_then(|model| doc.get("modelSettings")?.get(model)?.get("effortLevel"))
+                    resolved
+                        .and_then(|model| doc.get("modelSettings")?.get(model)?.get("effortLevel"))
                 });
                 if let Some(options) = &mut item.thinking {
-                    let current = env.get("CLAUDE_CODE_EFFORT_LEVEL").cloned()
+                    let current = env
+                        .get("CLAUDE_CODE_EFFORT_LEVEL")
+                        .cloned()
                         .or_else(|| text(configured))
-                        .or_else(|| (out.default.as_ref() == Some(id)).then(|| out.thinking.clone()).flatten())
+                        .or_else(|| {
+                            (out.default.as_ref() == Some(id))
+                                .then(|| out.thinking.clone())
+                                .flatten()
+                        })
                         .or_else(|| options.current.clone());
-                    options.current = current.filter(|level| options.options.iter().any(|choice| choice.value == *level));
+                    options.current = current.filter(|level| {
+                        options.options.iter().any(|choice| choice.value == *level)
+                    });
                 }
                 // Native 2.1.329 exposes these as separate boolean flag settings.
-                let flag = |key: &str| docs.iter().rev().find_map(|doc| {
-                    doc.get("modelSettings").and_then(|settings| settings.get(id)
-                        .or_else(|| resolved.and_then(|model| settings.get(model))))
-                        .and_then(|settings| settings.get(key)).and_then(Value::as_bool)
-                        .or_else(|| doc.get(key).and_then(Value::as_bool))
-                }).unwrap_or(false);
+                let flag = |key: &str| {
+                    docs.iter()
+                        .rev()
+                        .find_map(|doc| {
+                            doc.get("modelSettings")
+                                .and_then(|settings| {
+                                    settings
+                                        .get(id)
+                                        .or_else(|| resolved.and_then(|model| settings.get(model)))
+                                })
+                                .and_then(|settings| settings.get(key))
+                                .and_then(Value::as_bool)
+                                .or_else(|| doc.get(key).and_then(Value::as_bool))
+                        })
+                        .unwrap_or(false)
+                };
                 let normalized = resolved.and_then(|model| claude_normalized_model(model));
                 let catalog_entry = normalized.as_ref().and_then(|(dotted, dashed)| {
                     lookup_claude_catalog(&catalog_models, dotted, dashed)
@@ -690,9 +743,9 @@ pub fn native_model_choices(
                 {
                     item.metadata = entry.metadata();
                 }
-                let caps_match = normalized.as_ref().and_then(|(dotted, dashed)| {
-                    claude_capability_match(&env, dotted, dashed)
-                });
+                let caps_match = normalized
+                    .as_ref()
+                    .and_then(|(dotted, dashed)| claude_capability_match(&env, dotted, dashed));
                 let explicitly_disabled = caps_match.as_ref().is_some_and(Vec::is_empty);
                 let fast_supported = normalized.as_ref().is_some_and(|(dotted, dashed)| {
                     modern
@@ -717,20 +770,26 @@ pub fn native_model_choices(
                 // marked reasoning-disabled.
                 item.controls = Some(NativeModelControls {
                     fast_mode_supported: Some(fast_supported),
-                    default_fast_mode: (!out.failed).then(|| flag("fastMode") && !flag("fastModePerSessionOptIn")),
+                    default_fast_mode: (!out.failed)
+                        .then(|| flag("fastMode") && !flag("fastModePerSessionOptIn")),
                     ultracode_supported: Some(modern && !explicitly_disabled),
                     default_ultracode: (modern && !out.failed).then(|| flag("ultracode")),
                     ..Default::default()
                 });
             }
-            out.controls = out.default.as_ref().and_then(|id| out.items.get(id)).and_then(|item| item.controls.clone());
+            out.controls = out
+                .default
+                .as_ref()
+                .and_then(|id| out.items.get(id))
+                .and_then(|item| item.controls.clone());
             if out.controls.is_none() {
                 out.controls = out.items.values().find_map(|item| item.controls.clone());
             }
             if out.controls.is_none() {
                 out.controls = Some(NativeModelControls {
                     fast_mode_supported: Some(false),
-                    default_fast_mode: (!out.failed).then(|| top_flag("fastMode") && !top_flag("fastModePerSessionOptIn")),
+                    default_fast_mode: (!out.failed)
+                        .then(|| top_flag("fastMode") && !top_flag("fastModePerSessionOptIn")),
                     ultracode_supported: Some(modern),
                     default_ultracode: (modern && !out.failed).then(|| top_flag("ultracode")),
                     ..Default::default()
@@ -747,11 +806,17 @@ pub fn native_model_choices(
                         doc.get("profile").and_then(Value::as_str).and_then(|name| {
                             doc.get("profiles").and_then(|profiles| profiles.get(name))
                         });
-                    if let Some(path) = text(active_profile.and_then(|profile| profile.get("model_catalog_json"))
-                        .or_else(|| doc.get("model_catalog_json")))
-                    {
+                    if let Some(path) = text(
+                        active_profile
+                            .and_then(|profile| profile.get("model_catalog_json"))
+                            .or_else(|| doc.get("model_catalog_json")),
+                    ) {
                         let path = expand_home(Path::new(&path), environment);
-                        let path = if path.is_absolute() { path } else { root.join(path) };
+                        let path = if path.is_absolute() {
+                            path
+                        } else {
+                            root.join(path)
+                        };
                         // An explicit catalog replaces the native cache, including its effort menus.
                         out.items.clear();
                         if let Some(catalog) =
@@ -773,14 +838,22 @@ pub fn native_model_choices(
                             .and_then(|profile| profile.get("model_reasoning_effort"))
                             .or_else(|| doc.get("model_reasoning_effort")),
                     );
-                    let default_tier = text(active_profile.and_then(|profile| profile.get("service_tier"))
-                        .or_else(|| doc.get("service_tier")))
-                        .and_then(|tier| codex_service_tier(&tier).map(str::to_owned));
+                    let default_tier = text(
+                        active_profile
+                            .and_then(|profile| profile.get("service_tier"))
+                            .or_else(|| doc.get("service_tier")),
+                    )
+                    .and_then(|tier| codex_service_tier(&tier).map(str::to_owned));
                     if let Some(tier) = default_tier {
                         for item in out.items.values_mut() {
-                            item.controls.get_or_insert_with(Default::default).default_service_tier = Some(tier.clone());
+                            item.controls
+                                .get_or_insert_with(Default::default)
+                                .default_service_tier = Some(tier.clone());
                         }
-                        out.controls = Some(NativeModelControls { default_service_tier: Some(tier), ..Default::default() });
+                        out.controls = Some(NativeModelControls {
+                            default_service_tier: Some(tier),
+                            ..Default::default()
+                        });
                     }
                     if let (Some(model), Some(thinking)) = (&out.default, &out.thinking)
                         && let Some(options) = out
@@ -805,7 +878,12 @@ pub fn native_model_choices(
                         }
                     }
                 }
-                if let Some(controls) = out.default.as_ref().and_then(|id| out.items.get(id)).and_then(|item| item.controls.clone()) {
+                if let Some(controls) = out
+                    .default
+                    .as_ref()
+                    .and_then(|id| out.items.get(id))
+                    .and_then(|item| item.controls.clone())
+                {
                     out.controls = Some(controls);
                 }
             }
@@ -841,7 +919,10 @@ pub fn native_model_choices(
             if let Some(root) = &root {
                 for (name, max_bytes) in [
                     ("settings.json", 4 * 1024 * 1024),
-                    ("magpie-settings.json", ANTIGRAVITY_MAGPIE_SETTINGS_MAX_BYTES),
+                    (
+                        "magpie-settings.json",
+                        ANTIGRAVITY_MAGPIE_SETTINGS_MAX_BYTES,
+                    ),
                 ] {
                     if let Some(doc) = out.read_with_limit(&root.join(name), max_bytes) {
                         out.selected(doc.get("model"));
@@ -857,32 +938,33 @@ pub fn native_model_choices(
                 .map(|path| expand_home(path, environment))
                 .or(root);
             if let Some(root) = pi_root {
-                if let Some(doc) = out.read(&root.join("models.json")) {
-                    if let Some(providers) = doc.get("providers").and_then(Value::as_object) {
-                        for (provider, value) in providers {
-                            if let Some(models) = value.get("models").and_then(Value::as_array) {
-                                for model in models {
-                                    if let Some(id) = text(model.get("id")) {
-                                        let id = format!("{provider}/{id}");
-                                        out.add(
-                                            Some(id.clone()),
-                                            text(model.get("name")),
-                                            "native_config",
-                                            "Pi 原生配置",
-                                        );
-                                        if let Some(item) = out.items.get_mut(&id) {
-                                            item.metadata = model_metadata(model, "pi", "native_config");
-                                            item.thinking =
-                                                pi_reasoning_choices(model).map(|options| {
-                                                    crate::NativeReasoningOptions {
-                                                        model: Some(id),
-                                                        current: None,
-                                                        selectable: model["reasoning"] == true
-                                                            && !options.is_empty(),
-                                                        options,
-                                                    }
-                                                });
-                                        }
+                if let Some(doc) = out.read(&root.join("models.json"))
+                    && let Some(providers) = doc.get("providers").and_then(Value::as_object)
+                {
+                    for (provider, value) in providers {
+                        if let Some(models) = value.get("models").and_then(Value::as_array) {
+                            for model in models {
+                                if let Some(id) = text(model.get("id")) {
+                                    let id = format!("{provider}/{id}");
+                                    out.add(
+                                        Some(id.clone()),
+                                        text(model.get("name")),
+                                        "native_config",
+                                        "Pi 原生配置",
+                                    );
+                                    if let Some(item) = out.items.get_mut(&id) {
+                                        item.metadata =
+                                            model_metadata(model, "pi", "native_config");
+                                        item.thinking =
+                                            pi_reasoning_choices(model).map(|options| {
+                                                crate::NativeReasoningOptions {
+                                                    model: Some(id),
+                                                    current: None,
+                                                    selectable: model["reasoning"] == true
+                                                        && !options.is_empty(),
+                                                    options,
+                                                }
+                                            });
                                     }
                                 }
                             }
@@ -899,13 +981,21 @@ pub fn native_model_choices(
                     out.configured_thinking("pi", doc.get("defaultThinkingLevel"));
                     for (id, item) in &mut out.items {
                         if let Some(options) = &mut item.thinking {
-                            let configured = text(doc.get("modelThinkingLevels").and_then(|levels| levels.get(id)))
-                                .or_else(|| out.thinking.clone());
-                            options.current = configured.filter(|level| options.options.iter().any(|choice| choice.value == *level));
+                            let configured = text(
+                                doc.get("modelThinkingLevels")
+                                    .and_then(|levels| levels.get(id)),
+                            )
+                            .or_else(|| out.thinking.clone());
+                            options.current = configured.filter(|level| {
+                                options.options.iter().any(|choice| choice.value == *level)
+                            });
                         }
                     }
                     if let Some(model) = &out.default
-                        && let Some(level) = text(doc.get("modelThinkingLevels").and_then(|levels| levels.get(model)))
+                        && let Some(level) = text(
+                            doc.get("modelThinkingLevels")
+                                .and_then(|levels| levels.get(model)),
+                        )
                     {
                         out.configured_thinking("pi", Some(&Value::String(level)));
                     }
@@ -932,7 +1022,9 @@ pub fn native_model_choices(
                 if let Some(doc) = out.read(&root.join("config.yml")) {
                     out.selected(doc.pointer("/modelRoles/default"));
                     out.thinking = text(doc.get("defaultThinkingLevel")).filter(|level| {
-                        level == "auto" || prismlab_runtime::reasoning::PI_REASONING_EFFORTS.contains(&level.as_str())
+                        level == "auto"
+                            || prismlab_runtime::reasoning::PI_REASONING_EFFORTS
+                                .contains(&level.as_str())
                     });
                 }
                 if let Ok(Some(bytes)) = io::read(&root.join("config.yml"))
@@ -955,152 +1047,156 @@ pub fn native_model_choices(
                     }
                     if out.thinking.is_none() {
                         out.thinking = text(doc.get("defaultThinkingLevel")).filter(|level| {
-                            level == "auto" || prismlab_runtime::reasoning::PI_REASONING_EFFORTS.contains(&level.as_str())
+                            level == "auto"
+                                || prismlab_runtime::reasoning::PI_REASONING_EFFORTS
+                                    .contains(&level.as_str())
                         });
                     }
                 }
                 for item in out.items.values_mut() {
-                    if let Some(thinking) = &mut item.thinking {
-                        if let Some(level) = &out.thinking {
-                            thinking.current = Some(level.clone()).filter(|level| thinking.options.iter().any(|option| option.value == *level));
-                        }
+                    if let Some(thinking) = &mut item.thinking
+                        && let Some(level) = &out.thinking
+                    {
+                        thinking.current = Some(level.clone()).filter(|level| {
+                            thinking.options.iter().any(|option| option.value == *level)
+                        });
                     }
                 }
             }
         }
         "kimi" => {
-            if let Some(root) = &root {
-                if let Some(doc) = out.read(&root.join("config.toml")) {
-                    let global_thinking = text(
-                        doc.pointer("/thinking/effort")
-                            .or_else(|| doc.pointer("/thinking/default_effort")),
-                    );
-                    if let Some(models) = doc.get("models").and_then(Value::as_object) {
-                        for (id, model) in models {
-                            let wire_model = text(model.get("model"));
-                            out.add(
-                                Some(id.clone()),
-                                wire_model.clone(),
-                                "native_config",
-                                "Kimi 原生模型",
-                            );
-                            if let Some(item) = out.items.get_mut(id) {
-                                item.wire_model = wire_model.filter(|wire| wire != id);
-                                let mut meta = model_metadata(model, "kimi", "native_config");
-                                let efforts = effort_choices_from_array(model.get("support_efforts"));
-                                let has_thinking_cap = model
-                                    .get("capabilities")
-                                    .and_then(Value::as_array)
-                                    .is_some_and(|caps| {
-                                        caps.iter().any(|c| {
-                                            matches!(c.as_str(), Some("thinking" | "always_thinking"))
-                                        })
-                                    });
-                                if !efforts.is_empty() {
-                                    let current = text(model.get("default_effort"))
-                                        .or_else(|| global_thinking.clone())
-                                        .filter(|lvl| efforts.iter().any(|c| c.value == *lvl));
-                                    item.thinking = Some(crate::NativeReasoningOptions {
-                                        model: Some(id.clone()),
-                                        current,
-                                        selectable: true,
-                                        options: efforts,
-                                    });
-                                }
-                                if has_thinking_cap || item.thinking.is_some() {
-                                    if let Some(meta) = &mut meta {
-                                        meta.reasoning = Some(true);
-                                    } else {
-                                        meta = Some(NativeModelMetadata {
-                                            source: "native_config",
-                                            context_tokens: None,
-                                            output_tokens: None,
-                                            inputs: Vec::new(),
-                                            tool_call: None,
-                                            reasoning: Some(true),
-                                        });
-                                    }
-                                }
-                                item.metadata = meta;
+            if let Some(root) = &root
+                && let Some(doc) = out.read(&root.join("config.toml"))
+            {
+                let global_thinking = text(
+                    doc.pointer("/thinking/effort")
+                        .or_else(|| doc.pointer("/thinking/default_effort")),
+                );
+                if let Some(models) = doc.get("models").and_then(Value::as_object) {
+                    for (id, model) in models {
+                        let wire_model = text(model.get("model"));
+                        out.add(
+                            Some(id.clone()),
+                            wire_model.clone(),
+                            "native_config",
+                            "Kimi 原生模型",
+                        );
+                        if let Some(item) = out.items.get_mut(id) {
+                            item.wire_model = wire_model.filter(|wire| wire != id);
+                            let mut meta = model_metadata(model, "kimi", "native_config");
+                            let efforts = effort_choices_from_array(model.get("support_efforts"));
+                            let has_thinking_cap = model
+                                .get("capabilities")
+                                .and_then(Value::as_array)
+                                .is_some_and(|caps| {
+                                    caps.iter().any(|c| {
+                                        matches!(c.as_str(), Some("thinking" | "always_thinking"))
+                                    })
+                                });
+                            if !efforts.is_empty() {
+                                let current = text(model.get("default_effort"))
+                                    .or_else(|| global_thinking.clone())
+                                    .filter(|lvl| efforts.iter().any(|c| c.value == *lvl));
+                                item.thinking = Some(crate::NativeReasoningOptions {
+                                    model: Some(id.clone()),
+                                    current,
+                                    selectable: true,
+                                    options: efforts,
+                                });
                             }
+                            if has_thinking_cap || item.thinking.is_some() {
+                                if let Some(meta) = &mut meta {
+                                    meta.reasoning = Some(true);
+                                } else {
+                                    meta = Some(NativeModelMetadata {
+                                        source: "native_config",
+                                        context_tokens: None,
+                                        output_tokens: None,
+                                        inputs: Vec::new(),
+                                        tool_call: None,
+                                        reasoning: Some(true),
+                                    });
+                                }
+                            }
+                            item.metadata = meta;
                         }
                     }
-                    out.selected(doc.get("default_model"));
-                    out.thinking = out
-                        .default
-                        .as_ref()
-                        .and_then(|id| out.items.get(id))
-                        .and_then(|item| item.thinking.as_ref())
-                        .and_then(|t| t.current.clone())
-                        .or(global_thinking);
                 }
+                out.selected(doc.get("default_model"));
+                out.thinking = out
+                    .default
+                    .as_ref()
+                    .and_then(|id| out.items.get(id))
+                    .and_then(|item| item.thinking.as_ref())
+                    .and_then(|t| t.current.clone())
+                    .or(global_thinking);
             }
         }
         "qwen" => {
-            if let Some(root) = &root {
-                if let Some(doc) = out.read(&root.join("settings.json")) {
-                    let global_effort = text(
-                        doc.pointer("/model/thinking/effort")
-                            .or_else(|| doc.pointer("/thinking/effort")),
-                    );
-                    if let Some(providers) = doc.get("providers").and_then(Value::as_object) {
-                        for (prov_id, provider) in providers {
-                            if let Some(models) = provider.get("models").and_then(Value::as_array) {
-                                for model in models {
-                                    if let Some(raw_id) = text(model.get("id")) {
-                                        let full_id = if raw_id.contains('/') {
-                                            raw_id.clone()
-                                        } else {
-                                            format!("{prov_id}/{raw_id}")
-                                        };
-                                        out.add(
-                                            Some(full_id.clone()),
-                                            text(model.get("name")),
-                                            "native_config",
-                                            "Qwen 原生模型",
-                                        );
-                                        apply_qwen_model_thinking(
-                                            &mut out,
-                                            &full_id,
-                                            model,
-                                            global_effort.as_deref(),
-                                        );
-                                    }
+            if let Some(root) = &root
+                && let Some(doc) = out.read(&root.join("settings.json"))
+            {
+                let global_effort = text(
+                    doc.pointer("/model/thinking/effort")
+                        .or_else(|| doc.pointer("/thinking/effort")),
+                );
+                if let Some(providers) = doc.get("providers").and_then(Value::as_object) {
+                    for (prov_id, provider) in providers {
+                        if let Some(models) = provider.get("models").and_then(Value::as_array) {
+                            for model in models {
+                                if let Some(raw_id) = text(model.get("id")) {
+                                    let full_id = if raw_id.contains('/') {
+                                        raw_id.clone()
+                                    } else {
+                                        format!("{prov_id}/{raw_id}")
+                                    };
+                                    out.add(
+                                        Some(full_id.clone()),
+                                        text(model.get("name")),
+                                        "native_config",
+                                        "Qwen 原生模型",
+                                    );
+                                    apply_qwen_model_thinking(
+                                        &mut out,
+                                        &full_id,
+                                        model,
+                                        global_effort.as_deref(),
+                                    );
                                 }
                             }
                         }
                     }
-                    if let Some(providers) = doc.get("modelProviders").and_then(Value::as_object) {
-                        for value in providers.values() {
-                            if let Some(models) = value.as_array() {
-                                for model in models {
-                                    if let Some(id) = text(model.get("id")) {
-                                        out.add(
-                                            Some(id.clone()),
-                                            text(model.get("name")),
-                                            "native_config",
-                                            "Qwen 原生模型",
-                                        );
-                                        apply_qwen_model_thinking(
-                                            &mut out,
-                                            &id,
-                                            model,
-                                            global_effort.as_deref(),
-                                        );
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    out.selected(doc.get("model").and_then(|value| value.get("name")));
-                    out.thinking = out
-                        .default
-                        .as_ref()
-                        .and_then(|id| out.items.get(id))
-                        .and_then(|item| item.thinking.as_ref())
-                        .and_then(|t| t.current.clone())
-                        .or(global_effort);
                 }
+                if let Some(providers) = doc.get("modelProviders").and_then(Value::as_object) {
+                    for value in providers.values() {
+                        if let Some(models) = value.as_array() {
+                            for model in models {
+                                if let Some(id) = text(model.get("id")) {
+                                    out.add(
+                                        Some(id.clone()),
+                                        text(model.get("name")),
+                                        "native_config",
+                                        "Qwen 原生模型",
+                                    );
+                                    apply_qwen_model_thinking(
+                                        &mut out,
+                                        &id,
+                                        model,
+                                        global_effort.as_deref(),
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+                out.selected(doc.get("model").and_then(|value| value.get("name")));
+                out.thinking = out
+                    .default
+                    .as_ref()
+                    .and_then(|id| out.items.get(id))
+                    .and_then(|item| item.thinking.as_ref())
+                    .and_then(|t| t.current.clone())
+                    .or(global_effort);
             }
         }
         "codebuddy" => codebuddy_models(&mut out, environment, workspace),
@@ -1218,37 +1314,102 @@ fn codex_reasoning_options(model: &Value, id: &str) -> Option<crate::NativeReaso
 }
 
 fn codex_catalog(out: &mut Inventory, catalog: &Value, source: &'static str) {
-    let Some(models) = catalog.as_array().or_else(|| catalog.get("models").or_else(|| catalog.get("data")).and_then(Value::as_array)) else {
+    let Some(models) = catalog.as_array().or_else(|| {
+        catalog
+            .get("models")
+            .or_else(|| catalog.get("data"))
+            .and_then(Value::as_array)
+    }) else {
         out.failed = true;
         return;
     };
     for model in models {
-        if model.get("visibility").and_then(Value::as_str) == Some("hide") { continue; }
-        let Some(id) = text(model.get("slug").or_else(|| model.get("id")).or_else(|| model.get("model"))) else { continue; };
-        out.add(Some(id.clone()), text(model.get("display_name").or_else(|| model.get("displayName"))), source,
-            if source == "native_cache" { "Codex 原生缓存" } else { "Codex 配置模型目录" });
+        if model.get("visibility").and_then(Value::as_str) == Some("hide") {
+            continue;
+        }
+        let Some(id) = text(
+            model
+                .get("slug")
+                .or_else(|| model.get("id"))
+                .or_else(|| model.get("model")),
+        ) else {
+            continue;
+        };
+        out.add(
+            Some(id.clone()),
+            text(
+                model
+                    .get("display_name")
+                    .or_else(|| model.get("displayName")),
+            ),
+            source,
+            if source == "native_cache" {
+                "Codex 原生缓存"
+            } else {
+                "Codex 配置模型目录"
+            },
+        );
         if let Some(item) = out.items.get_mut(&id) {
             item.thinking = codex_reasoning_options(model, &id);
             item.metadata = model_metadata(model, "codex", source);
             let mut tiers = Vec::new();
-            for tier in model.get("service_tiers").or_else(|| model.get("serviceTiers")).and_then(Value::as_array).into_iter().flatten().take(32) {
-                let Some(value) = tier.as_str().or_else(|| tier.get("id").and_then(Value::as_str)).and_then(codex_service_tier) else { continue; };
-                if value == "default" || tiers.iter().any(|tier: &NativeServiceTier| tier.value == value) { continue; }
+            for tier in model
+                .get("service_tiers")
+                .or_else(|| model.get("serviceTiers"))
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .take(32)
+            {
+                let Some(value) = tier
+                    .as_str()
+                    .or_else(|| tier.get("id").and_then(Value::as_str))
+                    .and_then(codex_service_tier)
+                else {
+                    continue;
+                };
+                if value == "default"
+                    || tiers
+                        .iter()
+                        .any(|tier: &NativeServiceTier| tier.value == value)
+                {
+                    continue;
+                }
                 let (label, description) = match value {
                     "priority" => ("快速", "优先响应通道"),
                     "ultrafast" => ("极速", "超快响应通道"),
                     "flex" => ("弹性", "弹性服务档位"),
                     _ => continue,
                 };
-                tiers.push(NativeServiceTier { value: value.into(), label: label.into(), description: text(tier.get("description")).unwrap_or_else(|| description.into()) });
+                tiers.push(NativeServiceTier {
+                    value: value.into(),
+                    label: label.into(),
+                    description: text(tier.get("description"))
+                        .unwrap_or_else(|| description.into()),
+                });
             }
             if !tiers.is_empty() {
-                tiers.insert(0, NativeServiceTier { value: "default".into(), label: "标准".into(), description: "默认服务档位".into() });
+                tiers.insert(
+                    0,
+                    NativeServiceTier {
+                        value: "default".into(),
+                        label: "标准".into(),
+                        description: "默认服务档位".into(),
+                    },
+                );
             }
-            let default = text(model.get("default_service_tier").or_else(|| model.get("defaultServiceTier")))
-                .and_then(|tier| codex_service_tier(&tier).map(str::to_owned));
+            let default = text(
+                model
+                    .get("default_service_tier")
+                    .or_else(|| model.get("defaultServiceTier")),
+            )
+            .and_then(|tier| codex_service_tier(&tier).map(str::to_owned));
             if !tiers.is_empty() || default.is_some() {
-                item.controls = Some(NativeModelControls { service_tiers: tiers, default_service_tier: default, ..Default::default() });
+                item.controls = Some(NativeModelControls {
+                    service_tiers: tiers,
+                    default_service_tier: default,
+                    ..Default::default()
+                });
             }
         }
     }
@@ -1256,7 +1417,9 @@ fn codex_catalog(out: &mut Inventory, catalog: &Value, source: &'static str) {
 
 fn opencode_default(model: Option<&Value>) -> Option<Value> {
     let model = model?;
-    if model.is_string() { return Some(model.clone()); }
+    if model.is_string() {
+        return Some(model.clone());
+    }
     let provider = text(model.get("providerID"))?;
     let id = text(model.get("model").or_else(|| model.get("modelID")))?;
     Some(Value::String(format!("{provider}/{id}")))
@@ -1265,30 +1428,60 @@ fn opencode_default(model: Option<&Value>) -> Option<Value> {
 fn opencode_reasoning_options(model: &Value, id: &str) -> Option<crate::NativeReasoningOptions> {
     let variants = model.get("variants")?;
     let entries: Vec<_> = if let Some(values) = variants.as_object() {
-        values.iter().map(|(id, value)| (id.as_str(), value)).collect()
+        values
+            .iter()
+            .map(|(id, value)| (id.as_str(), value))
+            .collect()
     } else {
-        variants.as_array()?.iter().map(|value| Some((value.get("id")?.as_str()?, value))).collect::<Option<Vec<_>>>()?
+        variants
+            .as_array()?
+            .iter()
+            .map(|value| Some((value.get("id")?.as_str()?, value)))
+            .collect::<Option<Vec<_>>>()?
     };
-    if entries.len() > 128 { return None; }
+    if entries.len() > 128 {
+        return None;
+    }
     let mut options = Vec::new();
     for (value, settings) in entries {
-        if settings["disabled"] == true { continue; }
-        if !prismlab_runtime::reasoning::valid_dynamic_effort(value) || value.is_empty() { return None; }
-        if !options.iter().any(|choice: &crate::NativeReasoningChoice| choice.value == value) {
-            options.push(crate::NativeReasoningChoice { value: value.into(), label: value.into() });
+        if settings["disabled"] == true {
+            continue;
+        }
+        if !prismlab_runtime::reasoning::valid_dynamic_effort(value) || value.is_empty() {
+            return None;
+        }
+        if !options
+            .iter()
+            .any(|choice: &crate::NativeReasoningChoice| choice.value == value)
+        {
+            options.push(crate::NativeReasoningChoice {
+                value: value.into(),
+                label: value.into(),
+            });
         }
     }
-    Some(crate::NativeReasoningOptions { model: Some(id.into()), current: None, selectable: !options.is_empty(), options })
+    Some(crate::NativeReasoningOptions {
+        model: Some(id.into()),
+        current: None,
+        selectable: !options.is_empty(),
+        options,
+    })
 }
 
 // Native Claude 2.1.329 embedded model records: each has effort/xhigh_effort/max_effort.
 const CLAUDE_EXTENDED_EFFORT_MODELS: &[(&str, &str)] = &[
-    ("claude-haiku-5-5", "medium"), ("claude-sonnet-5-5", "medium"),
-    ("claude-sonnet-5", "high"), ("claude-opus-4-7", "xhigh"),
-    ("claude-opus-4-8", "high"), ("claude-opus-5-5", "medium"),
-    ("claude-opus-5", "high"), ("claude-fable-5-2", "medium"),
-    ("claude-fable-5-1", "high"), ("claude-fable-5", "high"),
-    ("claude-mythos-5-2", "medium"), ("claude-mythos-5-1", "high"),
+    ("claude-haiku-5-5", "medium"),
+    ("claude-sonnet-5-5", "medium"),
+    ("claude-sonnet-5", "high"),
+    ("claude-opus-4-7", "xhigh"),
+    ("claude-opus-4-8", "high"),
+    ("claude-opus-5-5", "medium"),
+    ("claude-opus-5", "high"),
+    ("claude-fable-5-2", "medium"),
+    ("claude-fable-5-1", "high"),
+    ("claude-fable-5", "high"),
+    ("claude-mythos-5-2", "medium"),
+    ("claude-mythos-5-1", "high"),
 ];
 
 pub(crate) fn claude_is_modern(installed_version: Option<&str>) -> bool {
@@ -1418,10 +1611,7 @@ fn read_claude_model_catalog(root: &Path) -> BTreeMap<String, ClaudeCatalogEntry
         else {
             continue;
         };
-        let fetched_at = doc
-            .get("fetchedAt")
-            .and_then(Value::as_f64)
-            .unwrap_or(0.0);
+        let fetched_at = doc.get("fetchedAt").and_then(Value::as_f64).unwrap_or(0.0);
         let mut entries = Vec::new();
         for model in models.iter().take(MAX_NATIVE_MODEL_CHOICES) {
             let Some(id) = text(model.get("id")) else {
@@ -1483,12 +1673,15 @@ fn lookup_claude_catalog<'a>(
     dotted: &str,
     dashed: &str,
 ) -> Option<&'a ClaudeCatalogEntry> {
-    catalog.get(dotted).or_else(|| catalog.get(dashed)).or_else(|| {
-        catalog.values().find(|entry| {
-            claude_normalized_model(&entry.id)
-                .is_some_and(|(d, da)| d == dotted || da == dashed)
+    catalog
+        .get(dotted)
+        .or_else(|| catalog.get(dashed))
+        .or_else(|| {
+            catalog.values().find(|entry| {
+                claude_normalized_model(&entry.id)
+                    .is_some_and(|(d, da)| d == dotted || da == dashed)
+            })
         })
-    })
 }
 
 fn claude_reasoning_options(
@@ -1781,60 +1974,61 @@ fn copilot_models(
     else {
         return;
     };
-    if let Some(doc) = out.read_format(&providers, true) {
-        if let Some(models) = doc.get("models").and_then(Value::as_array) {
-            for model in models {
-                if let (Some(id), Some(provider)) =
-                    (text(model.get("id")), text(model.get("provider")))
-                {
-                    let full_id = format!("{provider}/{id}");
-                    out.add(
-                        Some(full_id.clone()),
-                        text(model.get("name")),
-                        "native_config",
-                        "Copilot 自定义模型",
-                    );
-                    if let Some(item) = out.items.get_mut(&full_id) {
-                        let supports = model.pointer("/capabilities/supports");
-                        let effort_field = supports.and_then(|s| s.get("reasoning_effort"));
-                        let efforts = effort_choices_from_array(effort_field).into_iter().collect::<Vec<_>>();
-                        let efforts = if efforts.is_empty() {
-                            effort_choices_from_array(
-                                supports.and_then(|s| s.get("reasoning_effort_levels")),
-                            )
-                        } else {
-                            efforts
-                        };
-                        let has_reasoning = !efforts.is_empty()
-                            || effort_field.and_then(Value::as_bool) == Some(true);
-                        if !efforts.is_empty() {
-                            item.thinking = Some(crate::NativeReasoningOptions {
-                                model: Some(full_id.clone()),
-                                current: None,
-                                selectable: true,
-                                options: efforts,
-                            });
-                        }
-                        let context_tokens = model
-                            .get("maxContextWindowTokens")
-                            .or_else(|| model.pointer("/capabilities/limits/max_context_window_tokens"))
-                            .and_then(Value::as_u64)
-                            .filter(|v| (1..=9_007_199_254_740_991).contains(v));
-                        let output_tokens = model
-                            .get("maxOutputTokens")
-                            .or_else(|| model.pointer("/capabilities/limits/max_output_tokens"))
-                            .and_then(Value::as_u64)
-                            .filter(|v| (1..=9_007_199_254_740_991).contains(v));
-                        if context_tokens.is_some() || output_tokens.is_some() || has_reasoning {
-                            item.metadata = Some(NativeModelMetadata {
-                                source: "native_config",
-                                context_tokens,
-                                output_tokens,
-                                inputs: Vec::new(),
-                                tool_call: None,
-                                reasoning: has_reasoning.then_some(true),
-                            });
-                        }
+    if let Some(doc) = out.read_format(&providers, true)
+        && let Some(models) = doc.get("models").and_then(Value::as_array)
+    {
+        for model in models {
+            if let (Some(id), Some(provider)) = (text(model.get("id")), text(model.get("provider")))
+            {
+                let full_id = format!("{provider}/{id}");
+                out.add(
+                    Some(full_id.clone()),
+                    text(model.get("name")),
+                    "native_config",
+                    "Copilot 自定义模型",
+                );
+                if let Some(item) = out.items.get_mut(&full_id) {
+                    let supports = model.pointer("/capabilities/supports");
+                    let effort_field = supports.and_then(|s| s.get("reasoning_effort"));
+                    let efforts = effort_choices_from_array(effort_field)
+                        .into_iter()
+                        .collect::<Vec<_>>();
+                    let efforts = if efforts.is_empty() {
+                        effort_choices_from_array(
+                            supports.and_then(|s| s.get("reasoning_effort_levels")),
+                        )
+                    } else {
+                        efforts
+                    };
+                    let has_reasoning =
+                        !efforts.is_empty() || effort_field.and_then(Value::as_bool) == Some(true);
+                    if !efforts.is_empty() {
+                        item.thinking = Some(crate::NativeReasoningOptions {
+                            model: Some(full_id.clone()),
+                            current: None,
+                            selectable: true,
+                            options: efforts,
+                        });
+                    }
+                    let context_tokens = model
+                        .get("maxContextWindowTokens")
+                        .or_else(|| model.pointer("/capabilities/limits/max_context_window_tokens"))
+                        .and_then(Value::as_u64)
+                        .filter(|v| (1..=9_007_199_254_740_991).contains(v));
+                    let output_tokens = model
+                        .get("maxOutputTokens")
+                        .or_else(|| model.pointer("/capabilities/limits/max_output_tokens"))
+                        .and_then(Value::as_u64)
+                        .filter(|v| (1..=9_007_199_254_740_991).contains(v));
+                    if context_tokens.is_some() || output_tokens.is_some() || has_reasoning {
+                        item.metadata = Some(NativeModelMetadata {
+                            source: "native_config",
+                            context_tokens,
+                            output_tokens,
+                            inputs: Vec::new(),
+                            tool_call: None,
+                            reasoning: has_reasoning.then_some(true),
+                        });
                     }
                 }
             }
@@ -1884,7 +2078,12 @@ fn grok_models(out: &mut Inventory, environment: &DiscoveryEnvironment) {
             }
             let wire_model = text(model.get("model"));
             let label = text(model.get("name")).or_else(|| wire_model.clone());
-            out.add(Some(id.clone()), label, "native_config", "Grok Build 本机配置");
+            out.add(
+                Some(id.clone()),
+                label,
+                "native_config",
+                "Grok Build 本机配置",
+            );
             if let Some(item) = out.items.get_mut(id) {
                 item.wire_model = wire_model.filter(|wire| wire != id);
                 let context_tokens = model
@@ -1950,7 +2149,9 @@ fn dsh_models(out: &mut Inventory, environment: &DiscoveryEnvironment) {
     };
     let candidates = [
         dir.join("profiles").join("acp").join("cordis.patch.yml"),
-        dir.join("profiles").join("desktop").join("cordis.patch.yml"),
+        dir.join("profiles")
+            .join("desktop")
+            .join("cordis.patch.yml"),
         dir.join("profiles").join("web").join("cordis.patch.yml"),
         dir.join("cordis.patch.yml"),
     ];
@@ -2116,7 +2317,10 @@ fn omp_yaml_default_model(body: &str) -> Option<String> {
         if trimmed.is_empty() || trimmed.starts_with('#') {
             continue;
         }
-        let indent = raw_line.bytes().take_while(|b| *b == b' ' || *b == b'\t').count();
+        let indent = raw_line
+            .bytes()
+            .take_while(|b| *b == b' ' || *b == b'\t')
+            .count();
         if indent == 0 {
             in_roles = trimmed == "modelRoles:"
                 || trimmed
@@ -2131,22 +2335,16 @@ fn omp_yaml_default_model(body: &str) -> Option<String> {
             continue;
         };
         let value = rest.trim();
-        let unquoted = if let Some(inner) = value
-            .strip_prefix('"')
-            .and_then(|s| s.strip_suffix('"'))
+        let unquoted = if let Some(inner) =
+            value.strip_prefix('"').and_then(|s| s.strip_suffix('"'))
         {
             inner
-        } else if let Some(inner) = value
-            .strip_prefix('\'')
-            .and_then(|s| s.strip_suffix('\''))
-        {
+        } else if let Some(inner) = value.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')) {
             inner
         } else {
             value.split(" #").next().unwrap_or(value).trim()
         };
-        if !unquoted.is_empty()
-            && unquoted.len() <= 512
-            && !unquoted.chars().any(char::is_control)
+        if !unquoted.is_empty() && unquoted.len() <= 512 && !unquoted.chars().any(char::is_control)
         {
             return Some(unquoted.to_owned());
         }
@@ -2155,38 +2353,89 @@ fn omp_yaml_default_model(body: &str) -> Option<String> {
 }
 
 fn omp_catalog(out: &mut Inventory, doc: &Value) {
-    let Some(providers) = doc.get("providers").and_then(Value::as_object) else { out.failed = true; return; };
+    let Some(providers) = doc.get("providers").and_then(Value::as_object) else {
+        out.failed = true;
+        return;
+    };
     for (provider, settings) in providers {
-        let Some(models) = settings.get("models") else { continue; };
+        let Some(models) = settings.get("models") else {
+            continue;
+        };
         let entries: Vec<_> = if let Some(models) = models.as_array() {
-            models.iter().filter_map(|model| text(model.get("id")).map(|id| (id, model))).collect()
+            models
+                .iter()
+                .filter_map(|model| text(model.get("id")).map(|id| (id, model)))
+                .collect()
         } else if let Some(models) = models.as_object() {
-            models.iter().map(|(id, model)| (text(model.get("id")).unwrap_or_else(|| id.clone()), model)).collect()
-        } else { out.failed = true; continue; };
+            models
+                .iter()
+                .map(|(id, model)| (text(model.get("id")).unwrap_or_else(|| id.clone()), model))
+                .collect()
+        } else {
+            out.failed = true;
+            continue;
+        };
         for (model_id, model) in entries {
             let id = format!("{provider}/{model_id}");
-            out.add(Some(id.clone()), text(model.get("name")), "native_config", "OMP 原生 YAML 模型");
+            out.add(
+                Some(id.clone()),
+                text(model.get("name")),
+                "native_config",
+                "OMP 原生 YAML 模型",
+            );
             if let Some(item) = out.items.get_mut(&id) {
                 item.metadata = model_metadata(model, "pi", "native_config");
                 let disabled = model.get("reasoning").and_then(Value::as_bool) == Some(false);
                 let mode = model.pointer("/thinking/mode").and_then(Value::as_str);
-                let levels = model.pointer("/thinking/efforts").or_else(|| model.pointer("/thinking/levels")).and_then(Value::as_array);
-                let known_mode = mode.is_some_and(|mode| matches!(mode, "effort" | "budget" | "google-level" | "anthropic-adaptive" | "anthropic-budget-effort"));
+                let levels = model
+                    .pointer("/thinking/efforts")
+                    .or_else(|| model.pointer("/thinking/levels"))
+                    .and_then(Value::as_array);
+                let known_mode = mode.is_some_and(|mode| {
+                    matches!(
+                        mode,
+                        "effort"
+                            | "budget"
+                            | "google-level"
+                            | "anthropic-adaptive"
+                            | "anthropic-budget-effort"
+                    )
+                });
                 let mut options = Vec::new();
-                if !disabled && known_mode && let Some(levels) = levels {
+                if !disabled
+                    && known_mode
+                    && let Some(levels) = levels
+                {
                     // OMP's auto is a native per-turn strategy; off disables thinking.
-                    options.push(crate::NativeReasoningChoice { value: "auto".into(), label: "auto".into() });
-                    options.push(crate::NativeReasoningChoice { value: "off".into(), label: "off".into() });
+                    options.push(crate::NativeReasoningChoice {
+                        value: "auto".into(),
+                        label: "auto".into(),
+                    });
+                    options.push(crate::NativeReasoningChoice {
+                        value: "off".into(),
+                        label: "off".into(),
+                    });
                     for level in levels.iter().filter_map(Value::as_str).take(32) {
-                        if ["off", "minimal", "low", "medium", "high", "xhigh", "max"].contains(&level)
-                            && !options.iter().any(|choice| choice.value == level) {
-                            options.push(crate::NativeReasoningChoice { value: level.into(), label: level.into() });
+                        if ["off", "minimal", "low", "medium", "high", "xhigh", "max"]
+                            .contains(&level)
+                            && !options.iter().any(|choice| choice.value == level)
+                        {
+                            options.push(crate::NativeReasoningChoice {
+                                value: level.into(),
+                                label: level.into(),
+                            });
                         }
                     }
                 }
                 if disabled || levels.is_some() {
-                    let current = text(model.pointer("/thinking/defaultLevel")).filter(|level| options.iter().any(|option| option.value == *level));
-                    item.thinking = Some(crate::NativeReasoningOptions { model: Some(id), current, selectable: !options.is_empty(), options });
+                    let current = text(model.pointer("/thinking/defaultLevel"))
+                        .filter(|level| options.iter().any(|option| option.value == *level));
+                    item.thinking = Some(crate::NativeReasoningOptions {
+                        model: Some(id),
+                        current,
+                        selectable: !options.is_empty(),
+                        options,
+                    });
                 }
             }
         }
@@ -2364,7 +2613,12 @@ fn hermes_models(out: &mut Inventory, root: Option<&Path>, environment: &Discove
                         format!("{prov_id}/{model_id}")
                     };
                     let label = meta.and_then(|m| text(m.get("name")));
-                    out.add(Some(full_id.clone()), label, "native_config", "Hermes 本机配置");
+                    out.add(
+                        Some(full_id.clone()),
+                        label,
+                        "native_config",
+                        "Hermes 本机配置",
+                    );
                     if let Some(meta) = meta
                         && let Some(item) = out.items.get_mut(&full_id)
                     {
@@ -2545,29 +2799,29 @@ fn cline_models(out: &mut Inventory, root: Option<&Path>, environment: &Discover
         return;
     };
     let settings_dir = data_dir.join("settings");
-    if let Some(doc) = out.read(&settings_dir.join("models.json")) {
-        if let Some(models) = doc.get("models").and_then(Value::as_object) {
-            for (id, model) in models {
-                out.add(
-                    Some(id.clone()),
-                    text(model.get("name")),
-                    "native_config",
-                    "Cline 本机配置",
+    if let Some(doc) = out.read(&settings_dir.join("models.json"))
+        && let Some(models) = doc.get("models").and_then(Value::as_object)
+    {
+        for (id, model) in models {
+            out.add(
+                Some(id.clone()),
+                text(model.get("name")),
+                "native_config",
+                "Cline 本机配置",
+            );
+            if let Some(item) = out.items.get_mut(id) {
+                let options = effort_choices_from_array(
+                    model
+                        .get("reasoningEfforts")
+                        .or_else(|| model.get("supportedEffortLevels")),
                 );
-                if let Some(item) = out.items.get_mut(id) {
-                    let options = effort_choices_from_array(
-                        model
-                            .get("reasoningEfforts")
-                            .or_else(|| model.get("supportedEffortLevels")),
-                    );
-                    if !options.is_empty() {
-                        item.thinking = Some(crate::NativeReasoningOptions {
-                            model: Some(id.clone()),
-                            current: None,
-                            selectable: true,
-                            options,
-                        });
-                    }
+                if !options.is_empty() {
+                    item.thinking = Some(crate::NativeReasoningOptions {
+                        model: Some(id.clone()),
+                        current: None,
+                        selectable: true,
+                        options,
+                    });
                 }
             }
         }
@@ -2681,11 +2935,7 @@ fn snow_models(out: &mut Inventory, root: Option<&Path>) {
     let active_profile = out
         .read(&root.join("active-profile.json"))
         .and_then(|doc| text(doc.get("activeProfile")))
-        .filter(|name| {
-            !name.is_empty()
-                && !name.contains(['/', '\\', '.'])
-                && name.len() <= 96
-        })
+        .filter(|name| !name.is_empty() && !name.contains(['/', '\\', '.']) && name.len() <= 96)
         .unwrap_or_else(|| "default".into());
     let profile_path = root.join("profiles").join(format!("{active_profile}.json"));
     let doc = out
@@ -2869,10 +3119,7 @@ mod codex_reasoning_tests {
 
     #[test]
     fn grok_models_discovers_visible_entries_default_and_efforts() {
-        let dir = std::env::temp_dir().join(format!(
-            "prismlab-grok-models-{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir().join(format!("prismlab-grok-models-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let grok_home = dir.join("grok");
         std::fs::create_dir_all(&grok_home).unwrap();
@@ -2906,13 +3153,19 @@ hidden = true
             .clone();
         let choices = native_model_choices(&entry, &env, None, &BTreeMap::new());
         let _ = std::fs::remove_dir_all(&dir);
-        assert_eq!(choices.default_model.as_deref(), Some("prismlab/deepseek-chat"));
+        assert_eq!(
+            choices.default_model.as_deref(),
+            Some("prismlab/deepseek-chat")
+        );
         assert_eq!(choices.items.len(), 1);
         let item = &choices.items[0];
         assert_eq!(item.id, "prismlab/deepseek-chat");
         assert_eq!(item.label, "DeepSeek Chat");
         assert_eq!(item.wire_model.as_deref(), Some("deepseek-chat"));
-        assert_eq!(item.metadata.as_ref().and_then(|m| m.context_tokens), Some(131072));
+        assert_eq!(
+            item.metadata.as_ref().and_then(|m| m.context_tokens),
+            Some(131072)
+        );
         assert_eq!(
             item.thinking.as_ref().and_then(|t| t.current.as_deref()),
             Some("high")
@@ -2921,10 +3174,7 @@ hidden = true
 
     #[test]
     fn dsh_models_discovers_providers_default_and_efforts_from_cordis_patch() {
-        let dir = std::env::temp_dir().join(format!(
-            "prismlab-dsh-models-{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir().join(format!("prismlab-dsh-models-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let acp_dir = dir.join("dsh").join("profiles").join("acp");
         std::fs::create_dir_all(&acp_dir).unwrap();
@@ -2964,13 +3214,19 @@ hidden = true
             .clone();
         let choices = native_model_choices(&entry, &env, None, &BTreeMap::new());
         let _ = std::fs::remove_dir_all(&dir);
-        assert_eq!(choices.default_model.as_deref(), Some("prismlab/deepseek-v4"));
+        assert_eq!(
+            choices.default_model.as_deref(),
+            Some("prismlab/deepseek-v4")
+        );
         assert_eq!(choices.items.len(), 1);
         let item = &choices.items[0];
         assert_eq!(item.id, "prismlab/deepseek-v4");
         assert_eq!(item.label, "DeepSeek V4");
         assert_eq!(item.wire_model.as_deref(), Some("deepseek-v4"));
-        assert_eq!(item.metadata.as_ref().and_then(|m| m.context_tokens), Some(1_048_576));
+        assert_eq!(
+            item.metadata.as_ref().and_then(|m| m.context_tokens),
+            Some(1_048_576)
+        );
         assert_eq!(
             item.thinking
                 .as_ref()
@@ -2985,10 +3241,7 @@ hidden = true
 
     #[test]
     fn claude_dotted_capabilities_catalog_and_universal_ultracode() {
-        let dir = std::env::temp_dir().join(format!(
-            "prismlab-claude-caps-{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir().join(format!("prismlab-claude-caps-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let catalog_dir = dir.join("cache").join("model-catalog");
         std::fs::create_dir_all(&catalog_dir).unwrap();
@@ -3031,7 +3284,8 @@ hidden = true
         .unwrap();
 
         let mut env = DiscoveryEnvironment::default();
-        env.variables.insert("CLAUDE_CONFIG_DIR".into(), dir.clone());
+        env.variables
+            .insert("CLAUDE_CONFIG_DIR".into(), dir.clone());
         let entry = super::super::builtin_catalog()
             .unwrap()
             .get("claude")
@@ -3049,11 +3303,17 @@ hidden = true
             .find(|item| item.id == "auto/deepseek-v4.1-flash[1m]")
             .expect("deepseek item");
         assert_eq!(
-            deepseek.controls.as_ref().and_then(|c| c.fast_mode_supported),
+            deepseek
+                .controls
+                .as_ref()
+                .and_then(|c| c.fast_mode_supported),
             Some(true)
         );
         assert_eq!(
-            deepseek.controls.as_ref().and_then(|c| c.ultracode_supported),
+            deepseek
+                .controls
+                .as_ref()
+                .and_then(|c| c.ultracode_supported),
             Some(true)
         );
         assert!(
@@ -3095,11 +3355,17 @@ hidden = true
             .find(|item| item.id == "claude-opus-4-8[1m]")
             .expect("opus item");
         assert_eq!(
-            opus_1m.controls.as_ref().and_then(|c| c.fast_mode_supported),
+            opus_1m
+                .controls
+                .as_ref()
+                .and_then(|c| c.fast_mode_supported),
             Some(true)
         );
         assert_eq!(
-            opus_1m.controls.as_ref().and_then(|c| c.ultracode_supported),
+            opus_1m
+                .controls
+                .as_ref()
+                .and_then(|c| c.ultracode_supported),
             Some(true)
         );
         let _ = std::fs::remove_dir_all(&dir);
@@ -3107,10 +3373,8 @@ hidden = true
 
     #[test]
     fn antigravity_omp_and_local_config_readers_surface_models_and_efforts() {
-        let dir = std::env::temp_dir().join(format!(
-            "prismlab-local-readers-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("prismlab-local-readers-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".hermes")).unwrap();
         std::fs::write(
@@ -3148,17 +3412,18 @@ hidden = true
         )
         .unwrap();
 
-        let mut env = DiscoveryEnvironment::default();
-        env.home = Some(dir.clone());
+        let env = DiscoveryEnvironment {
+            home: Some(dir.clone()),
+            ..DiscoveryEnvironment::default()
+        };
         let catalog = super::super::builtin_catalog().unwrap();
 
-        let hermes = native_model_choices(
-            catalog.get("hermes").unwrap(),
-            &env,
-            None,
-            &BTreeMap::new(),
+        let hermes =
+            native_model_choices(catalog.get("hermes").unwrap(), &env, None, &BTreeMap::new());
+        assert_eq!(
+            hermes.default_model.as_deref(),
+            Some("deepseek/deepseek-v4")
         );
-        assert_eq!(hermes.default_model.as_deref(), Some("deepseek/deepseek-v4"));
 
         let mistral = native_model_choices(
             catalog.get("mistral").unwrap(),
@@ -3186,12 +3451,7 @@ hidden = true
         mimo_efforts.sort();
         assert_eq!(mimo_efforts, ["high", "low"]);
 
-        let omp = native_model_choices(
-            catalog.get("omp").unwrap(),
-            &env,
-            None,
-            &BTreeMap::new(),
-        );
+        let omp = native_model_choices(catalog.get("omp").unwrap(), &env, None, &BTreeMap::new());
         let omp_options = omp.items[0].thinking.as_ref().unwrap();
         assert_eq!(omp_options.current.as_deref(), Some("off"));
         assert!(omp_options.options.iter().any(|o| o.value == "off"));

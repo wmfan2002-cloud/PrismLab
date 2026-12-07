@@ -165,7 +165,9 @@ impl Database {
     }
 
     pub(crate) fn read_generation(&self) -> Result<(u64, u64), ApplicationError> {
-        let external = self.connection.pragma_query_value(None, "data_version", |row| row.get::<_, u64>(0))?;
+        let external = self
+            .connection
+            .pragma_query_value(None, "data_version", |row| row.get::<_, u64>(0))?;
         Ok((self.connection.total_changes(), external))
     }
 }

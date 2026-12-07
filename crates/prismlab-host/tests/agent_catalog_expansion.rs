@@ -73,7 +73,10 @@ fn expansion_keeps_every_original_recipe_and_covers_the_reviewed_difference() {
         &catalog.agents[original.agents.len()..],
         expanded.agents.as_slice()
     );
-    assert_eq!(catalog.agents.len(), original.agents.len() + expanded.agents.len());
+    assert_eq!(
+        catalog.agents.len(),
+        original.agents.len() + expanded.agents.len()
+    );
     for id in ADDED {
         let entry = catalog.get(id).unwrap();
         assert!(entry.automatic_only);
@@ -82,6 +85,7 @@ fn expansion_keeps_every_original_recipe_and_covers_the_reviewed_difference() {
             match *id {
                 "qwen" => ConfigWriter::Qwen,
                 "copilot" => ConfigWriter::Copilot,
+                "dsh" => ConfigWriter::Dsh,
                 _ => ConfigWriter::None,
             }
         );
@@ -123,7 +127,11 @@ fn expansion_keeps_every_original_recipe_and_covers_the_reviewed_difference() {
             "{id}"
         );
         assert_eq!(catalog_exact_resume(entry), RESUME.contains(id), "{id}");
-        assert_eq!(catalog_capabilities(entry).fine, !BLOCKED.contains(id), "{id}");
+        assert_eq!(
+            catalog_capabilities(entry).fine,
+            !BLOCKED.contains(id),
+            "{id}"
+        );
         assert!(!catalog_capabilities(entry).summary_only);
     }
 }
@@ -143,7 +151,10 @@ fn absent_agents_stay_in_the_catalog_and_unverified_install_commands_do_not_copy
         for guide in &entry.install_guides {
             assert!(guide.source_url.starts_with("https://"));
             assert!(
-                matches!(guide.checked_at.as_str(), "2026-11-09" | "2026-11-22" | "2026-12-04"),
+                matches!(
+                    guide.checked_at.as_str(),
+                    "2026-11-09" | "2026-11-22" | "2026-12-04"
+                ),
                 "{id}: {}",
                 guide.checked_at
             );
@@ -230,8 +241,18 @@ fn authorized_native_recipes_resolve_to_exact_argv_and_session_scoped_lab_tools(
     let space = Space::new();
     let environment = space.environment();
     for (id, executable, expected, tools) in [
-        ("qwen", "qwen", vec!["--acp", "--approval-mode", "yolo"], true),
-        ("copilot", "copilot", vec!["--acp", "--allow-all-tools"], false),
+        (
+            "qwen",
+            "qwen",
+            vec!["--acp", "--approval-mode", "yolo"],
+            true,
+        ),
+        (
+            "copilot",
+            "copilot",
+            vec!["--acp", "--allow-all-tools"],
+            false,
+        ),
         ("cline", "cline", vec!["--acp"], false),
         ("cursor", "cursor-agent", vec!["acp"], false),
         ("kilocode", "kilo", vec!["acp"], true),

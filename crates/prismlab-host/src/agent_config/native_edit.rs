@@ -229,7 +229,8 @@ impl NativeDocument {
                     continue;
                 }
                 if self.runtime == ConfigRuntime::Dsh {
-                    let output = super::dsh_yaml::render(name, before.as_deref(), &selected, &prune)?;
+                    let output =
+                        super::dsh_yaml::render(name, before.as_deref(), &selected, &prune)?;
                     let text = String::from_utf8(output.bytes)
                         .map_err(|_| AgentConfigError::InvalidNativeConfiguration)?;
                     files.set(name, Some(text))?;
@@ -273,8 +274,9 @@ impl NativeDocument {
                 [("settings", &files.settings), ("models", &files.models)]
                     .into_iter()
                     .all(|(name, text)| {
-                        text.as_deref()
-                            .is_none_or(|text| super::dsh_yaml::is_empty_without_comments(name, text))
+                        text.as_deref().is_none_or(|text| {
+                            super::dsh_yaml::is_empty_without_comments(name, text)
+                        })
                     })
             } else {
                 [&files.settings, &files.models]
@@ -578,24 +580,23 @@ fn render_selected(root: &CstRootNode, edit: &FieldEdit) -> Result<String, Agent
             if !selected(&value.value, &query) {
                 return Err(AgentConfigError::InvalidNativeConfiguration);
             }
-            if let (Some(object), Some(wanted)) = (node.as_object(), value.value.as_object()) {
-                if object.properties().iter().all(|property| {
+            if let (Some(object), Some(wanted)) = (node.as_object(), value.value.as_object())
+                && object.properties().iter().all(|property| {
                     property
                         .decoded_name()
                         .is_some_and(|key| wanted.contains_key(key.as_str()))
-                }) {
-                    for (key, desired) in wanted {
-                        match object.get(key) {
-                            Some(property)
-                                if property.to_serde_value().as_ref() == Some(desired) => {}
-                            Some(property) => property.set_value(json_input(desired)),
-                            None => {
-                                object.append(key, json_input(desired));
-                            }
+                })
+            {
+                for (key, desired) in wanted {
+                    match object.get(key) {
+                        Some(property) if property.to_serde_value().as_ref() == Some(desired) => {}
+                        Some(property) => property.set_value(json_input(desired)),
+                        None => {
+                            object.append(key, json_input(desired));
                         }
                     }
-                    return Ok(root.to_string());
                 }
+                return Ok(root.to_string());
             }
             replace_json_node(root, &node, Some(&value.value))
         }

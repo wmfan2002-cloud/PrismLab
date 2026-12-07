@@ -299,7 +299,10 @@ pub(crate) fn populate_remote_model_metadata(
             row.pointer("/capabilities/supports/reasoning")
                 .and_then(Value::as_bool)
         })
-        .or_else(|| row.pointer("/capabilities/reasoning").and_then(Value::as_bool));
+        .or_else(|| {
+            row.pointer("/capabilities/reasoning")
+                .and_then(Value::as_bool)
+        });
 
     let mut efforts = Vec::new();
     for source in [
@@ -379,10 +382,7 @@ pub(crate) fn populate_remote_model_metadata(
         .or_else(|| {
             row.get("capabilities")
                 .and_then(Value::as_array)
-                .is_some_and(|caps| {
-                    caps.iter()
-                        .any(|c| c.as_str() == Some("fast_mode"))
-                })
+                .is_some_and(|caps| caps.iter().any(|c| c.as_str() == Some("fast_mode")))
                 .then_some(true)
         });
 

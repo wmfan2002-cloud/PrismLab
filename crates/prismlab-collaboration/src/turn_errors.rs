@@ -823,10 +823,9 @@ impl ProjectController {
             .get(&row.session_id)
             .and_then(|channel| channel.worker.as_ref())
             .filter(|worker| worker.run_id == run)
+            && let Some(reason) = self.worker_input_hold(worker)?
         {
-            if let Some(reason) = self.worker_input_hold(worker)? {
-                return Ok(Some(reason));
-            }
+            return Ok(Some(reason));
         }
         if state.approvals.values().any(|approval| {
             approval.decision.is_none()

@@ -645,8 +645,7 @@ impl Router {
                 .triggers
                 .iter()
                 .any(|value| phrase_matches(brief, value));
-            if (!metadata.triggers.is_empty() && !triggered) || (!triggered && !evidence.suggests())
-            {
+            if !triggered && (!metadata.triggers.is_empty() || !evidence.suggests()) {
                 continue;
             }
             // Shared topic words do not make methods interchangeable: a
@@ -1154,6 +1153,7 @@ impl ProjectController {
         Ok(Value::String(body))
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn prepare_resource_routing(
         &mut self,
         task_id: &str,
@@ -1366,8 +1366,7 @@ impl ProjectController {
             let estimated_tokens = estimate_tokens(&body);
             if estimated_budget && estimated_tokens > UNKNOWN_CONTEXT_CORE_TOKENS {
                 resource.status = "deferred".into();
-                resource.detail =
-                    Some("上下文窗口未知，本次只完整注入短篇核心方法。".into());
+                resource.detail = Some("上下文窗口未知，本次只完整注入短篇核心方法。".into());
                 resources.push(resource);
                 continue;
             }
@@ -1717,6 +1716,7 @@ impl ProjectController {
 
     /// Freeze or reload the resource decision for exactly one Task revision
     /// and Run. A retry/replay never consults today's library again.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn resource_routing_for_run(
         &mut self,
         task_id: &str,
@@ -2073,10 +2073,10 @@ fn mcp_request<'a>(name: &str, args: &'a Value) -> Option<McpRequest<'a>> {
         _ => return None,
     };
     let fields = args.as_object()?;
-    if fields
-        .keys()
-        .any(|key| !matches!(key.as_str(), "server" | "tool") && !(call && key == "arguments"))
-    {
+    if fields.keys().any(|key| {
+        let allowed = matches!(key.as_str(), "server" | "tool") || (call && key == "arguments");
+        !allowed
+    }) {
         return None;
     }
     let identifier = |text: &str, limit: usize| {
@@ -2216,7 +2216,9 @@ impl ProjectController {
                     .resources
                     .into_iter()
                     .find(|resource| {
-                        resource.kind == "mcp" && resource.id == server && resource.status != "skipped"
+                        resource.kind == "mcp"
+                            && resource.id == server
+                            && resource.status != "skipped"
                     })
                     .and_then(|resource| resource.version)
             }))
@@ -2413,9 +2415,8 @@ impl ProjectController {
                     }
                 }
                 None => {
-                    let base = format!(
-                        "启动或连接工具服务 {server} 并列出它的工具（可能运行程序或联网）"
-                    );
+                    let base =
+                        format!("启动或连接工具服务 {server} 并列出它的工具（可能运行程序或联网）");
                     if high_risk {
                         format!("{base}\n高危 / 需核对：请核对服务名称后再决定是否批准。")
                     } else {
@@ -3326,10 +3327,8 @@ impl ProjectController {
                 let next_status = merge_usage_status(&item.status, status);
                 if next_status != item.status || detail.is_some() {
                     // Keep active/awaiting detail ahead of older terminal details.
-                    if next_status == status {
-                        if detail.is_some() || item.status != status {
-                            item.detail = detail;
-                        }
+                    if next_status == status && (detail.is_some() || item.status != status) {
+                        item.detail = detail;
                     }
                     item.status = next_status.to_owned();
                 }

@@ -77,8 +77,7 @@ impl Fixture {
                 match fs::write(&path, content) {
                     Ok(()) => return,
                     Err(err)
-                        if attempt < 4
-                            && err.kind() == std::io::ErrorKind::PermissionDenied =>
+                        if attempt < 4 && err.kind() == std::io::ErrorKind::PermissionDenied =>
                     {
                         std::thread::sleep(Duration::from_millis(25 * (attempt + 1)));
                     }
@@ -1073,14 +1072,22 @@ fn omitted_startup_option_never_resolves_native_configuration() {
 fn api_only_startup_accepts_agent_config_root_and_keeps_actual_roots_protected() {
     let fixture = Fixture::new();
     let mut config = crate::parse_arguments([
-        OsString::from("--workspace"), fixture.root.join("workspace").into_os_string(),
-        OsString::from("--private-state"), fixture.root.join("private").into_os_string(),
-        OsString::from("--project"), OsString::from("api-only"),
-        OsString::from("--agent-config-root"), fixture.root.join("channels").into_os_string(),
-    ]).unwrap();
+        OsString::from("--workspace"),
+        fixture.root.join("workspace").into_os_string(),
+        OsString::from("--private-state"),
+        fixture.root.join("private").into_os_string(),
+        OsString::from("--project"),
+        OsString::from("api-only"),
+        OsString::from("--agent-config-root"),
+        fixture.root.join("channels").into_os_string(),
+    ])
+    .unwrap();
     assert!(config.web_dir.as_os_str().is_empty());
     let forbidden = startup_forbidden_roots(&config);
-    assert_eq!(forbidden, vec![config.workspace.clone(), config.private_state.clone()]);
+    assert_eq!(
+        forbidden,
+        vec![config.workspace.clone(), config.private_state.clone()]
+    );
     assert!(validate_startup_root(config.agent_config_root.as_ref().unwrap(), &forbidden).is_ok());
     for root in [&config.workspace, &config.private_state] {
         assert!(validate_startup_root(root, &forbidden).is_err());

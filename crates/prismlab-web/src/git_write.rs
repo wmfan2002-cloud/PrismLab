@@ -1078,10 +1078,7 @@ fn git_output_str(
     args: &[&str],
     timeout: Duration,
 ) -> Result<GitOutput, GitFailure> {
-    let args = args
-        .iter()
-        .map(|arg| OsString::from(arg))
-        .collect::<Vec<_>>();
+    let args = args.iter().map(OsString::from).collect::<Vec<_>>();
     git_output(workspace, &args, timeout)
 }
 

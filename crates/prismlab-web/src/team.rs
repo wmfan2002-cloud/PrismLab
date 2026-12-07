@@ -167,34 +167,66 @@ struct ModelChoiceBody {
     choice: Option<prismlab_collaboration::ModelChoice>,
 }
 
+type TeamCandidateRow = (AgentInstance, bool, bool, Option<bool>, Option<String>);
+type DetachedAvailabilityFn =
+    Arc<dyn Fn(&AgentInstance) -> prismlab_collaboration::Availability + Send + Sync>;
+
 struct TeamProjection {
     team: prismlab_collaboration::Team,
-    candidates: Vec<(AgentInstance, bool, bool, Option<bool>, Option<String>)>,
-    availability: Option<Arc<dyn Fn(&AgentInstance) -> prismlab_collaboration::Availability + Send + Sync>>,
+    candidates: Vec<TeamCandidateRow>,
+    availability: Option<DetachedAvailabilityFn>,
     registration: prismlab_collaboration::ProjectRegistration,
 }
 
 fn team_projection(owner: &ProjectController) -> Result<TeamProjection, ApiError> {
     let (team, candidates) = owner.team_display_candidates()?;
     let availability = owner.detached_availability();
-    let candidates = candidates.into_iter().map(|(instance, supports_mode, retain)| {
-        let available = availability.is_none().then(|| owner.availability(&instance).availability == "available");
-        let model = owner.instance_native_model_options(&instance).and_then(|menu| menu.current);
-        (instance, supports_mode, retain, available, model)
-    }).collect();
-    Ok(TeamProjection { team, candidates, availability, registration: owner.runtime_registration() })
+    let candidates = candidates
+        .into_iter()
+        .map(|(instance, supports_mode, retain)| {
+            let available = availability
+                .is_none()
+                .then(|| owner.availability(&instance).availability == "available");
+            let model = owner
+                .instance_native_model_options(&instance)
+                .and_then(|menu| menu.current);
+            (instance, supports_mode, retain, available, model)
+        })
+        .collect();
+    Ok(TeamProjection {
+        team,
+        candidates,
+        availability,
+        registration: owner.runtime_registration(),
+    })
 }
 
-async fn finish_team(mut projection: TeamProjection, agents: Arc<AgentDirectory>) -> Result<Value, ApiError> {
+async fn finish_team(
+    mut projection: TeamProjection,
+    agents: Arc<AgentDirectory>,
+) -> Result<Value, ApiError> {
     tokio::task::spawn_blocking(move || {
         let mut members = Vec::with_capacity(projection.candidates.len());
-        for (mut member, (instance, supports_mode, retain, available, model)) in projection.team.members.drain(..).zip(projection.candidates) {
-            member.available = supports_mode && available.unwrap_or_else(|| {
-                projection.availability.as_ref().is_some_and(|read| read(&instance).availability == "available")
-            });
-            if !member.available && !retain { continue; }
+        for (mut member, (instance, supports_mode, retain, available, model)) in
+            projection.team.members.drain(..).zip(projection.candidates)
+        {
+            member.available = supports_mode
+                && available.unwrap_or_else(|| {
+                    projection
+                        .availability
+                        .as_ref()
+                        .is_some_and(|read| read(&instance).availability == "available")
+                });
+            if !member.available && !retain {
+                continue;
+            }
             let mut value = serde_json::to_value(member).map_err(|_| ApiError::storage())?;
-            if let Some(model) = crate::models::configured_model_for_snapshot(&agents, &projection.registration, &instance, model) {
+            if let Some(model) = crate::models::configured_model_for_snapshot(
+                &agents,
+                &projection.registration,
+                &instance,
+                model,
+            ) {
                 value["configured_model"] = json!(model);
             }
             members.push(value);
@@ -202,7 +234,9 @@ async fn finish_team(mut projection: TeamProjection, agents: Arc<AgentDirectory>
         let mut value = serde_json::to_value(projection.team).map_err(|_| ApiError::storage())?;
         value["members"] = json!(members);
         Ok(value)
-    }).await.map_err(|_| ApiError::storage())?
+    })
+    .await
+    .map_err(|_| ApiError::storage())?
 }
 
 /// Which of a member's models the coordinator may choose from for each task
@@ -221,7 +255,9 @@ async fn model_choice(
             team_projection(owner)
         })
         .await?;
-    Ok(Json(json!({"team": finish_team(projection, agents).await?})))
+    Ok(Json(
+        json!({"team": finish_team(projection, agents).await?}),
+    ))
 }
 
 #[derive(Deserialize)]
@@ -246,7 +282,9 @@ async fn parallel_limit(
             team_projection(owner)
         })
         .await?;
-    Ok(Json(json!({"team": finish_team(projection, agents).await?})))
+    Ok(Json(
+        json!({"team": finish_team(projection, agents).await?}),
+    ))
 }
 
 #[derive(Deserialize)]
@@ -273,7 +311,9 @@ async fn return_gather(
             team_projection(owner)
         })
         .await?;
-    Ok(Json(json!({"team": finish_team(projection, agents).await?})))
+    Ok(Json(
+        json!({"team": finish_team(projection, agents).await?}),
+    ))
 }
 
 async fn team(
@@ -281,7 +321,9 @@ async fn team(
     Path(project): Path<String>,
 ) -> Result<Json<Value>, ApiError> {
     let agents = manager.agents.clone();
-    let state = tokio::task::spawn_blocking(move || manager.project(&project)).await.map_err(|_| ApiError::storage())??;
+    let state = tokio::task::spawn_blocking(move || manager.project(&project))
+        .await
+        .map_err(|_| ApiError::storage())??;
     let projection = state.inspect(|owner| team_projection(owner)).await?;
     Ok(Json(finish_team(projection, agents).await?))
 }
@@ -341,20 +383,21 @@ async fn enable(
     let runtime = AgentRuntime::parse(&body.runtime).ok_or_else(ApiError::invalid)?;
     let runtime_id = body.runtime.clone();
     let agents_for_probe = agents.clone();
-    let (label, profile) = tokio::task::spawn_blocking(move || -> Result<(String, Value), ApiError> {
-        let entry = agents_for_probe
-            .entry(&runtime_id)
-            .ok_or_else(ApiError::invalid)?;
-        let profile = default_profile_any(&agents_for_probe, entry).ok_or(ApiError {
-            status: axum::http::StatusCode::UNPROCESSABLE_ENTITY,
-            code: "runtime_not_available",
-            message: "未在本机检测到可用的该 Agent 程序，请先安装或检查路径。",
-        })?;
-        warm_team_executables(&agents_for_probe);
-        Ok((entry.display_name.clone(), profile))
-    })
-    .await
-    .map_err(|_| ApiError::storage())??;
+    let (label, profile) =
+        tokio::task::spawn_blocking(move || -> Result<(String, Value), ApiError> {
+            let entry = agents_for_probe
+                .entry(&runtime_id)
+                .ok_or_else(ApiError::invalid)?;
+            let profile = default_profile_any(&agents_for_probe, entry).ok_or(ApiError {
+                status: axum::http::StatusCode::UNPROCESSABLE_ENTITY,
+                code: "runtime_not_available",
+                message: "未在本机检测到可用的该 Agent 程序，请先安装或检查路径。",
+            })?;
+            warm_team_executables(&agents_for_probe);
+            Ok((entry.display_name.clone(), profile))
+        })
+        .await
+        .map_err(|_| ApiError::storage())??;
     let agents_for_preferences = agents.clone();
     let agents_for_read = agents.clone();
     let (mut value, projection) = manager
@@ -398,10 +441,13 @@ async fn enable(
                     Some(&instance.instance_id),
                 )?;
             }
-            Ok((json!({
-                "instance": crate::projects::instance_value(owner, &agents, &instance)?,
-                "created": created,
-            }), team_projection(owner)?))
+            Ok((
+                json!({
+                    "instance": crate::projects::instance_value(owner, &agents, &instance)?,
+                    "created": created,
+                }),
+                team_projection(owner)?,
+            ))
         })
         .await?;
     value["team"] = finish_team(projection, agents_for_read).await?;
@@ -421,13 +467,16 @@ async fn assemble(
         .inspect(move |owner| {
             let added = assemble_team(owner, &agents, &body.command_id)?;
             let version = owner.state()?.version.to_string();
-            Ok((json!({
-                "added": added
-                    .iter()
-                    .map(|instance| instance.instance_id.as_str())
-                    .collect::<Vec<_>>(),
-                "version": version,
-            }), team_projection(owner)?))
+            Ok((
+                json!({
+                    "added": added
+                        .iter()
+                        .map(|instance| instance.instance_id.as_str())
+                        .collect::<Vec<_>>(),
+                    "version": version,
+                }),
+                team_projection(owner)?,
+            ))
         })
         .await?;
     value["team"] = finish_team(projection, agents_for_read).await?;
@@ -462,7 +511,9 @@ async fn check(
             Ok((started, team_projection(owner)?))
         })
         .await?;
-    Ok(Json(json!({"started":started,"team":finish_team(projection, agents).await?})))
+    Ok(Json(
+        json!({"started":started,"team":finish_team(projection, agents).await?}),
+    ))
 }
 
 /// Starts the login status command of each idle member with no fresh
@@ -481,7 +532,9 @@ async fn login(
             Ok((started, team_projection(owner)?))
         })
         .await?;
-    Ok(Json(json!({"started":started,"team":finish_team(projection, agents).await?})))
+    Ok(Json(
+        json!({"started":started,"team":finish_team(projection, agents).await?}),
+    ))
 }
 
 /// Pre-warms the 30s executable discovery cache outside `state.owned` so team
@@ -666,7 +719,7 @@ fn assemble_team_preserving(
             || member_preference.is_some_and(|preference| preference.enabled);
         let enabled = match preferences.mode {
             crate::agent_config::TeamPreferenceMode::AllInstalled => {
-                !member_preference.is_some_and(|preference| !preference.enabled)
+                member_preference.is_none_or(|preference| preference.enabled)
             }
             crate::agent_config::TeamPreferenceMode::Selected => {
                 member_preference.is_some_and(|preference| preference.enabled)
@@ -682,17 +735,17 @@ fn assemble_team_preserving(
         if let Some(existing) = state.instances.get(&id) {
             let mut refreshed = existing.clone();
             let mut changed = false;
-            if default_profile_stale(agents, existing) {
-                if let Some(profile) = default_profile_any(agents, entry) {
-                    refreshed.profile = Some(profile);
-                    changed = true;
-                }
+            if default_profile_stale(agents, existing)
+                && let Some(profile) = default_profile_any(agents, entry)
+            {
+                refreshed.profile = Some(profile);
+                changed = true;
             }
-            if let Some(preference) = member_preference {
-                if refreshed.model != preference.default_model {
-                    refreshed.model = preference.default_model.clone();
-                    changed = true;
-                }
+            if let Some(preference) = member_preference
+                && refreshed.model != preference.default_model
+            {
+                refreshed.model = preference.default_model.clone();
+                changed = true;
             }
             let role_description = member_preference
                 .and_then(|preference| preference.role_description.clone())
@@ -763,7 +816,9 @@ fn effective_preferences(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use prismlab_collaboration::{Availability, ChannelContext, ChannelFactory, CollaborationError, NativeChannel};
+    use prismlab_collaboration::{
+        Availability, ChannelContext, ChannelFactory, CollaborationError, NativeChannel,
+    };
     use prismlab_domain::ProjectId;
     use prismlab_host::WorkspaceLease;
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -778,7 +833,10 @@ mod tests {
                 detail: None,
             }
         }
-        fn start(&mut self, _: &ChannelContext) -> Result<Box<dyn NativeChannel>, CollaborationError> {
+        fn start(
+            &mut self,
+            _: &ChannelContext,
+        ) -> Result<Box<dyn NativeChannel>, CollaborationError> {
             unreachable!()
         }
     }
@@ -800,7 +858,11 @@ mod tests {
         }
         // Fake node + copilot npm-loader.js matching catalog identity_signals.
         let node_name = if cfg!(windows) { "node.exe" } else { "node" };
-        let shim_name = if cfg!(windows) { "copilot.cmd" } else { "copilot" };
+        let shim_name = if cfg!(windows) {
+            "copilot.cmd"
+        } else {
+            "copilot"
+        };
         let node_exe = bin.join(node_name);
         let mut pe = vec![0u8; 64 + 24 + 2];
         pe[..2].copy_from_slice(b"MZ");
@@ -826,8 +888,10 @@ mod tests {
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
-                std::fs::set_permissions(&node_exe, std::fs::Permissions::from_mode(0o755)).unwrap();
-                std::os::unix::fs::symlink(copilot_pkg.join("npm-loader.js"), bin.join(shim_name)).unwrap();
+                std::fs::set_permissions(&node_exe, std::fs::Permissions::from_mode(0o755))
+                    .unwrap();
+                std::os::unix::fs::symlink(copilot_pkg.join("npm-loader.js"), bin.join(shim_name))
+                    .unwrap();
             }
         }
         let path_val = std::env::join_paths([&bin]).unwrap();
@@ -845,7 +909,8 @@ mod tests {
         stale.as_object_mut().unwrap().remove("shell_bridge");
 
         let mut owner = ProjectController::open(
-            WorkspaceLease::acquire(&work, &private, ProjectId::new("refresh-test").unwrap()).unwrap(),
+            WorkspaceLease::acquire(&work, &private, ProjectId::new("refresh-test").unwrap())
+                .unwrap(),
             "Refresh".into(),
             "tok".into(),
             Box::new(NoopFactory),
@@ -867,9 +932,19 @@ mod tests {
             reasoning_native_reset: false,
             profile,
         };
-        owner.put_instance("seed-auto", 0, make("auto-copilot", Some(stale.clone()))).unwrap();
-        owner.put_instance("seed-manual", 0, make("custom-copilot", Some(stale.clone()))).unwrap();
-        owner.put_instance("seed-none", 0, make("auto-snow", None)).unwrap();
+        owner
+            .put_instance("seed-auto", 0, make("auto-copilot", Some(stale.clone())))
+            .unwrap();
+        owner
+            .put_instance(
+                "seed-manual",
+                0,
+                make("custom-copilot", Some(stale.clone())),
+            )
+            .unwrap();
+        owner
+            .put_instance("seed-none", 0, make("auto-snow", None))
+            .unwrap();
 
         let refreshed = refresh_stale_auto_profiles(&mut owner, &agents).unwrap();
         assert_eq!(refreshed, 1);
@@ -881,7 +956,12 @@ mod tests {
             "stale auto-copilot profile must auto-refresh"
         );
         assert!(
-            state.instances["custom-copilot"].profile.as_ref().unwrap().get("shell_bridge").is_none(),
+            state.instances["custom-copilot"]
+                .profile
+                .as_ref()
+                .unwrap()
+                .get("shell_bridge")
+                .is_none(),
             "manual instance must stay untouched"
         );
         assert!(

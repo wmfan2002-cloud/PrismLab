@@ -1,8 +1,8 @@
 //! Native approval arguments and the tool-free Claude fork configuration.
 use super::*;
-use prismlab_runtime::process::{ProcessSpec, capture_output};
 #[cfg(test)]
 use prismlab_runtime::process::{CaptureError, CapturedOutput};
+use prismlab_runtime::process::{ProcessSpec, capture_output};
 use std::time::Duration;
 
 /// The registry lookup's exit 0 alone verifies that no policy key exists.
@@ -275,11 +275,13 @@ fn observe_native_version(executable: &NativeExecutable) -> Result<String, Nativ
     for argument in arguments {
         spec = spec.arg(argument);
     }
-    let output = capture_output(spec.arg("--version"), Duration::from_secs(5), 4096)
-        .map_err(|error| error.startup_closure_id().map_or(
-            NativeProfileError::VersionProbeFailed,
-            NativeProfileError::StartupClosureUnconfirmed,
-        ))?;
+    let output =
+        capture_output(spec.arg("--version"), Duration::from_secs(5), 4096).map_err(|error| {
+            error.startup_closure_id().map_or(
+                NativeProfileError::VersionProbeFailed,
+                NativeProfileError::StartupClosureUnconfirmed,
+            )
+        })?;
     let text = std::str::from_utf8(&output.stdout)
         .map_err(|_| NativeProfileError::VersionProbeFailed)?
         .trim();

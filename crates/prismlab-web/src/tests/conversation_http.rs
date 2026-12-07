@@ -505,9 +505,7 @@ async fn conversation_service_scope_rejects_stale_preview_and_closes_every_team(
         .await;
         status = next_status;
         value = next_value;
-        if status != StatusCode::CONFLICT
-            || value["error"]["code"] != "service_scope_changed"
-        {
+        if status != StatusCode::CONFLICT || value["error"]["code"] != "service_scope_changed" {
             break;
         }
         tokio::time::sleep(Duration::from_millis(50)).await;

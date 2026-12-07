@@ -686,10 +686,7 @@ impl SessionChannel {
     /// same registered native session before another turn is admitted. An
     /// active Claude/ACP operation returns `TurnActive` for the adapter to queue
     /// until the channel is idle.
-    pub fn update_control_mode(
-        &mut self,
-        mode: NativeControlMode,
-    ) -> Result<bool, ChannelError> {
+    pub fn update_control_mode(&mut self, mode: NativeControlMode) -> Result<bool, ChannelError> {
         if self.poisoned || self.exit.is_some() {
             return Err(ChannelError::NeedsReconciliation);
         }
@@ -1029,8 +1026,7 @@ impl SessionChannel {
                     }
                 }
                 ChannelEvent::LiveSettingRejected {
-                    reason: Some(text),
-                    ..
+                    reason: Some(text), ..
                 } => scrub(text),
                 ChannelEvent::CompactionFailed { reason } => {
                     if header_gap {
@@ -1211,7 +1207,10 @@ impl SessionChannel {
                     self.startup_stderr.extend_from_slice(&bytes);
                     if self.startup_stderr.len() > STARTUP_STDERR_WINDOW {
                         let mut cut = self.startup_stderr.len() - STARTUP_STDERR_WINDOW;
-                        if let Some(line) = self.startup_stderr[cut..].iter().position(|byte| *byte == b'\n') {
+                        if let Some(line) = self.startup_stderr[cut..]
+                            .iter()
+                            .position(|byte| *byte == b'\n')
+                        {
                             cut += line + 1;
                         }
                         self.startup_stderr.drain(..cut);

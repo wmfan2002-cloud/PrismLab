@@ -1,8 +1,6 @@
 //! Preapproved Fine requests still use the native single-use reply and the
 //! ordinary stop/delivery fences. A saved rule match is never execution proof.
-use prismlab_application::{
-    ApprovalDomain, FineRuleGrant, FineToolRules, GranularApprovalDomains,
-};
+use prismlab_application::{ApprovalDomain, FineRuleGrant, FineToolRules, GranularApprovalDomains};
 use prismlab_domain::TaskId;
 use prismlab_host::{FineRuleMatch, approved_test_command, match_fine_tool_with_domains};
 use serde_json::{Value, json};
@@ -322,7 +320,10 @@ impl ProjectController {
         valid_id(id)?;
         let key = format!("{id}-fine-domains-{command}");
         valid_id(&key)?;
-        if self.conversation.decision_replay(&key, None, &(id, domains))? {
+        if self
+            .conversation
+            .decision_replay(&key, None, &(id, domains))?
+        {
             return Ok(());
         }
         let approval = self
@@ -598,7 +599,9 @@ impl ProjectController {
             if domains.allows(ApprovalDomain::Rules) {
                 text.push_str("Read of an ordinary local path is preapproved. Network/device paths and paths through links require individual approval. Edit is preapproved only within the listed edit roots. ");
             } else {
-                text.push_str("Read and Edit require individual approval (the rules domain is set to ask). ");
+                text.push_str(
+                    "Read and Edit require individual approval (the rules domain is set to ask). ",
+                );
             }
             if domains.allows(ApprovalDomain::Sandbox) {
                 text.push_str("Other tools require individual approval. For a listed test use Bash with exactly the following entire command and no execution-option flags; the explicit cd pins its approved directory.\n");
@@ -616,11 +619,7 @@ impl ProjectController {
 }
 
 fn expected_legacy_domain(rule: &str) -> Option<&'static str> {
-    if rule == "读取"
-        || rule == "read"
-        || rule == "edit"
-        || rule.starts_with("编辑范围 ")
-    {
+    if rule == "读取" || rule == "read" || rule == "edit" || rule.starts_with("编辑范围 ") {
         Some("rules")
     } else if rule == "test" || rule.starts_with("指定测试 ") {
         Some("sandbox")
@@ -865,7 +864,10 @@ fn optional_native_string_list<'a>(
 }
 
 fn render_edit_summary(input: &Value) -> Result<String, crate::engine::PermissionBlockReason> {
-    let fields = check_native_object(input, &["file_path", "old_string", "new_string", "replace_all"])?;
+    let fields = check_native_object(
+        input,
+        &["file_path", "old_string", "new_string", "replace_all"],
+    )?;
     let file_path = required_native_str(fields, "file_path", false)?;
     let old_string = required_native_str(fields, "old_string", true)?;
     let new_string = required_native_str(fields, "new_string", true)?;
@@ -1068,7 +1070,10 @@ fn render_notebook_edit_summary(
     let cell_id = optional_native_str(fields, "cell_id")?;
     let cell_type = optional_native_str(fields, "cell_type")?;
     let edit_mode = optional_native_str(fields, "edit_mode")?;
-    let mut lines = vec!["NotebookEdit".to_owned(), format!("笔记本：{notebook_path}")];
+    let mut lines = vec![
+        "NotebookEdit".to_owned(),
+        format!("笔记本：{notebook_path}"),
+    ];
     if let Some(cell_id) = cell_id {
         lines.push(format!("单元格：{cell_id}"));
     }
@@ -1172,7 +1177,10 @@ mod tests {
             }
         }
 
-        fn start(&mut self, _: &ChannelContext) -> Result<Box<dyn NativeChannel>, CollaborationError> {
+        fn start(
+            &mut self,
+            _: &ChannelContext,
+        ) -> Result<Box<dyn NativeChannel>, CollaborationError> {
             Err(CollaborationError::Unsupported)
         }
     }
@@ -1281,9 +1289,7 @@ mod tests {
                 None,
                 &approval_id,
                 |state| {
-                    state
-                        .approvals
-                        .insert(approval_id.into(), approval.clone());
+                    state.approvals.insert(approval_id.into(), approval.clone());
                     Ok(())
                 },
             )
@@ -1432,15 +1438,7 @@ mod tests {
             .unwrap();
         let grant_2 = unit
             .owner
-            .execution_fine_grant(
-                &task,
-                "grant-2",
-                2,
-                "worker",
-                ControlMode::Fine,
-                None,
-                None,
-            )
+            .execution_fine_grant(&task, "grant-2", 2, "worker", ControlMode::Fine, None, None)
             .unwrap()
             .unwrap();
         assert_eq!(grant_2.domains, Some(GranularApprovalDomains::all_ask()));
@@ -1553,7 +1551,8 @@ mod tests {
             }],
         };
         create_task_with_rules(&mut unit.owner, task.as_str(), scoped.clone());
-        let approval = insert_dispatch_approval(&mut unit.owner, "call-1", task.as_str(), "grant-1", 1);
+        let approval =
+            insert_dispatch_approval(&mut unit.owner, "call-1", task.as_str(), "grant-1", 1);
 
         assert_eq!(
             unit.owner.approval_fine_domains(&approval).unwrap(),
@@ -1686,7 +1685,11 @@ mod tests {
             Some((GranularApprovalDomains::task_approved_default(), false))
         );
 
-        create_task_with_rules(&mut codex_unit.owner, "task-all-ask", FineToolRules::AllAsk {});
+        create_task_with_rules(
+            &mut codex_unit.owner,
+            "task-all-ask",
+            FineToolRules::AllAsk {},
+        );
         let all_ask_approval = insert_dispatch_approval(
             &mut codex_unit.owner,
             "call-all-ask",
@@ -1709,9 +1712,18 @@ mod tests {
         );
 
         let mut auto_unit = unit_controller(ControlMode::Automatic, AgentRuntime::Claude);
-        create_task_with_rules(&mut auto_unit.owner, "task-auto", FineToolRules::task_default());
-        let auto_approval =
-            insert_dispatch_approval(&mut auto_unit.owner, "call-auto", "task-auto", "grant-auto", 1);
+        create_task_with_rules(
+            &mut auto_unit.owner,
+            "task-auto",
+            FineToolRules::task_default(),
+        );
+        let auto_approval = insert_dispatch_approval(
+            &mut auto_unit.owner,
+            "call-auto",
+            "task-auto",
+            "grant-auto",
+            1,
+        );
         assert_eq!(
             auto_unit
                 .owner
@@ -1736,7 +1748,11 @@ mod tests {
                 command: "cargo test --offline".into(),
             }],
         };
-        create_task_with_rules(&mut sandbox_ask_unit.owner, task_sa.as_str(), rules_sa.clone());
+        create_task_with_rules(
+            &mut sandbox_ask_unit.owner,
+            task_sa.as_str(),
+            rules_sa.clone(),
+        );
         let cred = sandbox_ask_unit.owner.task_action_credential(None).unwrap();
         let grant_sa = FineRuleGrant {
             authorization_id: "grant-sa".into(),
@@ -1779,7 +1795,10 @@ mod tests {
             })
             .unwrap();
         assert!(context_sa.contains("Read of an ordinary local path is preapproved."));
-        assert!(context_sa.contains("including the listed test commands below, require individual approval"));
+        assert!(
+            context_sa
+                .contains("including the listed test commands below, require individual approval")
+        );
         assert!(context_sa.contains("cargo test --offline"));
     }
 
@@ -1883,7 +1902,11 @@ mod tests {
             }),
         )
         .unwrap();
-        assert!(write.allow_available && !write.high_risk, "{}", write.summary);
+        assert!(
+            write.allow_available && !write.high_risk,
+            "{}",
+            write.summary
+        );
         assert_eq!(write.summary, "Write\n文件：D:\\work\\empty.md\n内容：\n");
 
         let ps = super::native_permission_summary(
@@ -1970,7 +1993,11 @@ mod tests {
             }),
         )
         .unwrap();
-        assert!(search.allow_available && !search.high_risk, "{}", search.summary);
+        assert!(
+            search.allow_available && !search.high_risk,
+            "{}",
+            search.summary
+        );
         assert!(
             search.summary.contains("查询：rust serde_json Value")
                 && search.summary.contains("允许域名：docs.rs")
@@ -1984,9 +2011,21 @@ mod tests {
             }),
         )
         .unwrap();
-        assert!(fetch.allow_available && !fetch.high_risk, "{}", fetch.summary);
-        assert!(fetch.summary.contains("链接：https://docs.rs/serde/latest/serde/"));
-        assert!(fetch.summary.contains("提示：Extract top-level API overview"));
+        assert!(
+            fetch.allow_available && !fetch.high_risk,
+            "{}",
+            fetch.summary
+        );
+        assert!(
+            fetch
+                .summary
+                .contains("链接：https://docs.rs/serde/latest/serde/")
+        );
+        assert!(
+            fetch
+                .summary
+                .contains("提示：Extract top-level API overview")
+        );
 
         let missing_prompt = super::native_permission_summary(
             "WebFetch",
@@ -2023,11 +2062,9 @@ mod tests {
                     .all(|warning| !warning.contains("opaque-val"))
         );
 
-        let destructive_bash = super::native_permission_summary(
-            "Bash",
-            &json!({"command": "rm -rf ./tmp-build"}),
-        )
-        .unwrap();
+        let destructive_bash =
+            super::native_permission_summary("Bash", &json!({"command": "rm -rf ./tmp-build"}))
+                .unwrap();
         assert!(destructive_bash.allow_available && destructive_bash.high_risk);
         assert!(
             destructive_bash

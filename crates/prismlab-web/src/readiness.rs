@@ -86,7 +86,7 @@ fn label(category: &str) -> &'static str {
 /// What kind of event the channel reported; never its content.
 fn kind(event: &ChannelEvent) -> &'static str {
     match event {
-        ChannelEvent::InputReady { .. } => "input_ready",
+        ChannelEvent::InputReady => "input_ready",
         ChannelEvent::Ready { .. } => "ready",
         ChannelEvent::WriteCompleted { .. } => "write_completed",
         ChannelEvent::InputAccepted { .. } => "input_accepted",
@@ -194,6 +194,7 @@ fn close(channel: &mut Box<dyn NativeChannel>) -> bool {
 /// Runs the check. The Agent works in `<private state>/readiness/workspace`,
 /// never in the Project's workspace, and on the instance's own profile root,
 /// so a private login or copied configuration is the one a task would use.
+#[allow(clippy::too_many_arguments)]
 fn check(
     factory: &mut NativeFactory,
     registration: &ProjectRegistration,
@@ -224,6 +225,7 @@ fn check(
     verdict
 }
 
+#[allow(clippy::too_many_arguments)]
 fn attempt(
     factory: &mut NativeFactory,
     registration: &ProjectRegistration,
@@ -649,7 +651,11 @@ struct CheckSlot<'a> {
 
 impl Drop for CheckSlot<'_> {
     fn drop(&mut self) {
-        let mut running = self.checks.running.lock().unwrap_or_else(|e| e.into_inner());
+        let mut running = self
+            .checks
+            .running
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         *running -= 1;
         self.checks.available.notify_one();
     }
@@ -736,6 +742,7 @@ impl Checks {
             .filter(|control| control.project.is_empty())
             .count())
     }
+    #[allow(clippy::too_many_arguments)]
     fn retain(
         &self,
         project: &str,
@@ -1112,17 +1119,25 @@ mod slot_tests {
         let checks = Arc::new(Checks::default());
         let events = crate::events::EventBus::new();
         checks.attach_events(events.clone());
-        let (control_id, _) = checks.register("project", "conversation", "worker").unwrap();
+        let (control_id, _) = checks
+            .register("project", "conversation", "worker")
+            .unwrap();
         let failures = RecentFailures::default();
         assert!(failures.begin_check("worker"));
         let flight = InFlight {
-            failures: failures.clone(), instance: "worker".into(), verdict: Verdict::Works(1),
-            checks: checks.clone(), control_id,
+            failures: failures.clone(),
+            instance: "worker".into(),
+            verdict: Verdict::Works(1),
+            checks: checks.clone(),
+            control_id,
         };
         drop(flight);
         assert!(checks.is_closed());
         assert!(failures.verified("worker"));
-        assert_eq!(events.recorded("agents"), vec![serde_json::json!({"generation":1})]);
+        assert_eq!(
+            events.recorded("agents"),
+            vec![serde_json::json!({"generation":1})]
+        );
     }
 
     #[test]

@@ -7,7 +7,9 @@ use axum::{
     routing::get,
 };
 use prismlab_application::{SnapshotInstance, TaskView};
-use prismlab_collaboration::{AgentInstance, AgentRuntime, LabControl, LabState, ProjectController};
+use prismlab_collaboration::{
+    AgentInstance, AgentRuntime, LabControl, LabState, ProjectController,
+};
 use prismlab_domain::{Task, TaskStatus};
 use serde::Serialize;
 use serde_json::{Value, json};

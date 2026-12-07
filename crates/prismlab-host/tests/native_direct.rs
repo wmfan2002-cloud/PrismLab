@@ -514,7 +514,9 @@ fn claude_direct_launch_keeps_the_user_environment_and_uses_a_temporary_bridge()
     assert_eq!(parts.private_native_root, support);
     assert_eq!(parts.native_config_root, fixture.home.join(".claude"));
     assert!(parts.control_config_file.is_none());
-    assert!(parts.capabilities.automatic && parts.capabilities.fine && parts.capabilities.summary_only);
+    assert!(
+        parts.capabilities.automatic && parts.capabilities.fine && parts.capabilities.summary_only
+    );
     assert!(
         support
             .join("direct-sessions")
@@ -685,8 +687,14 @@ fn restricted_modes_are_refused_on_direct_local_before_any_file_is_written() {
     let mut codex_fine = fixture.launch(NativeRuntime::Codex, "session-codex-fine");
     codex_fine.control = NativeControlMode::Fine;
     let codex_parts = codex.launch_parts(&codex_fine).unwrap();
-    assert_eq!(codex_parts.codex_thread_options["approvalPolicy"], "untrusted");
-    assert_eq!(codex_parts.codex_thread_options["sandbox"], "workspace-write");
+    assert_eq!(
+        codex_parts.codex_thread_options["approvalPolicy"],
+        "untrusted"
+    );
+    assert_eq!(
+        codex_parts.codex_thread_options["sandbox"],
+        "workspace-write"
+    );
 
     let claude = fixture.prepare(NativeRuntime::Claude);
     let mut claude_fine = fixture.launch(NativeRuntime::Claude, "session-claude-fine");

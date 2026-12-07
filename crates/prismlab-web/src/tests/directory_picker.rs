@@ -75,10 +75,13 @@ async fn directory_picker_is_nonblocking_and_idempotent_for_pending_and_complete
     assert_eq!(selected.message, None);
     assert_eq!(picker.start("pick-one".into()).unwrap(), selected);
     assert_eq!(backend.calls.load(Ordering::SeqCst), 1);
-    assert_eq!(events.recorded("operation"), vec![
-        serde_json::json!({"kind":"directory_picker","id":"pick-one","state":"pending"}),
-        serde_json::json!({"kind":"directory_picker","id":"pick-one","state":"selected"}),
-    ]);
+    assert_eq!(
+        events.recorded("operation"),
+        vec![
+            serde_json::json!({"kind":"directory_picker","id":"pick-one","state":"pending"}),
+            serde_json::json!({"kind":"directory_picker","id":"pick-one","state":"selected"}),
+        ]
+    );
 }
 
 #[tokio::test]

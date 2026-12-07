@@ -13,15 +13,15 @@ use serde::{Deserialize, Serialize};
 use super::{AgentConfigError, AgentConfigService, SecretUpdate, io, validation};
 pub use crate::skill_bundle::{SkillBundle, SkillFile, SkillFileSummary};
 
-mod projection;
 pub(super) mod backup;
 pub mod local;
 mod on_demand;
+mod projection;
 pub use on_demand::{McpLaunch, ResourceRouting, SavedIndexEntry, SavedSkill};
 pub mod skill_review;
 pub use skill_review::{RemoteSkillOrigin, SkillFinding, SkillImportReview};
-pub mod remote_skill;
 pub mod oauth;
+pub mod remote_skill;
 #[path = "resource_snapshots.rs"]
 mod snapshots;
 pub use projection::{CapturedResources, PreparedResources, PreparedSkill};
@@ -302,7 +302,9 @@ fn invalid() -> AgentConfigError {
     AgentConfigError::InvalidInput("资源名称、内容或连接字段不符合要求。")
 }
 
-fn is_false(value: &bool) -> bool { !*value }
+fn is_false(value: &bool) -> bool {
+    !*value
+}
 
 fn text(value: &str, max: usize, multiline: bool) -> bool {
     value.len() <= max
@@ -496,7 +498,7 @@ fn load_from_root(root: &std::path::Path) -> Result<Library, AgentConfigError> {
     };
     let library: Library =
         serde_json::from_slice(&bytes).map_err(|_| AgentConfigError::StorageUnavailable)?;
-    if !matches!(library.schema_version, 1 | 2 | 3) {
+    if !matches!(library.schema_version, 1..=3) {
         return Err(AgentConfigError::UnsupportedSchema);
     }
     if library.schema_version < 3 && !library.oauth_cleanup_pending.is_empty() {
@@ -512,7 +514,8 @@ fn load_from_root(root: &std::path::Path) -> Result<Library, AgentConfigError> {
         {
             return Err(AgentConfigError::StorageUnavailable);
         }
-        if library.schema_version < 3 && (resource.skill_import.is_some() || resource.owns_oauth()) {
+        if library.schema_version < 3 && (resource.skill_import.is_some() || resource.owns_oauth())
+        {
             return Err(AgentConfigError::StorageUnavailable);
         }
         validate(&resource.definition).map_err(|_| AgentConfigError::StorageUnavailable)?;
@@ -567,7 +570,12 @@ fn preserve_import_baseline(service: &AgentConfigService) -> Result<(), AgentCon
         for entry in std::fs::read_dir(&operations)? {
             let path = entry?.path();
             io::check_existing_file(&path)?;
-            operation_files.insert(path.file_name().and_then(|name| name.to_str()).ok_or(AgentConfigError::StorageUnavailable)?.to_owned());
+            operation_files.insert(
+                path.file_name()
+                    .and_then(|name| name.to_str())
+                    .ok_or(AgentConfigError::StorageUnavailable)?
+                    .to_owned(),
+            );
         }
     }
     // The baseline's pending receipt may be archived only by the first later
@@ -575,21 +583,41 @@ fn preserve_import_baseline(service: &AgentConfigService) -> Result<(), AgentCon
     if let Some(pending) = library.pending {
         operation_files.insert(format!("{}.json", pending.command_id));
     }
-    let empty = serde_json::to_vec(&Library::default()).map_err(|_| AgentConfigError::StorageUnavailable)?;
-    let default_routing = serde_json::to_vec(&ResourceRouting::default()).map_err(|_| AgentConfigError::StorageUnavailable)?;
+    let empty = serde_json::to_vec(&Library::default())
+        .map_err(|_| AgentConfigError::StorageUnavailable)?;
+    let default_routing = serde_json::to_vec(&ResourceRouting::default())
+        .map_err(|_| AgentConfigError::StorageUnavailable)?;
     let baseline = ImportBaseline {
         schema_version: 1,
-        saved_at_ms: u64::try_from(SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis()).unwrap_or(u64::MAX),
-        had_resources: resources.is_some(), had_previous: previous.is_some(), had_routing: routing.is_some(),
+        saved_at_ms: u64::try_from(
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis(),
+        )
+        .unwrap_or(u64::MAX),
+        had_resources: resources.is_some(),
+        had_previous: previous.is_some(),
+        had_routing: routing.is_some(),
         operation_files: operation_files.into_iter().collect(),
     };
-    let manifest = serde_json::to_vec(&baseline).map_err(|_| AgentConfigError::StorageUnavailable)?;
+    let manifest =
+        serde_json::to_vec(&baseline).map_err(|_| AgentConfigError::StorageUnavailable)?;
     // The old preparation cannot describe partially replaced backup members.
     // Invalidate it before the first write; publish the new manifest last.
     io::remove(&marker)?;
-    io::write_private(&directory.join("resources-before-schema3.json"), resources.as_deref().unwrap_or(&empty))?;
-    io::write_private(&directory.join("resources-previous-before-schema3.json"), previous.as_deref().unwrap_or(&empty))?;
-    io::write_private(&directory.join("resource-routing-before-schema3.json"), routing.as_deref().unwrap_or(&default_routing))?;
+    io::write_private(
+        &directory.join("resources-before-schema3.json"),
+        resources.as_deref().unwrap_or(&empty),
+    )?;
+    io::write_private(
+        &directory.join("resources-previous-before-schema3.json"),
+        previous.as_deref().unwrap_or(&empty),
+    )?;
+    io::write_private(
+        &directory.join("resource-routing-before-schema3.json"),
+        routing.as_deref().unwrap_or(&default_routing),
+    )?;
     io::write_private(&marker, &manifest)
 }
 
@@ -660,7 +688,8 @@ impl AgentConfigService {
         validation::identifier(command_id)?;
         let _lock = io::lock(self.check_root())?;
         let mut library = load(self)?;
-        let receipt = prior_receipt(self, &library, command_id)?.ok_or(AgentConfigError::NotFound)?;
+        let receipt =
+            prior_receipt(self, &library, command_id)?.ok_or(AgentConfigError::NotFound)?;
         if let Some(id) = receipt.deleted_id.as_deref()
             && library.oauth_cleanup_pending.contains(id)
         {
@@ -751,17 +780,26 @@ impl AgentConfigService {
                 }
                 // Existing saved Skills keep their established offer state.
                 // Replacing a held import does not clear the user's hold.
-                StoredDefinition::Skill { .. } => previous.and_then(|value| value.skill_import.clone()).map(|mut review| {
-                    if let StoredDefinition::Skill { bundle, .. } = &definition {
-                        review.findings = skill_review::inspect_skill(bundle);
-                    }
-                    if changed { review.origin = None; }
-                    review
-                }),
+                StoredDefinition::Skill { .. } => previous
+                    .and_then(|value| value.skill_import.clone())
+                    .map(|mut review| {
+                        if let StoredDefinition::Skill { bundle, .. } = &definition {
+                            review.findings = skill_review::inspect_skill(bundle);
+                        }
+                        if changed {
+                            review.origin = None;
+                        }
+                        review
+                    }),
                 _ => None,
             },
-            oauth_enabled: matches!(&definition, StoredDefinition::Mcp { transport: McpTransport::Http, .. })
-                && previous.is_some_and(|resource| resource.oauth_enabled),
+            oauth_enabled: matches!(
+                &definition,
+                StoredDefinition::Mcp {
+                    transport: McpTransport::Http,
+                    ..
+                }
+            ) && previous.is_some_and(|resource| resource.oauth_enabled),
             oauth_owned: previous.is_some_and(StoredResource::owns_oauth),
             definition,
         };
@@ -825,7 +863,11 @@ impl AgentConfigService {
             return Err(AgentConfigError::VersionConflict);
         }
         archive_pending(self, &library)?;
-        if library.items.get(id).is_some_and(StoredResource::owns_oauth) {
+        if library
+            .items
+            .get(id)
+            .is_some_and(StoredResource::owns_oauth)
+        {
             library.oauth_cleanup_pending.insert(id.into());
         }
         library.items.remove(id);

@@ -1,6 +1,12 @@
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
 use serde::{Serialize, de::DeserializeOwned};
-use std::{cell::{Cell, RefCell}, fmt, path::Path, sync::Arc, time::Duration};
+use std::{
+    cell::{Cell, RefCell},
+    fmt,
+    path::Path,
+    sync::Arc,
+    time::Duration,
+};
 
 use crate::{
     ChatMessage, ChatTurn, CollaborationError as E, LabState, MessageDelivery, MessagePage,
@@ -41,7 +47,8 @@ const OBSERVATION_MAX_SQL: &str = "SELECT max(timestamp) FROM (
 // These connection-local triggers observe extension-module writes too, without
 // changing the durable schema. List reads use a single in-memory aggregate.
 fn install_read_observations(connection: &Connection) -> Result<Option<u64>, E> {
-    let last_activity: Option<u64> = connection.query_row(OBSERVATION_MAX_SQL, [], |row| row.get(0))?;
+    let last_activity: Option<u64> =
+        connection.query_row(OBSERVATION_MAX_SQL, [], |row| row.get(0))?;
     connection.execute_batch("CREATE TEMP TABLE read_observations(state_generation INTEGER NOT NULL,last_activity INTEGER);
         INSERT INTO read_observations VALUES(0,NULL);
         CREATE TEMP TRIGGER observe_lab_state AFTER UPDATE ON main.lab_state BEGIN
@@ -49,8 +56,14 @@ fn install_read_observations(connection: &Connection) -> Result<Option<u64>, E> 
         END;")?;
     for (table, expression) in [
         ("messages", "coalesce(NEW.observed_ms,-1)"),
-        ("turns", "max(coalesce(NEW.started_ms,-1),coalesce(NEW.ended_ms,-1),coalesce(CASE WHEN json_valid(NEW.record) THEN json_extract(NEW.record,'$.last_activity_at_ms') END,-1))"),
-        ("activities", "max(coalesce(CASE WHEN json_valid(NEW.record) THEN json_extract(NEW.record,'$.started_at_ms') END,-1),coalesce(CASE WHEN json_valid(NEW.record) THEN json_extract(NEW.record,'$.ended_at_ms') END,-1))"),
+        (
+            "turns",
+            "max(coalesce(NEW.started_ms,-1),coalesce(NEW.ended_ms,-1),coalesce(CASE WHEN json_valid(NEW.record) THEN json_extract(NEW.record,'$.last_activity_at_ms') END,-1))",
+        ),
+        (
+            "activities",
+            "max(coalesce(CASE WHEN json_valid(NEW.record) THEN json_extract(NEW.record,'$.started_at_ms') END,-1),coalesce(CASE WHEN json_valid(NEW.record) THEN json_extract(NEW.record,'$.ended_at_ms') END,-1))",
+        ),
     ] {
         for action in ["INSERT", "UPDATE"] {
             connection.execute_batch(&format!(
@@ -60,7 +73,10 @@ fn install_read_observations(connection: &Connection) -> Result<Option<u64>, E> 
             ))?;
         }
     }
-    connection.execute("UPDATE read_observations SET last_activity=?1", [last_activity])?;
+    connection.execute(
+        "UPDATE read_observations SET last_activity=?1",
+        [last_activity],
+    )?;
     Ok(last_activity)
 }
 impl fmt::Debug for ConversationStore {
@@ -389,11 +405,23 @@ impl ConversationStore {
         connection.pragma_update(None, "journal_mode", "WAL")?;
         connection.pragma_update(None, "synchronous", "NORMAL")?;
         let last_activity = install_read_observations(&connection)?.or_else(|| {
-            std::fs::metadata(path).ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis().try_into().ok()
+            std::fs::metadata(path)
+                .ok()?
+                .modified()
+                .ok()?
+                .duration_since(std::time::UNIX_EPOCH)
+                .ok()?
+                .as_millis()
+                .try_into()
+                .ok()
         });
-        connection.execute("UPDATE read_observations SET last_activity=?1", [last_activity])?;
+        connection.execute(
+            "UPDATE read_observations SET last_activity=?1",
+            [last_activity],
+        )?;
         let write_count = connection.total_changes();
-        let activity_data_version = connection.pragma_query_value(None, "data_version", |row| row.get::<_, u64>(0))?;
+        let activity_data_version =
+            connection.pragma_query_value(None, "data_version", |row| row.get::<_, u64>(0))?;
         Ok(Self {
             connection,
             project: project.into(),
@@ -433,22 +461,30 @@ impl ConversationStore {
     /// observes commits made through other connections; local triggers avoid
     /// rereading the state JSON for unrelated message/activity writes.
     pub fn state_shared(&self) -> Result<Arc<LabState>, E> {
-        let data_version = self.connection.pragma_query_value(None, "data_version", |row| row.get::<_, u64>(0))?;
+        let data_version = self
+            .connection
+            .pragma_query_value(None, "data_version", |row| row.get::<_, u64>(0))?;
         self.refresh_external_activity(data_version)?;
         let local_writes = self.local_write_count();
         {
             let cached = self.lab_cache.borrow();
             if let Some(cached) = cached.as_ref()
-                && cached.local_writes == local_writes && cached.data_version == data_version
+                && cached.local_writes == local_writes
+                && cached.data_version == data_version
             {
                 return Ok(cached.state.clone());
             }
         }
-        let state_generation = self.connection.query_row("SELECT state_generation FROM read_observations", [], |row| row.get::<_, u64>(0))?;
+        let state_generation = self.connection.query_row(
+            "SELECT state_generation FROM read_observations",
+            [],
+            |row| row.get::<_, u64>(0),
+        )?;
         {
             let mut cached = self.lab_cache.borrow_mut();
             if let Some(cached) = cached.as_mut()
-                && cached.state_generation == state_generation && cached.data_version == data_version
+                && cached.state_generation == state_generation
+                && cached.data_version == data_version
             {
                 cached.local_writes = local_writes;
                 return Ok(cached.state.clone());
@@ -464,14 +500,24 @@ impl ConversationStore {
             return Err(E::CorruptStore);
         }
         let state = Arc::new(state);
-        *self.lab_cache.borrow_mut() = Some(StateCache { local_writes: self.local_write_count(), data_version, state_generation, state: state.clone() });
+        *self.lab_cache.borrow_mut() = Some(StateCache {
+            local_writes: self.local_write_count(),
+            data_version,
+            state_generation,
+            state: state.clone(),
+        });
         Ok(state)
     }
 
     fn refresh_external_activity(&self, data_version: u64) -> Result<(), E> {
-        if self.activity_data_version.get() == data_version { return Ok(()); }
-        let observed: Option<u64> = self.connection.query_row(OBSERVATION_MAX_SQL, [], |row| row.get(0))?;
-        self.connection.execute("UPDATE read_observations SET last_activity=?1", [observed])?;
+        if self.activity_data_version.get() == data_version {
+            return Ok(());
+        }
+        let observed: Option<u64> = self
+            .connection
+            .query_row(OBSERVATION_MAX_SQL, [], |row| row.get(0))?;
+        self.connection
+            .execute("UPDATE read_observations SET last_activity=?1", [observed])?;
         self.last_activity_at_ms.set(observed);
         self.activity_write_count.set(self.local_write_count());
         self.activity_data_version.set(data_version);
@@ -483,7 +529,11 @@ impl ConversationStore {
     pub fn last_activity_at_ms(&self) -> Result<Option<u64>, E> {
         let writes = self.local_write_count();
         if self.activity_write_count.get() != writes {
-            let observed = self.connection.query_row("SELECT last_activity FROM read_observations", [], |row| row.get(0))?;
+            let observed = self.connection.query_row(
+                "SELECT last_activity FROM read_observations",
+                [],
+                |row| row.get(0),
+            )?;
             self.last_activity_at_ms.set(observed);
             self.activity_write_count.set(writes);
         }
@@ -491,12 +541,16 @@ impl ConversationStore {
     }
 
     pub fn read_generation(&self) -> Result<(u64, u64), E> {
-        let external = self.connection.pragma_query_value(None, "data_version", |row| row.get::<_, u64>(0))?;
+        let external = self
+            .connection
+            .pragma_query_value(None, "data_version", |row| row.get::<_, u64>(0))?;
         Ok((self.local_write_count(), external))
     }
 
     pub fn cached_state_version(&self) -> Option<u64> {
-        self.lab_cache.borrow().as_ref()
+        self.lab_cache
+            .borrow()
+            .as_ref()
             .filter(|cached| cached.local_writes == self.local_write_count())
             .map(|cached| cached.state.version)
     }
@@ -652,6 +706,7 @@ impl ConversationStore {
         )
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn decide_inner_with_message(
         &mut self,
         id: &str,
@@ -667,7 +722,9 @@ impl ConversationStore {
     ) -> Result<bool, E> {
         valid_id(id)?;
         let request = encode(&(idempotency_expected, request))?;
-        let data_version = self.connection.pragma_query_value(None, "data_version", |row| row.get::<_, u64>(0))?;
+        let data_version = self
+            .connection
+            .pragma_query_value(None, "data_version", |row| row.get::<_, u64>(0))?;
         let transaction = self
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -718,7 +775,11 @@ impl ConversationStore {
         }
         transaction.commit()?;
         self.refresh_external_activity(data_version)?;
-        let state_generation = self.connection.query_row("SELECT state_generation FROM read_observations", [], |row| row.get(0))?;
+        let state_generation = self.connection.query_row(
+            "SELECT state_generation FROM read_observations",
+            [],
+            |row| row.get(0),
+        )?;
         *self.lab_cache.borrow_mut() = Some(StateCache {
             local_writes: self.local_write_count(),
             data_version,
@@ -1645,25 +1706,35 @@ mod read_cache_tests {
         assert!(Arc::ptr_eq(&first, &store.state_shared().unwrap()));
         store.bump_feed_rev().unwrap();
         assert!(Arc::ptr_eq(&first, &store.state_shared().unwrap()));
-        store.decide("local", Some(0), &"local", |state| {
-            state.control = crate::LabControl::Paused;
-            Ok(())
-        }).unwrap();
+        store
+            .decide("local", Some(0), &"local", |state| {
+                state.control = crate::LabControl::Paused;
+                Ok(())
+            })
+            .unwrap();
         let paused = store.state_shared().unwrap();
         assert_eq!(paused.control, crate::LabControl::Paused);
         assert!(!Arc::ptr_eq(&first, &paused));
         let mut external = ConversationStore::open(&path, "project").unwrap();
-        external.decide("external", Some(paused.version), &"external", |state| {
-            state.control = crate::LabControl::Active;
-            Ok(())
-        }).unwrap();
+        external
+            .decide("external", Some(paused.version), &"external", |state| {
+                state.control = crate::LabControl::Active;
+                Ok(())
+            })
+            .unwrap();
         let resumed = store.state_shared().unwrap();
         assert_eq!(resumed.control, crate::LabControl::Active);
         assert_eq!(resumed.version, paused.version + 1);
         assert!(Arc::ptr_eq(&resumed, &store.state_shared().unwrap()));
         let writes = store.local_write_count();
-        for _ in 0..4 { assert!(Arc::ptr_eq(&resumed, &store.state_shared().unwrap())); }
-        assert_eq!(store.local_write_count(), writes, "TEMP observation refresh must settle after one external change");
+        for _ in 0..4 {
+            assert!(Arc::ptr_eq(&resumed, &store.state_shared().unwrap()));
+        }
+        assert_eq!(
+            store.local_write_count(),
+            writes,
+            "TEMP observation refresh must settle after one external change"
+        );
         drop(external);
         drop(store);
         std::fs::remove_dir_all(root).unwrap();
@@ -1673,16 +1744,34 @@ mod read_cache_tests {
     fn activity_clock_tracks_extension_writes_without_reopening_database() {
         let root = std::env::temp_dir().join(crate::fresh_id("prismlab-activity-cache-").unwrap());
         std::fs::create_dir(&root).unwrap();
-        let mut store = ConversationStore::open(&root.join("collaboration.sqlite"), "project").unwrap();
+        let mut store =
+            ConversationStore::open(&root.join("collaboration.sqlite"), "project").unwrap();
         let before = store.last_activity_at_ms().unwrap().unwrap_or(0);
-        store.append(ChatMessage {
-            id: "message".into(), sequence: 0, author: crate::MessageAuthor::User,
-            instance_id: None, task_id: None, run_id: None, kind: crate::MessageKind::Text,
-            text: "hello".into(), delivery: MessageDelivery::Queued, turn_id: None,
-            recipient: None, source_outbox: None, target_run: None,
-        }).unwrap();
+        store
+            .append(ChatMessage {
+                id: "message".into(),
+                sequence: 0,
+                author: crate::MessageAuthor::User,
+                instance_id: None,
+                task_id: None,
+                run_id: None,
+                kind: crate::MessageKind::Text,
+                text: "hello".into(),
+                delivery: MessageDelivery::Queued,
+                turn_id: None,
+                recipient: None,
+                source_outbox: None,
+                target_run: None,
+            })
+            .unwrap();
         let timestamp = before + 1000;
-        store.connection.execute("UPDATE messages SET observed_ms=?1 WHERE id='message'", [timestamp]).unwrap();
+        store
+            .connection
+            .execute(
+                "UPDATE messages SET observed_ms=?1 WHERE id='message'",
+                [timestamp],
+            )
+            .unwrap();
         assert_eq!(store.last_activity_at_ms().unwrap(), Some(timestamp));
         let writes = store.local_write_count();
         assert_eq!(store.last_activity_at_ms().unwrap(), Some(timestamp));
@@ -1693,26 +1782,53 @@ mod read_cache_tests {
 
     #[test]
     fn external_activity_is_preserved_when_a_decision_refreshes_state_first() {
-        let root = std::env::temp_dir().join(crate::fresh_id("prismlab-external-activity-").unwrap());
+        let root =
+            std::env::temp_dir().join(crate::fresh_id("prismlab-external-activity-").unwrap());
         std::fs::create_dir(&root).unwrap();
         let path = root.join("collaboration.sqlite");
         let mut store = ConversationStore::open(&path, "project").unwrap();
         store.state_shared().unwrap();
         let timestamp = store.last_activity_at_ms().unwrap().unwrap_or(0) + 60_000;
         let mut external = ConversationStore::open(&path, "project").unwrap();
-        external.append(ChatMessage {
-            id:"external".into(),sequence:0,author:crate::MessageAuthor::User,instance_id:None,
-            task_id:None,run_id:None,kind:crate::MessageKind::Text,text:"external activity".into(),
-            delivery:MessageDelivery::Queued,turn_id:None,recipient:None,source_outbox:None,target_run:None,
-        }).unwrap();
-        external.connection.execute("UPDATE messages SET observed_ms=?1 WHERE id='external'", [timestamp]).unwrap();
-        store.decide("local-after-external", Some(0), &"decision", |state| {
-            state.control = crate::LabControl::Paused;
-            Ok(())
-        }).unwrap();
+        external
+            .append(ChatMessage {
+                id: "external".into(),
+                sequence: 0,
+                author: crate::MessageAuthor::User,
+                instance_id: None,
+                task_id: None,
+                run_id: None,
+                kind: crate::MessageKind::Text,
+                text: "external activity".into(),
+                delivery: MessageDelivery::Queued,
+                turn_id: None,
+                recipient: None,
+                source_outbox: None,
+                target_run: None,
+            })
+            .unwrap();
+        external
+            .connection
+            .execute(
+                "UPDATE messages SET observed_ms=?1 WHERE id='external'",
+                [timestamp],
+            )
+            .unwrap();
+        store
+            .decide("local-after-external", Some(0), &"decision", |state| {
+                state.control = crate::LabControl::Paused;
+                Ok(())
+            })
+            .unwrap();
         assert_eq!(store.last_activity_at_ms().unwrap(), Some(timestamp));
         assert_eq!(store.cached_state_version(), Some(1));
-        store.connection.execute("UPDATE lab_state SET state=json_set(state,'$.version',2)", []).unwrap();
+        store
+            .connection
+            .execute(
+                "UPDATE lab_state SET state=json_set(state,'$.version',2)",
+                [],
+            )
+            .unwrap();
         assert_eq!(store.cached_state_version(), None);
         assert_eq!(store.state_shared().unwrap().version, 2);
         drop(external);

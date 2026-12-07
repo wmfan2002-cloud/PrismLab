@@ -42,10 +42,7 @@ enum Command {
         crate::RuntimeSettingsUpdate,
         SyncSender<Result<crate::LiveSettingsOutcome, ChannelError>>,
     ),
-    UpdateControlMode(
-        NativeControlMode,
-        SyncSender<Result<bool, ChannelError>>,
-    ),
+    UpdateControlMode(NativeControlMode, SyncSender<Result<bool, ChannelError>>),
     Shutdown(Duration, SyncSender<ChannelShutdown>),
     Wake,
 }
@@ -267,10 +264,7 @@ impl SessionWorker {
     /// Runs a control-mode transition on the native session's owner thread.
     /// `true` means the existing channel must be closed and resumed before the
     /// next turn can use the new mode.
-    pub fn update_control_mode(
-        &mut self,
-        mode: NativeControlMode,
-    ) -> Result<bool, ChannelError> {
+    pub fn update_control_mode(&mut self, mode: NativeControlMode) -> Result<bool, ChannelError> {
         let (reply, answer) = mpsc::sync_channel(1);
         self.send(Command::UpdateControlMode(mode, reply))?;
         answer

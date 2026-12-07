@@ -163,7 +163,9 @@ impl ProjectController {
                     MessageAuthor::Coordinator,
                     index,
                 )
-                .unwrap_or_else(|| format!("字段 `{field}`：平铺字段无法合并，请使用工具说明中的正确 JSON 示例。"));
+                .unwrap_or_else(|| {
+                    format!("字段 `{field}`：平铺字段无法合并，请使用工具说明中的正确 JSON 示例。")
+                });
                 results.push(json!({"index":index,"state":"refused","code":"invalid_input","reason":reason,"effect":"none","next":NEXT_NONE}));
                 continue;
             }
@@ -390,11 +392,8 @@ impl ProjectController {
     ) -> Value {
         let mut value = json!({"index":index,"state":"refused","code":refusal_code(error),"reason":error.to_string()});
         if error == E::InvalidInput
-            && let Some(detail) = crate::tools::invalid_tool_input_detail(
-                single,
-                item,
-                MessageAuthor::Coordinator,
-            )
+            && let Some(detail) =
+                crate::tools::invalid_tool_input_detail(single, item, MessageAuthor::Coordinator)
         {
             value["reason"] = json!(detail);
         }

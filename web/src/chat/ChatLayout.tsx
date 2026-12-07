@@ -396,8 +396,28 @@ export function ChatLayout({
     previousMaterialFocus.current = materialFocusRequest;
     if (!visible || !collaborationOpen || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
     // Explicit pin/unpin intent runs after the library restores its opener; background reads do not move focus.
-    const target = reading ? pinned.current?.querySelector<HTMLElement>('.material-dock-reading') : drawer.panel.current?.querySelector<HTMLElement>('[data-context-heading]');
-    target?.focus({ preventScroll: true });
+    const findTarget = () =>
+      reading
+        ? pinned.current?.querySelector<HTMLElement>('.material-dock-reading')
+        : drawer.panel.current?.querySelector<HTMLElement>('[data-context-heading]');
+    const target = findTarget();
+    if (target) {
+      target.focus({ preventScroll: true });
+      return;
+    }
+    // MaterialDock is lazy-loaded inside Suspense; focus once it resolves and mounts.
+    const host = reading ? pinned.current : drawer.panel.current;
+    if (!host || typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const mounted = findTarget();
+      if (mounted) {
+        observer.disconnect();
+        mounted.focus({ preventScroll: true });
+      }
+    });
+    observer.observe(host, { childList: true, subtree: true });
+    return () => observer.disconnect();
   }, [materialFocusRequest, visible, collaborationOpen, reading, drawer.panel]);
   function choose(view: WorkspaceView, fromShortcut = false) {
     if (navigationLocked) return;

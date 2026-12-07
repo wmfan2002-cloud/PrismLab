@@ -442,9 +442,19 @@ fn http_mcp_allow_private_network_defaults_false_forwards_to_launch_and_rejects_
             ..
         }
     ));
-    assert!(!service.mcp_for_check("remote-default").unwrap().allow_private_network);
+    assert!(
+        !service
+            .mcp_for_check("remote-default")
+            .unwrap()
+            .allow_private_network
+    );
     service.allow_mcp_on_demand("remote-default", true).unwrap();
-    assert!(!service.on_demand_mcp("remote-default").unwrap().allow_private_network);
+    assert!(
+        !service
+            .on_demand_mcp("remote-default")
+            .unwrap()
+            .allow_private_network
+    );
 
     // Stored JSON omits `allow_private_network` when false so pre-existing frozen snapshot checksums stay stable.
     let stored: serde_json::Value =
@@ -480,8 +490,18 @@ fn http_mcp_allow_private_network_defaults_false_forwards_to_launch_and_rejects_
             ..
         }
     ));
-    assert!(service.mcp_for_check("remote-default").unwrap().allow_private_network);
-    assert!(service.on_demand_mcp("remote-default").unwrap().allow_private_network);
+    assert!(
+        service
+            .mcp_for_check("remote-default")
+            .unwrap()
+            .allow_private_network
+    );
+    assert!(
+        service
+            .on_demand_mcp("remote-default")
+            .unwrap()
+            .allow_private_network
+    );
     let stored: serde_json::Value =
         serde_json::from_slice(&fs::read(fixture.root.join("private/resources.json")).unwrap())
             .unwrap();
@@ -529,7 +549,9 @@ fn backup_preserves_allow_private_network_and_binds_connection_proof() {
         )]),
         allow_private_network: true,
     };
-    service.put_resource("create-lan", "lan-mcp", 0, input).unwrap();
+    service
+        .put_resource("create-lan", "lan-mcp", 0, input)
+        .unwrap();
     let capture = service.capture_local_config_backup().unwrap();
     let snapshot = capture.snapshot.clone();
     drop(capture);
@@ -603,10 +625,11 @@ fn keyless_http_backup_cannot_enable_private_network_without_a_local_proof() {
         .find(|item| item.id == "keyless-mcp")
         .expect("the MCP restore decision is reported");
     assert_eq!(item.outcome, "kept_current");
-    assert!(item
-        .required_fields
-        .iter()
-        .any(|field| field == "允许访问内网/私有网络的本机配置证明"));
+    assert!(
+        item.required_fields
+            .iter()
+            .any(|field| field == "允许访问内网/私有网络的本机配置证明")
+    );
     let resources_file = rejected
         .files()
         .iter()

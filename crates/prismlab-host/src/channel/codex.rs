@@ -210,7 +210,9 @@ impl CodexState {
     }
 
     pub(super) fn init_launch_options(&mut self, options: &Map<String, Value>) {
-        self.turn_service_tier = options.get("serviceTier").map(|value| value.as_str().map(str::to_owned));
+        self.turn_service_tier = options
+            .get("serviceTier")
+            .map(|value| value.as_str().map(str::to_owned));
         self.turn_model = options
             .get("model")
             .and_then(Value::as_str)
@@ -326,8 +328,7 @@ impl CodexState {
             let turn_key = self.compaction.take().and_then(|c| c.turn_key);
             Some((
                 turn_key,
-                codex_error_text(error)
-                    .unwrap_or_else(|| "Codex 拒绝了上下文压缩请求".into()),
+                codex_error_text(error).unwrap_or_else(|| "Codex 拒绝了上下文压缩请求".into()),
             ))
         } else {
             None
@@ -347,11 +348,15 @@ impl CodexState {
         }
     }
 
+    #[allow(clippy::type_complexity)]
     fn observe_compaction_notification(
         &mut self,
         kind: NotificationKind,
         params: &Value,
-    ) -> (Option<ChannelEvent>, Option<(Option<String>, Result<(), String>)>) {
+    ) -> (
+        Option<ChannelEvent>,
+        Option<(Option<String>, Result<(), String>)>,
+    ) {
         let compaction_turn_key = self.compaction.as_ref().and_then(|c| c.turn_key.clone());
         match kind {
             NotificationKind::ContextCompacted => {
@@ -360,9 +365,7 @@ impl CodexState {
                 }
                 (None, None)
             }
-            NotificationKind::ItemCompleted
-                if params["item"]["type"] == "contextCompaction" =>
-            {
+            NotificationKind::ItemCompleted if params["item"]["type"] == "contextCompaction" => {
                 if let Some(compaction) = &mut self.compaction {
                     compaction.compacted = true;
                 }
@@ -492,8 +495,13 @@ pub(super) fn validate_thread_options(options: &Map<String, Value>) -> Result<()
     if options.keys().any(|key| !OPTIONS.contains(&key.as_str())) {
         return Err(ChannelError::InvalidLaunch);
     }
-    if options.get("serviceTier").is_some_and(|value| !value.is_null()
-        && value.as_str().and_then(crate::agent_config::native_models::codex_service_tier).is_none()) {
+    if options.get("serviceTier").is_some_and(|value| {
+        !value.is_null()
+            && value
+                .as_str()
+                .and_then(crate::agent_config::native_models::codex_service_tier)
+                .is_none()
+    }) {
         return Err(ChannelError::InvalidLaunch);
     }
     if options.get("effort").is_some_and(|value| {
@@ -597,7 +605,14 @@ impl SessionChannel {
         let approval_policy = state.approval_policy.clone();
         let sandbox_policy = state.sandbox_policy.clone();
         let mut frame = next
-            .start_turn_with_options(RequestId::Integer(request_id), text, model, effort, tier, &skills)
+            .start_turn_with_options(
+                RequestId::Integer(request_id),
+                text,
+                model,
+                effort,
+                tier,
+                &skills,
+            )
             .map_err(|_| ChannelError::Protocol)?
             .into_value();
         let params = frame
@@ -639,7 +654,12 @@ impl SessionChannel {
         let mut outcome = crate::LiveSettingsOutcome::default();
         let state = self.driver.codex();
         if update.service_tier_changed {
-            state.turn_service_tier = Some(update.service_tier.clone().or_else(|| update.fallback_default_service_tier.clone()));
+            state.turn_service_tier = Some(
+                update
+                    .service_tier
+                    .clone()
+                    .or_else(|| update.fallback_default_service_tier.clone()),
+            );
             outcome.service_tier = Some(crate::LiveSettingStatus::NextTurn);
         }
         if update.model_changed {
@@ -649,7 +669,11 @@ impl SessionChannel {
                     outcome.model = Some(crate::LiveSettingStatus::NextTurn);
                 }
                 None => {
-                    if let Some(baseline) = state.baseline_model.clone().or_else(|| update.fallback_default_model.clone()) {
+                    if let Some(baseline) = state
+                        .baseline_model
+                        .clone()
+                        .or_else(|| update.fallback_default_model.clone())
+                    {
                         state.turn_model = Some(baseline);
                         outcome.model = Some(crate::LiveSettingStatus::NextTurn);
                     } else {
@@ -1634,7 +1658,8 @@ impl SessionChannel {
         let historical_without_window = self.finished_turns.contains(key)
             && !self.driver.codex().usage_windows.contains_key(key);
         let last = Tokens::read(&usage["last"]);
-        let Some(total) = Tokens::read(&usage["total"]).filter(|_| !historical_without_window) else {
+        let Some(total) = Tokens::read(&usage["total"]).filter(|_| !historical_without_window)
+        else {
             let last = last.unwrap_or_default();
             return json!({
                 "source": "upstream", "scope": "last_request", "token_coverage":"last_request", "input_includes_cache": true,
@@ -1850,7 +1875,10 @@ mod compaction_tests {
         assert_eq!(frame["params"]["threadId"], "thread-1");
         state.commit_compact(next, id, None);
 
-        let accepted = state.protocol.ingest(json!({"id": 3, "result": {}})).unwrap();
+        let accepted = state
+            .protocol
+            .ingest(json!({"id": 3, "result": {}}))
+            .unwrap();
         let CodexEvent::CompactThreadAccepted {
             request_id, scope, ..
         } = accepted
@@ -1960,7 +1988,10 @@ mod compaction_tests {
             &json!({"turn": {"id": "compact-2", "status": "completed"}}),
         );
         assert!(early_done.is_none(), "waits for CompactThreadAccepted");
-        let accepted = state.protocol.ingest(json!({"id": 4, "result": {}})).unwrap();
+        let accepted = state
+            .protocol
+            .ingest(json!({"id": 4, "result": {}}))
+            .unwrap();
         let CodexEvent::CompactThreadAccepted {
             request_id, scope, ..
         } = accepted
@@ -2001,7 +2032,12 @@ mod compaction_tests {
         assert_eq!(turn_key.as_deref(), Some("turn-fail"));
         assert_eq!(reason, "thread too short");
         assert!(state.compaction.is_none());
-        assert!(state.protocol.start_turn(RequestId::Integer(6), "continue").is_ok());
+        assert!(
+            state
+                .protocol
+                .start_turn(RequestId::Integer(6), "continue")
+                .is_ok()
+        );
     }
 
     #[test]

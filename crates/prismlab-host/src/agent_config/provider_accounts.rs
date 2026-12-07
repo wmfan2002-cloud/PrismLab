@@ -520,11 +520,7 @@ fn account_presence(
                 CatalogPlatform::Macos => home_dir(".cursor/auth.json"),
                 CatalogPlatform::Any => None,
             };
-            (
-                file,
-                true,
-                environment.platform != CatalogPlatform::Macos,
-            )
+            (file, true, environment.platform != CatalogPlatform::Macos)
         }
         "grok-build" => (
             env_dir("GROK_HOME")
@@ -541,7 +537,8 @@ fn account_presence(
             true,
         ),
         "kimi" => (
-            target_dir.or_else(|| home_dir(".kimi"))
+            target_dir
+                .or_else(|| home_dir(".kimi"))
                 .map(|dir| dir.join("credentials/kimi-code.json")),
             true,
             false,
@@ -589,7 +586,10 @@ fn account_presence(
             "原生账户状态尚未取得，请通过原生登录入口确认。".into(),
         );
     };
-    if matches!(definition.runtime, "qwen" | "kimi" | "grok-build" | "gemini" | "commandcode") {
+    if matches!(
+        definition.runtime,
+        "qwen" | "kimi" | "grok-build" | "gemini" | "commandcode"
+    ) {
         return json_account_presence(&file, definition.runtime, absent_known);
     }
     match fs::symlink_metadata(file) {

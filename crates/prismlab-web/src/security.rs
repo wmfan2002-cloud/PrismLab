@@ -15,7 +15,8 @@ const DESKTOP_ORIGINS: [&str; 3] = [
     "tauri://localhost",
 ];
 const CORS_METHODS: &str = "GET, POST, PUT, DELETE, HEAD, OPTIONS";
-const CORS_HEADERS: &str = "Authorization, Content-Type, Accept, Last-Event-ID, If-Match, If-None-Match";
+const CORS_HEADERS: &str =
+    "Authorization, Content-Type, Accept, Last-Event-ID, If-Match, If-None-Match";
 const CORS_EXPOSE: &str = "Content-Disposition, Content-Length, ETag, X-PrismLab-File-Path, X-PrismLab-File-Name, X-PrismLab-Read-At-Ms";
 
 fn api_path(path: &str) -> bool {
@@ -24,7 +25,9 @@ fn api_path(path: &str) -> bool {
 
 fn desktop_origin(headers: &HeaderMap) -> Result<Option<&'static str>, ApiError> {
     let origin = single_header(headers, "origin")?;
-    Ok(DESKTOP_ORIGINS.into_iter().find(|allowed| Some(*allowed) == origin))
+    Ok(DESKTOP_ORIGINS
+        .into_iter()
+        .find(|allowed| Some(*allowed) == origin))
 }
 
 #[allow(deprecated)]
@@ -52,21 +55,41 @@ fn desktop_preflight(security: &Security, request: &Request) -> Result<Option<Re
     }
     if let Some(headers) = single_header(request.headers(), "access-control-request-headers")?
         && headers.split(',').any(|name| {
-            !CORS_HEADERS.split(',').any(|allowed| allowed.trim().eq_ignore_ascii_case(name.trim()))
+            !CORS_HEADERS
+                .split(',')
+                .any(|allowed| allowed.trim().eq_ignore_ascii_case(name.trim()))
         })
     {
         return Err(ApiError::forbidden());
     }
-    let private_network = single_header(request.headers(), "access-control-request-private-network")? == Some("true");
+    let private_network =
+        single_header(request.headers(), "access-control-request-private-network")? == Some("true");
     let mut response = StatusCode::NO_CONTENT.into_response();
     let headers = response.headers_mut();
-    headers.insert("access-control-allow-origin", HeaderValue::from_static(origin));
-    headers.insert("access-control-allow-methods", HeaderValue::from_static(CORS_METHODS));
-    headers.insert("access-control-allow-headers", HeaderValue::from_static(CORS_HEADERS));
+    headers.insert(
+        "access-control-allow-origin",
+        HeaderValue::from_static(origin),
+    );
+    headers.insert(
+        "access-control-allow-methods",
+        HeaderValue::from_static(CORS_METHODS),
+    );
+    headers.insert(
+        "access-control-allow-headers",
+        HeaderValue::from_static(CORS_HEADERS),
+    );
     headers.insert("access-control-max-age", HeaderValue::from_static("600"));
-    headers.insert(header::VARY, HeaderValue::from_static("Origin, Access-Control-Request-Method, Access-Control-Request-Headers"));
+    headers.insert(
+        header::VARY,
+        HeaderValue::from_static(
+            "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+        ),
+    );
     if private_network {
-        headers.insert("access-control-allow-private-network", HeaderValue::from_static("true"));
+        headers.insert(
+            "access-control-allow-private-network",
+            HeaderValue::from_static("true"),
+        );
     }
     Ok(Some(response))
 }
@@ -110,12 +133,10 @@ fn validate(security: &Security, request: &Request) -> Result<(), ApiError> {
     }) {
         return Err(ApiError::forbidden());
     }
-    if single_header(request.headers(), "sec-fetch-site")?
-        .is_some_and(|site| {
-            !matches!(site, "same-origin" | "none")
-                && !(site == "cross-site" && (desktop_api || sandbox_iframe))
-        })
-    {
+    if single_header(request.headers(), "sec-fetch-site")?.is_some_and(|site| {
+        !matches!(site, "same-origin" | "none")
+            && !(site == "cross-site" && (desktop_api || sandbox_iframe))
+    }) {
         return Err(ApiError::forbidden());
     }
     if request.method() == Method::OPTIONS
@@ -169,8 +190,14 @@ pub(crate) async fn protect(
     };
     let headers = response.headers_mut();
     if !preflight && let Some(origin) = cors {
-        headers.insert("access-control-allow-origin", HeaderValue::from_static(origin));
-        headers.insert("access-control-expose-headers", HeaderValue::from_static(CORS_EXPOSE));
+        headers.insert(
+            "access-control-allow-origin",
+            HeaderValue::from_static(origin),
+        );
+        headers.insert(
+            "access-control-expose-headers",
+            HeaderValue::from_static(CORS_EXPOSE),
+        );
         headers.append(header::VARY, HeaderValue::from_static("Origin"));
     }
     let sandbox_marker = headers

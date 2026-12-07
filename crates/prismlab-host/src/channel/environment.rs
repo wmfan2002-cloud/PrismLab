@@ -155,16 +155,13 @@ fn antigravity_magpie(
         prepared.push(("GEMINI_API_KEY".into(), key));
         return;
     }
-    let home_name = if cfg!(windows) {
-        "USERPROFILE"
-    } else {
-        "HOME"
-    };
+    let home_name = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
     let home = inherited(OsStr::new(home_name)).map(PathBuf::from);
     let Some(home) = home.filter(|home| home.is_absolute()) else {
         return;
     };
-    let Ok(file) = std::fs::File::open(home.join(".gemini/antigravity-cli/magpie-settings.json")) else {
+    let Ok(file) = std::fs::File::open(home.join(".gemini/antigravity-cli/magpie-settings.json"))
+    else {
         return;
     };
     let mut bytes = Vec::new();
@@ -202,12 +199,11 @@ fn antigravity_magpie(
     let Some(program) = program else {
         return;
     };
-    let spec = prismlab_runtime::process::ProcessSpec::new(program, &home).arg("agy").arg("env");
-    let Ok(output) = prismlab_runtime::process::capture_output(
-        spec,
-        MAGPIE_ENV_TIMEOUT,
-        16 * 1024,
-    ) else {
+    let spec = prismlab_runtime::process::ProcessSpec::new(program, &home)
+        .arg("agy")
+        .arg("env");
+    let Ok(output) = prismlab_runtime::process::capture_output(spec, MAGPIE_ENV_TIMEOUT, 16 * 1024)
+    else {
         return;
     };
     if !output.exit.success {

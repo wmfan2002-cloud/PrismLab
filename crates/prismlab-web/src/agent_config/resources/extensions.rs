@@ -191,7 +191,11 @@ async fn start_oauth(
     if let Some(hub) = hub {
         hub.forget_resource(&id);
     }
-    context.publish_operation("oauth", &id, status.0["state"].as_str().unwrap_or("unknown"));
+    context.publish_operation(
+        "oauth",
+        &id,
+        status.0["state"].as_str().unwrap_or("unknown"),
+    );
     observe_oauth(&context, &id, &status.0);
     Ok(status)
 }
@@ -199,15 +203,27 @@ async fn start_oauth(
 /// Only an active browser authorization needs observation: the host owns its
 /// callback thread, while this bounded observer forwards its completed state.
 fn observe_oauth(context: &Context, id: &str, status: &Value) {
-    if status["state"] != "waiting" { return; }
-    let Some(generation) = status["generation"].as_str().map(str::to_owned) else { return; };
-    let Some(projects) = context.projects.get() else { return; };
-    let Ok(configured) = context.get() else { return; };
+    if status["state"] != "waiting" {
+        return;
+    }
+    let Some(generation) = status["generation"].as_str().map(str::to_owned) else {
+        return;
+    };
+    let Some(projects) = context.projects.get() else {
+        return;
+    };
+    let Ok(configured) = context.get() else {
+        return;
+    };
     let events = projects.agents.events();
     let observers = context.oauth_observers.clone();
     {
-        let Ok(mut active) = observers.lock() else { return; };
-        if active.get(id) == Some(&generation) { return; }
+        let Ok(mut active) = observers.lock() else {
+            return;
+        };
+        if active.get(id) == Some(&generation) {
+            return;
+        }
         active.insert(id.to_owned(), generation.clone());
     }
     let id = id.to_owned();
@@ -221,14 +237,24 @@ fn observe_oauth(context: &Context, id: &str, status: &Value) {
             fn drop(&mut self) {
                 if let Ok(mut active) = self.active.lock()
                     && active.get(&self.id) == Some(&self.generation)
-                { active.remove(&self.id); }
+                {
+                    active.remove(&self.id);
+                }
             }
         }
-        let _observer = Observer { active: observers.clone(), id: id.clone(), generation: generation.clone() };
+        let _observer = Observer {
+            active: observers.clone(),
+            id: id.clone(),
+            generation: generation.clone(),
+        };
         let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(360);
         loop {
             tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-            if events.is_closed() || !observers.lock().is_ok_and(|active| active.get(&id) == Some(&generation)) {
+            if events.is_closed()
+                || !observers
+                    .lock()
+                    .is_ok_and(|active| active.get(&id) == Some(&generation))
+            {
                 break;
             }
             if tokio::time::Instant::now() >= deadline {
@@ -237,9 +263,14 @@ fn observe_oauth(context: &Context, id: &str, status: &Value) {
             }
             let channels = configured.channels.clone();
             let resource_id = id.clone();
-            let status = tokio::task::spawn_blocking(move || channels.mcp_oauth_status(&resource_id)).await;
-            let Ok(Ok(status)) = status else { continue; };
-            if status.generation.as_deref() != Some(generation.as_str()) { break; }
+            let status =
+                tokio::task::spawn_blocking(move || channels.mcp_oauth_status(&resource_id)).await;
+            let Ok(Ok(status)) = status else {
+                continue;
+            };
+            if status.generation.as_deref() != Some(generation.as_str()) {
+                break;
+            }
             if status.state != "waiting" {
                 events.operation("oauth", &id, &status.state);
                 break;
@@ -279,7 +310,13 @@ async fn logout_oauth(
     if let Some(hub) = hub {
         hub.forget_resource(&id);
     }
-    if let Ok(mut observers) = context.oauth_observers.lock() { observers.remove(&id); }
-    context.publish_operation("oauth", &id, status.0["state"].as_str().unwrap_or("unknown"));
+    if let Ok(mut observers) = context.oauth_observers.lock() {
+        observers.remove(&id);
+    }
+    context.publish_operation(
+        "oauth",
+        &id,
+        status.0["state"].as_str().unwrap_or("unknown"),
+    );
     Ok(status)
 }

@@ -232,8 +232,7 @@ fn read_configured_models(
                 default_model: None,
                 default_thinking: None,
                 notices: vec![
-                    "当前使用官方 Google 账号（OAuth）登录；可用模型将在启动 Antigravity 会话后由账号动态提供。"
-                        .into(),
+                    "当前使用官方 Google 账号（OAuth）登录；可用模型将在启动 Antigravity 会话后由账号动态提供。",
                 ],
                 controls: None,
             };

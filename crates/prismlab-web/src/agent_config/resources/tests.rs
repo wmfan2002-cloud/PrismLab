@@ -71,7 +71,11 @@ impl Fixture {
             },
             crate::security::protect,
         ));
-        Self { root, router, service }
+        Self {
+            root,
+            router,
+            service,
+        }
     }
     async fn request(
         &self,

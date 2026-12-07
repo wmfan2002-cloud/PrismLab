@@ -237,6 +237,7 @@ pub trait ChannelFactory: Send {
     fn availability(&self, instance: &AgentInstance) -> Availability;
     /// A read-only projection that can be invoked after releasing the owner.
     /// Factories with only in-memory availability may keep the default.
+    #[allow(clippy::type_complexity)]
     fn detached_availability(
         &self,
     ) -> Option<Arc<dyn Fn(&AgentInstance) -> Availability + Send + Sync>> {
@@ -831,7 +832,8 @@ pub struct ProjectController {
     external_application_generation: u64,
     read_epoch: std::cell::Cell<u64>,
     read_memory_snapshot: std::cell::RefCell<serde_json::Value>,
-    read_projections: std::cell::RefCell<BTreeMap<String, (ReadProjectionStamp, serde_json::Value)>>,
+    read_projections:
+        std::cell::RefCell<BTreeMap<String, (ReadProjectionStamp, serde_json::Value)>>,
     #[cfg(test)]
     full_tick_count: u64,
 }
@@ -863,7 +865,11 @@ fn native_cmd(
 fn default_native_commands_for_runtime(runtime: &str) -> Vec<prismlab_host::NativeSlashCommand> {
     match runtime.trim().to_ascii_lowercase().as_str() {
         "claude" => vec![
-            native_cmd("compact", "压缩当前会话上下文，保留核心工作记忆", Some("[focus]")),
+            native_cmd(
+                "compact",
+                "压缩当前会话上下文，保留核心工作记忆",
+                Some("[focus]"),
+            ),
             native_cmd("review", "审查当前代码改动", None),
             native_cmd("init", "初始化项目 CLAUDE.md 上下文文档", None),
             native_cmd("context", "查看当前上下文窗口使用情况", None),
@@ -1184,12 +1190,16 @@ impl ProjectController {
     }
 
     pub fn state_shared(&self) -> Result<Arc<LabState>, E> {
-        if self.evicted { return Err(E::NotFound); }
+        if self.evicted {
+            return Err(E::NotFound);
+        }
         self.conversation.state_shared()
     }
 
     pub fn application_write_generation(&self) -> u64 {
-        self.application.local_write_count().wrapping_add(self.external_application_generation)
+        self.application
+            .local_write_count()
+            .wrapping_add(self.external_application_generation)
     }
 
     /// Called after a tick or request snapshot: no SQLite query is needed.
@@ -1198,7 +1208,8 @@ impl ProjectController {
     }
 
     pub fn read_projection_stamp(&self) -> Result<[u64; 5], E> {
-        let (application_writes, application_external) = self.application.read_generation().map_err(app_error)?;
+        let (application_writes, application_external) =
+            self.application.read_generation().map_err(app_error)?;
         let (conversation_writes, conversation_external) = self.conversation.read_generation()?;
         let memory = json!({
             "shutdown":self.shutdown_requested,
@@ -1230,19 +1241,38 @@ impl ProjectController {
         }
         // Application's mutable-access generation also changes for no-op
         // reconciliation. Persisted projections use actual SQLite writes.
-        Ok([application_writes, application_external,
-            conversation_writes, conversation_external, self.read_epoch.get()])
+        Ok([
+            application_writes,
+            application_external,
+            conversation_writes,
+            conversation_external,
+            self.read_epoch.get(),
+        ])
     }
 
     pub fn cached_read_projection(&self, key: &str) -> Result<Option<serde_json::Value>, E> {
         let stamp = self.read_projection_stamp()?;
-        Ok(self.read_projections.borrow().get(key).filter(|(saved, _)| saved == &stamp).map(|(_, value)| value.clone()))
+        Ok(self
+            .read_projections
+            .borrow()
+            .get(key)
+            .filter(|(saved, _)| saved == &stamp)
+            .map(|(_, value)| value.clone()))
     }
 
-    pub fn cache_read_projection(&self, key: String, stamp: [u64; 5], value: serde_json::Value) -> Result<(), E> {
-        if self.read_projection_stamp()? != stamp { return Ok(()); }
+    pub fn cache_read_projection(
+        &self,
+        key: String,
+        stamp: [u64; 5],
+        value: serde_json::Value,
+    ) -> Result<(), E> {
+        if self.read_projection_stamp()? != stamp {
+            return Ok(());
+        }
         let mut cache = self.read_projections.borrow_mut();
-        if cache.len() >= 32 && !cache.contains_key(&key) { cache.pop_first(); }
+        if cache.len() >= 32 && !cache.contains_key(&key) {
+            cache.pop_first();
+        }
         cache.insert(key, (stamp, value));
         Ok(())
     }
@@ -1261,6 +1291,7 @@ impl ProjectController {
     pub fn availability(&self, instance: &AgentInstance) -> Availability {
         self.factory.availability(instance)
     }
+    #[allow(clippy::type_complexity)]
     pub fn detached_availability(
         &self,
     ) -> Option<Arc<dyn Fn(&AgentInstance) -> Availability + Send + Sync>> {
@@ -1328,27 +1359,51 @@ impl ProjectController {
 
     /// All display candidates, with capability and retention facts captured
     /// while owning this controller. Availability is filled by the reader.
+    #[allow(clippy::type_complexity)]
     pub fn team_display_candidates(&self) -> Result<(Team, Vec<(AgentInstance, bool, bool)>), E> {
         let state = self.state_shared()?;
         let candidates = self.team_member_candidates()?;
         let load = self.worker_load()?;
-        let coordinator = state.coordinator.as_ref().map(|value| value.instance_id.as_str());
-        let members = candidates.iter().map(|(instance, _, _)| {
-            let id = &instance.instance_id;
-            crate::TeamMember {
-                instance_id: id.clone(), label: instance.label.clone(),
-                runtime: instance.runtime.as_str().into(), model: instance.model.clone(),
-                role_description: instance.role_description.clone().filter(|text| !text.trim().is_empty()),
-                available: false, active_runs: load.get(id).copied().unwrap_or(0),
-                coordinates: coordinator == Some(id.as_str()),
-                recent_failure: self.recent_failures.reason(id), verified: self.recent_failures.verified(id),
-                checking: self.recent_failures.checking(id), check_notice: self.recent_failures.check_notice(id),
-                response_seconds: self.recent_failures.response_seconds(id), login: self.recent_failures.login(id),
-                login_checking: self.recent_failures.login_checking(id), model_choice: self.member_model_choice(&state, id),
-            }
-        }).collect();
-        Ok((Team { automatic: state.executor_ids.is_empty(), members,
-            parallel_limit: self.parallel_limit()?, return_gather_seconds: self.return_gather_seconds()?, }, candidates))
+        let coordinator = state
+            .coordinator
+            .as_ref()
+            .map(|value| value.instance_id.as_str());
+        let members = candidates
+            .iter()
+            .map(|(instance, _, _)| {
+                let id = &instance.instance_id;
+                crate::TeamMember {
+                    instance_id: id.clone(),
+                    label: instance.label.clone(),
+                    runtime: instance.runtime.as_str().into(),
+                    model: instance.model.clone(),
+                    role_description: instance
+                        .role_description
+                        .clone()
+                        .filter(|text| !text.trim().is_empty()),
+                    available: false,
+                    active_runs: load.get(id).copied().unwrap_or(0),
+                    coordinates: coordinator == Some(id.as_str()),
+                    recent_failure: self.recent_failures.reason(id),
+                    verified: self.recent_failures.verified(id),
+                    checking: self.recent_failures.checking(id),
+                    check_notice: self.recent_failures.check_notice(id),
+                    response_seconds: self.recent_failures.response_seconds(id),
+                    login: self.recent_failures.login(id),
+                    login_checking: self.recent_failures.login_checking(id),
+                    model_choice: self.member_model_choice(&state, id),
+                }
+            })
+            .collect();
+        Ok((
+            Team {
+                automatic: state.executor_ids.is_empty(),
+                members,
+                parallel_limit: self.parallel_limit()?,
+                return_gather_seconds: self.return_gather_seconds()?,
+            },
+            candidates,
+        ))
     }
     /// Roles this instance can take: a runtime without Lab tools only executes.
     pub fn can_coordinate(&self, instance: &AgentInstance) -> bool {
@@ -2118,9 +2173,7 @@ impl ProjectController {
             .as_ref()
             .is_some_and(|coordinator| coordinator.instance_id == instance);
         let mode_changed = current.mode != mode;
-        let roster_only = !mode_changed
-            && current.executor_ids != executors
-            && same_coordinator;
+        let roster_only = !mode_changed && current.executor_ids != executors && same_coordinator;
         let mode_only = same_coordinator && mode_changed && current.executor_ids == executors;
         if mode_only {
             if current.pending_handoff.is_some() {
@@ -2141,7 +2194,9 @@ impl ProjectController {
             return Err(E::VersionConflict);
         }
         if !current.instances.contains_key(&id)
-            || executors.iter().any(|id| !current.instances.contains_key(id))
+            || executors
+                .iter()
+                .any(|id| !current.instances.contains_key(id))
         {
             return Err(E::NotFound);
         }
@@ -2261,10 +2316,7 @@ impl ProjectController {
             let restart = if active.closing {
                 true
             } else {
-                active
-                    .channel
-                    .update_control_mode(mode)
-                    .unwrap_or(true)
+                active.channel.update_control_mode(mode).unwrap_or(true)
             };
             active.context.mode = mode;
             if restart {
@@ -2982,8 +3034,12 @@ impl ProjectController {
         }
         self.idle_tick = None;
         let external = self.application.read_generation().map_err(app_error)?.1;
-        if self.observed_application_data_version.is_some_and(|previous| previous != external) {
-            self.external_application_generation = self.external_application_generation.wrapping_add(1);
+        if self
+            .observed_application_data_version
+            .is_some_and(|previous| previous != external)
+        {
+            self.external_application_generation =
+                self.external_application_generation.wrapping_add(1);
         }
         self.observed_application_data_version = Some(external);
         #[cfg(test)]
@@ -3009,12 +3065,7 @@ impl ProjectController {
 
     /// No SQL or state cloning. Callers can skip feed publication until this
     /// token changes; a full tick observes out-of-band feed revisions too.
-    pub fn feed_change_token(&self) -> (
-        u64,
-        u64,
-        u64,
-        u64,
-    ) {
+    pub fn feed_change_token(&self) -> (u64, u64, u64, u64) {
         (
             self.conversation.local_write_count(),
             self.application_write_generation(),
@@ -3237,9 +3288,7 @@ impl ProjectController {
                         .pop_front();
                 }
                 let result = match side_question.as_deref() {
-                    Some(exchange_id) => {
-                        self.side_question_event(&id, exchange_id, event.clone())
-                    }
+                    Some(exchange_id) => self.side_question_event(&id, exchange_id, event.clone()),
                     None => self.event(&id, event.clone()),
                 };
                 if let Err(error) = result {
@@ -3736,8 +3785,8 @@ impl ProjectController {
                     .recovery_items()?
                     .iter()
                     .any(|recovery| recovery.session_id == session);
-                let settled_legacy_launch = has_session_recovery
-                    && self.settle_prelaunch_reconcile_ghost(&session)?;
+                let settled_legacy_launch =
+                    has_session_recovery && self.settle_prelaunch_reconcile_ghost(&session)?;
                 if (!settled_legacy_launch
                     && self
                         .recovery_items()?
@@ -3755,12 +3804,7 @@ impl ProjectController {
                 };
                 match started {
                     Err(E::Busy) => return Ok(()),
-                    Err(error)
-                        if self
-                            .state()?
-                            .pending_compactions
-                            .contains_key(&session) =>
-                    {
+                    Err(error) if self.state()?.pending_compactions.contains_key(&session) => {
                         self.settle_pending_compaction(
                             &session,
                             "failed",
@@ -3854,9 +3898,10 @@ impl ProjectController {
                     .as_ref()
                     .and_then(|coordinator| coordinator.session_id.as_deref())
                     == Some(session)
-            || state.session_recoveries.values().any(|recovery| {
-                recovery.request.session_id == session
-            })
+            || state
+                .session_recoveries
+                .values()
+                .any(|recovery| recovery.request.session_id == session)
             || state.parked_sessions.contains_key(session)
             || state.approvals.values().any(|approval| {
                 approval.instance_id == record.intent.instance && approval.decision.is_none()
@@ -4631,11 +4676,8 @@ impl ProjectController {
             )
         };
         let pending = if active_role == MessageAuthor::Coordinator {
-            let (summary, messages) = self.coordinator_batch(
-                &active_instance,
-                active_mode,
-                Some(active_summary_only),
-            )?;
+            let (summary, messages) =
+                self.coordinator_batch(&active_instance, active_mode, Some(active_summary_only))?;
             if summary != active_summary_only {
                 return Ok(());
             }
@@ -4678,10 +4720,7 @@ impl ProjectController {
                 if control != TaskControl::Active
                     && !(control == TaskControl::Cancelled
                         && active_role == MessageAuthor::Coordinator
-                        && self.material_comment_handling_for(
-                            &message,
-                            &active_instance,
-                        )?)
+                        && self.material_comment_handling_for(&message, &active_instance)?)
                 {
                     continue;
                 }
@@ -4731,7 +4770,8 @@ impl ProjectController {
         // lives until this function returns, past `active.turn = Some(..)`,
         // so a restore that got the gate sees every turn admitted before it.
         let snapshot_root = crate::time_travel::snapshot_root(&self.registration.private_state);
-        let restore_permit = match crate::time_travel::TurnStartPermit::try_acquire(&snapshot_root) {
+        let restore_permit = match crate::time_travel::TurnStartPermit::try_acquire(&snapshot_root)
+        {
             Ok(permit) => permit,
             Err(restore) => {
                 self.status_message_once(
@@ -5979,30 +6019,30 @@ impl ProjectController {
                         .get(&write_id)
                         .cloned()
                     {
-                    let written = matches!(outcome, WriteOutcome::Written { .. });
-                    // Native write counters restart with the process. The
-                    // approval includes its turn, so cold resumes cannot reuse
-                    // a prior attempt's durable receipt identity.
-                    self.conversation.decide(
-                        &format!("{approval}-write-{write_id}"),
-                        None,
-                        &(approval.as_str(), written),
-                        |state| {
-                            let approval =
-                                state.approvals.get_mut(&approval).ok_or(E::CorruptStore)?;
-                            approval.payload["response_delivery"] =
-                                json!(if written { "written" } else { "reconcile" });
-                            Ok(())
-                        },
-                    )?;
-                    if !written {
-                        self.channels.get_mut(session).ok_or(E::NotFound)?.failed = true;
-                        self.record_channel_problem(
-                            session,
-                            &format!("{approval}-write-{write_id}-unconfirmed"),
-                            "原生权限答复写入结果不确定；请停止并核对该原生进程后恢复。",
+                        let written = matches!(outcome, WriteOutcome::Written { .. });
+                        // Native write counters restart with the process. The
+                        // approval includes its turn, so cold resumes cannot reuse
+                        // a prior attempt's durable receipt identity.
+                        self.conversation.decide(
+                            &format!("{approval}-write-{write_id}"),
+                            None,
+                            &(approval.as_str(), written),
+                            |state| {
+                                let approval =
+                                    state.approvals.get_mut(&approval).ok_or(E::CorruptStore)?;
+                                approval.payload["response_delivery"] =
+                                    json!(if written { "written" } else { "reconcile" });
+                                Ok(())
+                            },
                         )?;
-                    }
+                        if !written {
+                            self.channels.get_mut(session).ok_or(E::NotFound)?.failed = true;
+                            self.record_channel_problem(
+                                session,
+                                &format!("{approval}-write-{write_id}-unconfirmed"),
+                                "原生权限答复写入结果不确定；请停止并核对该原生进程后恢复。",
+                            )?;
+                        }
                     }
                     if let Some(ticket) = self
                         .channels
@@ -6011,26 +6051,26 @@ impl ProjectController {
                         .stop_tickets
                         .get(&write_id)
                     {
-                    self.application
-                        .finish_write(
-                            ticket,
-                            match outcome {
-                                WriteOutcome::Written { bytes } => {
-                                    prismlab_application::WriteReceipt::Written {
-                                        bytes: bytes as u64,
+                        self.application
+                            .finish_write(
+                                ticket,
+                                match outcome {
+                                    WriteOutcome::Written { bytes } => {
+                                        prismlab_application::WriteReceipt::Written {
+                                            bytes: bytes as u64,
+                                        }
                                     }
-                                }
-                                WriteOutcome::NotWritten => {
-                                    prismlab_application::WriteReceipt::NotWritten
-                                }
-                                WriteOutcome::Indeterminate {
-                                    bytes_confirmed, ..
-                                } => prismlab_application::WriteReceipt::Indeterminate {
-                                    bytes_confirmed: bytes_confirmed as u64,
+                                    WriteOutcome::NotWritten => {
+                                        prismlab_application::WriteReceipt::NotWritten
+                                    }
+                                    WriteOutcome::Indeterminate {
+                                        bytes_confirmed, ..
+                                    } => prismlab_application::WriteReceipt::Indeterminate {
+                                        bytes_confirmed: bytes_confirmed as u64,
+                                    },
                                 },
-                            },
-                        )
-                        .map_err(app_error)?;
+                            )
+                            .map_err(app_error)?;
                     }
                     if !matches!(outcome, WriteOutcome::Written { .. })
                         && self.channels.get(session).is_some_and(|channel| {
@@ -6038,8 +6078,8 @@ impl ProjectController {
                                 || channel.control_writes.contains(&write_id)
                         })
                     {
-                    self.channels.get_mut(session).ok_or(E::NotFound)?.failed = true;
-                    self.record_channel_problem(
+                        self.channels.get_mut(session).ok_or(E::NotFound)?.failed = true;
+                        self.record_channel_problem(
                         session,
                         &format!("stop-write-{write_id}-unconfirmed"),
                         "停止请求写入结果未确认；请再次停止该会话以关闭受管理进程并核对实际状态。",
@@ -6130,30 +6170,30 @@ impl ProjectController {
                 let mode = channel.context.mode;
                 let summary_only = channel.context.summary_only;
                 let mut has_live_coordinator_turn = false;
-                if worker.is_none() {
-                    if let Some(turn_id) = channel.turn.as_deref() {
-                        let turn = self.conversation.turn(turn_id)?;
-                        if turn.session_id == session
-                            && turn.role == MessageAuthor::Coordinator
-                            && !matches!(
-                                turn.state,
-                                TurnState::Completed
-                                    | TurnState::Interrupted
-                                    | TurnState::Failed
-                                    | TurnState::Abandoned
-                            )
-                        {
-                            for message_id in &turn.messages {
-                                let message = self.conversation.message(message_id)?;
-                                if message.author == MessageAuthor::User
-                                    && message.kind == MessageKind::Text
-                                    && message.task_id.is_none()
-                                    && message.run_id.is_none()
-                                    && message.source_outbox.is_none()
-                                {
-                                    has_live_coordinator_turn = true;
-                                    break;
-                                }
+                if worker.is_none()
+                    && let Some(turn_id) = channel.turn.as_deref()
+                {
+                    let turn = self.conversation.turn(turn_id)?;
+                    if turn.session_id == session
+                        && turn.role == MessageAuthor::Coordinator
+                        && !matches!(
+                            turn.state,
+                            TurnState::Completed
+                                | TurnState::Interrupted
+                                | TurnState::Failed
+                                | TurnState::Abandoned
+                        )
+                    {
+                        for message_id in &turn.messages {
+                            let message = self.conversation.message(message_id)?;
+                            if message.author == MessageAuthor::User
+                                && message.kind == MessageKind::Text
+                                && message.task_id.is_none()
+                                && message.run_id.is_none()
+                                && message.source_outbox.is_none()
+                            {
+                                has_live_coordinator_turn = true;
+                                break;
                             }
                         }
                     }
@@ -6776,7 +6816,12 @@ impl ProjectController {
         let state = self.state()?;
         let mut to_close = vec![];
         for (session, active) in &self.channels {
-            if active.closed || active.failed || active.closing || active.stopping() || active.turn.is_some() {
+            if active.closed
+                || active.failed
+                || active.closing
+                || active.stopping()
+                || active.turn.is_some()
+            {
                 continue;
             }
             let Some(worker) = active.worker.as_ref() else {
@@ -7043,19 +7088,20 @@ impl ProjectController {
                     active.turn.is_some() || active.stop_requested && !active.parking
                 });
                 let current_state = self.state()?;
-                let needs_permission_close = current_state.approvals.values().any(|approval| {
-                    approval.payload["session"] == session
-                        && (approval.kind != "mcp_call"
-                            && approval.payload["invalidated"] != json!(true)
-                            || approval.kind == "mcp_call"
-                                && invalidate_mcp
-                                && approval.payload["invalidated"] != json!(true))
-                }) || current_state.questions.values().any(|question| {
-                    question.native.as_ref().is_some_and(|native| {
-                        native.binding.session_id == session
-                            && native.binding.attempt_id == context.attempt_id
-                    }) && question.closed_reason.is_none()
-                });
+                let needs_permission_close =
+                    current_state.approvals.values().any(|approval| {
+                        approval.payload["session"] == session
+                            && (approval.kind != "mcp_call"
+                                && approval.payload["invalidated"] != json!(true)
+                                || approval.kind == "mcp_call"
+                                    && invalidate_mcp
+                                    && approval.payload["invalidated"] != json!(true))
+                    }) || current_state.questions.values().any(|question| {
+                        question.native.as_ref().is_some_and(|native| {
+                            native.binding.session_id == session
+                                && native.binding.attempt_id == context.attempt_id
+                        }) && question.closed_reason.is_none()
+                    });
                 if needs_permission_close {
                     self.conversation.decide(
                         &format!("{session}-{}-permissions-closed", context.attempt_id),
@@ -7439,14 +7485,12 @@ fn has_userinfo_pattern(text: &str) -> bool {
         });
         let rest = token.split_once("://").map_or(token, |(_, r)| r);
         let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
-        authority
-            .split_once('@')
-            .is_some_and(|(userinfo, host)| {
-                !host.is_empty()
-                    && userinfo
-                        .split_once(':')
-                        .is_some_and(|(user, pass)| !user.is_empty() && !pass.is_empty())
-            })
+        authority.split_once('@').is_some_and(|(userinfo, host)| {
+            !host.is_empty()
+                && userinfo
+                    .split_once(':')
+                    .is_some_and(|(user, pass)| !user.is_empty() && !pass.is_empty())
+        })
     })
 }
 
@@ -7564,9 +7608,7 @@ fn is_sensitive_permission_key(key: &str, value: &serde_json::Value) -> bool {
     let lower = key.to_ascii_lowercase();
     let opaque_environment_id = lower == "environmentid"
         && value.as_str().is_some_and(|id| {
-            id.len() <= 128
-                && !id.chars().any(char::is_control)
-                && !crate::activity::sensitive(id)
+            id.len() <= 128 && !id.chars().any(char::is_control) && !crate::activity::sensitive(id)
         });
     (!opaque_environment_id
         && [
@@ -7696,8 +7738,11 @@ pub(crate) fn render_redacted_permission_preview(
     let effective = if let Some(tool_call) = payload
         .get("toolCall")
         .and_then(serde_json::Value::as_object)
-        .filter(|_| payload.get("options").is_some_and(serde_json::Value::is_array))
-    {
+        .filter(|_| {
+            payload
+                .get("options")
+                .is_some_and(serde_json::Value::is_array)
+        }) {
         let mut compact = serde_json::Map::new();
         for key in ["title", "kind", "rawInput"] {
             if let Some(val) = tool_call.get(key).filter(|v| !v.is_null()) {
@@ -7771,17 +7816,19 @@ pub(crate) fn detect_command_risk_warnings(command: &str) -> Vec<String> {
         if byte_idx == 0 {
             return true;
         }
-        norm[..byte_idx].chars().next_back().is_some_and(|ch| {
-            matches!(ch, ' ' | ';' | '&' | '|' | '(' | '{' | '\'' | '"' | '`')
-        })
+        norm[..byte_idx]
+            .chars()
+            .next_back()
+            .is_some_and(|ch| matches!(ch, ' ' | ';' | '&' | '|' | '(' | '{' | '\'' | '"' | '`'))
     };
     let is_token_end = |byte_idx: usize| -> bool {
         if byte_idx >= norm.len() {
             return true;
         }
-        norm[byte_idx..].chars().next().is_some_and(|ch| {
-            matches!(ch, ' ' | ';' | '&' | '|' | ')' | '}' | '\'' | '"' | '`')
-        })
+        norm[byte_idx..]
+            .chars()
+            .next()
+            .is_some_and(|ch| matches!(ch, ' ' | ';' | '&' | '|' | ')' | '}' | '\'' | '"' | '`'))
     };
     let has_phrase = |phrase: &str, require_end: bool| -> bool {
         let mut start = 0;
@@ -7833,8 +7880,7 @@ pub(crate) fn detect_command_risk_warnings(command: &str) -> Vec<String> {
         || has_phrase("rd /s", true);
     if destructive_delete {
         warnings.push(
-            "命令包含递归或强制删除操作：批准后可能不可逆地删除文件或目录，请核对目标路径。"
-                .into(),
+            "命令包含递归或强制删除操作：批准后可能不可逆地删除文件或目录，请核对目标路径。".into(),
         );
     }
 
@@ -7885,7 +7931,11 @@ fn extract_command_text_for_risk(payload: &serde_json::Value) -> Option<String> 
     let target = payload
         .get("toolCall")
         .and_then(|tc| tc.get("rawInput"))
-        .filter(|_| payload.get("options").is_some_and(serde_json::Value::is_array))
+        .filter(|_| {
+            payload
+                .get("options")
+                .is_some_and(serde_json::Value::is_array)
+        })
         .unwrap_or(payload);
     let command = target.get("command")?;
     if let Some(text) = command.as_str() {
@@ -8205,12 +8255,8 @@ fn codex_additional_permission_lines(
             let network = check_object_fields(network, &["enabled"])?;
             match network.get("enabled") {
                 None | Some(serde_json::Value::Null) => lines.push("联网：未额外开放".into()),
-                Some(serde_json::Value::Bool(true)) => {
-                    lines.push("联网：仅为本次命令申请".into())
-                }
-                Some(serde_json::Value::Bool(false)) => {
-                    lines.push("联网：本次命令不开放".into())
-                }
+                Some(serde_json::Value::Bool(true)) => lines.push("联网：仅为本次命令申请".into()),
+                Some(serde_json::Value::Bool(false)) => lines.push("联网：本次命令不开放".into()),
                 _ => return Err(PermissionBlockReason::InvalidAdditionalPermissions),
             }
         }
@@ -8271,9 +8317,8 @@ fn codex_additional_permission_lines(
                                 format!("匹配 {value}")
                             }
                             Some("special") if path.len() == 2 => {
-                                let Some(fields) = path
-                                    .get("value")
-                                    .and_then(serde_json::Value::as_object)
+                                let Some(fields) =
+                                    path.get("value").and_then(serde_json::Value::as_object)
                                 else {
                                     return Err(
                                         PermissionBlockReason::InvalidAdditionalPermissions,
@@ -8395,10 +8440,7 @@ fn codex_non_persistent_proposal_lines(
             let Some(fields) = proposal.as_object() else {
                 return Err(PermissionBlockReason::InvalidProposal);
             };
-            if fields.len() != 2
-                || !fields.contains_key("host")
-                || !fields.contains_key("action")
-            {
+            if fields.len() != 2 || !fields.contains_key("host") || !fields.contains_key("action") {
                 return Err(PermissionBlockReason::InvalidProposal);
             }
             let Some(host) = fields.get("host").and_then(serde_json::Value::as_str) else {
@@ -8410,9 +8452,7 @@ fn codex_non_persistent_proposal_lines(
                 Some("deny") => "拒绝",
                 _ => return Err(PermissionBlockReason::InvalidProposal),
             };
-            lines.push(format!(
-                "持久联网规则建议（本次不会写入）：{action} {host}"
-            ));
+            lines.push(format!("持久联网规则建议（本次不会写入）：{action} {host}"));
         }
     }
     if let Some(context) = payload
@@ -8422,10 +8462,7 @@ fn codex_non_persistent_proposal_lines(
         let Some(fields) = context.as_object() else {
             return Err(PermissionBlockReason::InvalidProposal);
         };
-        if fields.len() != 2
-            || !fields.contains_key("host")
-            || !fields.contains_key("protocol")
-        {
+        if fields.len() != 2 || !fields.contains_key("host") || !fields.contains_key("protocol") {
             return Err(PermissionBlockReason::InvalidProposal);
         }
         let Some(host) = fields.get("host").and_then(serde_json::Value::as_str) else {
@@ -8607,9 +8644,7 @@ fn permission_summary_classified(kind: &str, payload: &serde_json::Value) -> Per
                     return format_permission_display(
                         kind,
                         original_payload,
-                        PermissionBlockReason::InvalidShape(
-                            "toolCall.rawInput 必须为对象".into(),
-                        ),
+                        PermissionBlockReason::InvalidShape("toolCall.rawInput 必须为对象".into()),
                     );
                 }
             };
@@ -8666,9 +8701,7 @@ fn permission_summary_classified(kind: &str, payload: &serde_json::Value) -> Per
                     return format_permission_display(
                         kind,
                         original_payload,
-                        PermissionBlockReason::InvalidShape(
-                            "command 数组元素必须为字符串".into(),
-                        ),
+                        PermissionBlockReason::InvalidShape("command 数组元素必须为字符串".into()),
                     );
                 };
                 if let Err(reason) = check_native_permission_text(part, index > 0) {
@@ -8686,15 +8719,16 @@ fn permission_summary_classified(kind: &str, payload: &serde_json::Value) -> Per
             return format_permission_display(
                 kind,
                 original_payload,
-                PermissionBlockReason::InvalidShape(
-                    "command 必须为字符串或字符串数组".into(),
-                ),
+                PermissionBlockReason::InvalidShape("command 必须为字符串或字符串数组".into()),
             );
         };
         details.push(format!("命令：{text}"));
         has_action = true;
     }
-    if let Some(environment) = payload.get("environmentId").filter(|value| !value.is_null()) {
+    if let Some(environment) = payload
+        .get("environmentId")
+        .filter(|value| !value.is_null())
+    {
         let Some(environment) = environment.as_str() else {
             return format_permission_display(
                 kind,
@@ -8799,9 +8833,8 @@ fn permission_summary_classified(kind: &str, payload: &serde_json::Value) -> Per
     if effective_additional_value.is_some_and(additional_permissions_expand_scope)
         || has_network_context
     {
-        risk_warnings.push(
-            "本次命令额外申请了网络或跨目录权限，批准后可在声明范围内访问对应资源。".into(),
-        );
+        risk_warnings
+            .push("本次命令额外申请了网络或跨目录权限，批准后可在声明范围内访问对应资源。".into());
     }
     PermissionDisplay {
         summary,
@@ -9171,10 +9204,7 @@ fn lab_permission_summary(kind: &str, payload: &serde_json::Value) -> Option<Str
     let (action, details) = match kind {
         "mcp__prismlab__lab_dispatch" => {
             crate::library::dispatch_resource_selection(payload).ok()?;
-            if payload
-                .get("resource_reasons")
-                .is_some_and(Value::is_null)
-            {
+            if payload.get("resource_reasons").is_some_and(Value::is_null) {
                 return None;
             }
             let requirements = &payload["requirements"];
@@ -9226,7 +9256,7 @@ fn lab_permission_summary(kind: &str, payload: &serde_json::Value) -> Option<Str
             }
             // Optional origin and scope (`dispatch_guard`); shown, never hidden.
             if let Some(key) = payload.get("origin_key") {
-                if !key.is_null() && !key.as_str().is_some_and(|key| key.len() <= 200) {
+                if !key.is_null() && key.as_str().is_none_or(|key| key.len() > 200) {
                     return None;
                 }
                 expected.push("origin_key");
@@ -9250,9 +9280,7 @@ fn lab_permission_summary(kind: &str, payload: &serde_json::Value) -> Option<Str
             // This Run's model and thinking level (`model_choice`); shown.
             for key in ["model", "thinking"] {
                 if let Some(value) = payload.get(key) {
-                    if !value.is_null()
-                        && !value.as_str().is_some_and(|text| text.len() <= 512)
-                    {
+                    if !value.is_null() && value.as_str().is_none_or(|text| text.len() > 512) {
                         return None;
                     }
                     expected.push(key);
@@ -9261,12 +9289,12 @@ fn lab_permission_summary(kind: &str, payload: &serde_json::Value) -> Option<Str
             if !fields(payload, &expected)
                 || !executor.is_string()
                 || !fields(requirements, &requirement_fields)
-                || !requirements["goal"]
+                || requirements["goal"]
                     .as_str()
-                    .is_some_and(|text| !text.trim().is_empty())
-                || !requirements["work_scope"]
+                    .is_none_or(|text| text.trim().is_empty())
+                || requirements["work_scope"]
                     .as_str()
-                    .is_some_and(|text| !text.trim().is_empty())
+                    .is_none_or(|text| text.trim().is_empty())
                 || !non_empty_strings(&requirements["deliverables"])
                 || !non_empty_strings(&requirements["acceptance_criteria"])
             {
@@ -9374,29 +9402,27 @@ fn lab_permission_summary(kind: &str, payload: &serde_json::Value) -> Option<Str
             }
             for key in ["model", "thinking"] {
                 if let Some(value) = payload.get(key) {
-                    if !value.is_null()
-                        && !value.as_str().is_some_and(|text| text.len() <= 512)
-                    {
+                    if !value.is_null() && value.as_str().is_none_or(|text| text.len() > 512) {
                         return None;
                     }
                     expected.push(key);
                 }
             }
             if !fields(payload, &expected)
-                || !payload["task_id"]
+                || payload["task_id"]
                     .as_str()
-                    .is_some_and(|task_id| TaskId::new(task_id).is_ok())
+                    .is_none_or(|task_id| TaskId::new(task_id).is_err())
                 || !["instance_id", "reason"]
                     .iter()
                     .all(|k| payload[*k].is_string())
-                || !payload["expected_version"]
+                || payload["expected_version"]
                     .as_u64()
                     .or_else(|| {
                         payload["expected_version"]
                             .as_str()
                             .and_then(|v| v.parse::<u64>().ok())
                     })
-                    .is_some_and(|version| version > 0)
+                    .is_none_or(|version| version == 0)
                 || !revision(&payload["revision"])
             {
                 return None;
@@ -9428,9 +9454,9 @@ fn lab_permission_summary(kind: &str, payload: &serde_json::Value) -> Option<Str
                     "run_id",
                     "reason",
                 ],
-            ) || !payload["task_id"]
+            ) || payload["task_id"]
                 .as_str()
-                .is_some_and(|task_id| TaskId::new(task_id).is_ok())
+                .is_none_or(|task_id| TaskId::new(task_id).is_err())
                 || !["run_id", "reason"]
                     .iter()
                     .all(|k| payload[*k].as_str().is_some_and(|s| !s.trim().is_empty()))
@@ -9529,18 +9555,18 @@ fn lab_permission_summary(kind: &str, payload: &serde_json::Value) -> Option<Str
         "mcp__prismlab__lab_dispatch_preview" => {
             let mut expected = vec!["task_id", "revision"];
             if payload.get("instance_id").is_some() {
-                if !payload["instance_id"]
+                if payload["instance_id"]
                     .as_str()
-                    .is_some_and(|id| valid_id(id).is_ok())
+                    .is_none_or(|id| valid_id(id).is_err())
                 {
                     return None;
                 }
                 expected.push("instance_id");
             }
             if !fields(payload, &expected)
-                || !payload["task_id"]
+                || payload["task_id"]
                     .as_str()
-                    .is_some_and(|id| valid_id(id).is_ok())
+                    .is_none_or(|id| valid_id(id).is_err())
                 || !revision(&payload["revision"])
             {
                 return None;
@@ -9619,9 +9645,9 @@ fn lab_permission_summary(kind: &str, payload: &serde_json::Value) -> Option<Str
                     "rationale",
                     "assessments",
                 ],
-            ) || !payload["task_id"]
+            ) || payload["task_id"]
                 .as_str()
-                .is_some_and(|task_id| TaskId::new(task_id).is_ok())
+                .is_none_or(|task_id| TaskId::new(task_id).is_err())
                 || !["submission_id", "rationale"]
                     .iter()
                     .all(|key| payload[*key].as_str().is_some_and(|s| !s.trim().is_empty()))
@@ -10088,7 +10114,9 @@ pub(crate) fn domain_error_detail(error: &ApplicationError) -> Option<String> {
         TaskError::MissingDeliverables => {
             "requirements.deliverables 至少需要一项（删除、清理或验证类任务请填写预期结果或确认说明，例如「确认已删除目标文件」）。"
         }
-        TaskError::MissingCriteria => "requirements.acceptance_criteria 至少需要一项可核验的验收标准。",
+        TaskError::MissingCriteria => {
+            "requirements.acceptance_criteria 至少需要一项可核验的验收标准。"
+        }
         TaskError::BlankText(field) => match field {
             TextField::Goal => "requirements.goal 不能为空白字符串。",
             TextField::WorkScope => "requirements.work_scope 不能为空白字符串。",
@@ -10124,13 +10152,17 @@ pub(crate) fn domain_error_detail(error: &ApplicationError) -> Option<String> {
             "该任务已有待验收提交，须先通过 lab_review 完成评审后再为该任务派发新的运行。"
         }
         TaskError::DuplicateReview => "该评审请求已记录，无需重复提交。",
-        TaskError::Completed => "该任务已完成；如需继续调整或重做，请先调用 lab_reopen_task 重新打开。",
+        TaskError::Completed => {
+            "该任务已完成；如需继续调整或重做，请先调用 lab_reopen_task 重新打开。"
+        }
         TaskError::Paused => "该任务当前处于暂停状态，恢复后才能执行此操作。",
         TaskError::Cancelled => "该任务已取消，不能继续操作。",
         TaskError::RunInProgress => {
             "该任务仍有未结束的运行，请等待其结束或先通过 lab_stop_run 停止后再续派。"
         }
-        TaskError::RunClosedForReview => "该运行已因返修关闭，请通过 lab_continue_task 启动新运行。",
+        TaskError::RunClosedForReview => {
+            "该运行已因返修关闭，请通过 lab_continue_task 启动新运行。"
+        }
         TaskError::RevisionNotAdopted => {
             "当前运行尚未调用 lab_adopt_revision 确认采用该修订，请先确认采用后再提交。"
         }
@@ -10187,7 +10219,11 @@ mod close_release_tests {
         fn interrupt(&mut self, _id: &str) -> Result<u64, E> {
             Ok(2)
         }
-        fn permission(&mut self, _id: &str, _decision: ChannelPermissionDecision) -> Result<u64, E> {
+        fn permission(
+            &mut self,
+            _id: &str,
+            _decision: ChannelPermissionDecision,
+        ) -> Result<u64, E> {
             Ok(3)
         }
         fn poll(&mut self, _limit: usize) -> Result<Vec<ChannelEvent>, E> {
@@ -10296,27 +10332,50 @@ mod close_release_tests {
         let (root, mut owner) = idle_owner();
         owner.tick().unwrap();
         let stamp = owner.read_projection_stamp().unwrap();
-        owner.cache_read_projection("workers".into(), stamp, json!({"items":[]})).unwrap();
-        assert_eq!(owner.cached_read_projection("workers").unwrap(), Some(json!({"items":[]})));
+        owner
+            .cache_read_projection("workers".into(), stamp, json!({"items":[]}))
+            .unwrap();
+        assert_eq!(
+            owner.cached_read_projection("workers").unwrap(),
+            Some(json!({"items":[]}))
+        );
         let event_token = owner.feed_change_token();
         owner.idle_tick.as_mut().unwrap().checked_at = Instant::now() - IDLE_TICK_INTERVAL;
         owner.tick().unwrap();
-        assert_eq!(owner.cached_read_projection("workers").unwrap(), Some(json!({"items":[]})), "a no-op full idle tick must not evict a read projection");
-        assert_eq!(owner.feed_change_token(), event_token, "no-op reconciliation must not publish a new conversation generation");
+        assert_eq!(
+            owner.cached_read_projection("workers").unwrap(),
+            Some(json!({"items":[]})),
+            "a no-op full idle tick must not evict a read projection"
+        );
+        assert_eq!(
+            owner.feed_change_token(),
+            event_token,
+            "no-op reconciliation must not publish a new conversation generation"
+        );
         assert!(owner.cached_read_projection("feed/main").unwrap().is_none());
         owner.conversation.bump_feed_rev().unwrap();
         assert!(owner.cached_read_projection("workers").unwrap().is_none());
-        owner.cache_read_projection("workers".into(), stamp, json!({"stale":true})).unwrap();
+        owner
+            .cache_read_projection("workers".into(), stamp, json!({"stale":true}))
+            .unwrap();
         assert!(owner.cached_read_projection("workers").unwrap().is_none());
         let stamp = owner.read_projection_stamp().unwrap();
-        owner.cache_read_projection("workers".into(), stamp, json!({"items":[]})).unwrap();
-        let external = rusqlite::Connection::open(owner.private_state().join("lab.sqlite")).unwrap();
-        external.execute_batch("CREATE TABLE projection_cache_probe(value INTEGER)").unwrap();
+        owner
+            .cache_read_projection("workers".into(), stamp, json!({"items":[]}))
+            .unwrap();
+        let external =
+            rusqlite::Connection::open(owner.private_state().join("lab.sqlite")).unwrap();
+        external
+            .execute_batch("CREATE TABLE projection_cache_probe(value INTEGER)")
+            .unwrap();
         assert!(owner.cached_read_projection("workers").unwrap().is_none());
         let before = owner.application_write_generation();
         owner.idle_tick.as_mut().unwrap().checked_at = Instant::now() - IDLE_TICK_INTERVAL;
         owner.tick().unwrap();
-        assert!(owner.application_write_generation() > before, "periodic observation must publish external Application changes");
+        assert!(
+            owner.application_write_generation() > before,
+            "periodic observation must publish external Application changes"
+        );
         drop(external);
         drop(owner);
         std::fs::remove_dir_all(root).unwrap();
@@ -10329,7 +10388,9 @@ mod close_release_tests {
         let stamp = owner.read_projection_stamp().unwrap();
         let token = owner.feed_change_token();
         let app_gen = owner.application_write_generation();
-        owner.cache_read_projection("feed/main".into(), stamp, json!({"rev":"0"})).unwrap();
+        owner
+            .cache_read_projection("feed/main".into(), stamp, json!({"rev":"0"}))
+            .unwrap();
         for _ in 0..3 {
             owner.idle_tick.as_mut().unwrap().checked_at = Instant::now() - IDLE_TICK_INTERVAL;
             owner.next_outbox_sweep = 0;
@@ -10337,7 +10398,10 @@ mod close_release_tests {
             assert_eq!(owner.read_projection_stamp().unwrap(), stamp);
             assert_eq!(owner.application_write_generation(), app_gen);
             assert_eq!(owner.feed_change_token(), token);
-            assert_eq!(owner.cached_read_projection("feed/main").unwrap(), Some(json!({"rev":"0"})));
+            assert_eq!(
+                owner.cached_read_projection("feed/main").unwrap(),
+                Some(json!({"rev":"0"}))
+            );
         }
         owner.shutdown_requested = true;
         assert_ne!(owner.read_projection_stamp().unwrap(), stamp);
@@ -10588,7 +10652,10 @@ mod close_release_tests {
         assert_eq!(message.delivery, MessageDelivery::Queued);
         owner.tick().unwrap();
         assert_eq!(
-            owner.scheduled_checks("scheduled-task", None).unwrap().items[0]
+            owner
+                .scheduled_checks("scheduled-task", None)
+                .unwrap()
+                .items[0]
                 .message_id
                 .as_ref(),
             Some(message_id)
@@ -10915,7 +10982,11 @@ mod close_release_tests {
             fn interrupt(&mut self, _id: &str) -> Result<u64, E> {
                 Ok(2)
             }
-            fn permission(&mut self, _id: &str, _decision: ChannelPermissionDecision) -> Result<u64, E> {
+            fn permission(
+                &mut self,
+                _id: &str,
+                _decision: ChannelPermissionDecision,
+            ) -> Result<u64, E> {
                 Ok(3)
             }
             fn poll(&mut self, _limit: usize) -> Result<Vec<ChannelEvent>, E> {
@@ -11032,8 +11103,14 @@ mod close_release_tests {
             Some("a")
         );
         assert_eq!(
-            after.coordinator.as_ref().and_then(|c| c.session_id.as_deref()),
-            before.coordinator.as_ref().and_then(|c| c.session_id.as_deref())
+            after
+                .coordinator
+                .as_ref()
+                .and_then(|c| c.session_id.as_deref()),
+            before
+                .coordinator
+                .as_ref()
+                .and_then(|c| c.session_id.as_deref())
         );
 
         drop(owner);
@@ -11056,7 +11133,11 @@ mod close_release_tests {
             fn interrupt(&mut self, _id: &str) -> Result<u64, E> {
                 Ok(2)
             }
-            fn permission(&mut self, _id: &str, _decision: ChannelPermissionDecision) -> Result<u64, E> {
+            fn permission(
+                &mut self,
+                _id: &str,
+                _decision: ChannelPermissionDecision,
+            ) -> Result<u64, E> {
                 Ok(3)
             }
             fn apply_runtime_settings(
@@ -11181,7 +11262,13 @@ mod close_release_tests {
 
         let active = owner.channels.get(&session).unwrap();
         assert_eq!(active.context.instance.model.as_deref(), Some("gpt-5"));
-        let marker = owner.state().unwrap().restart_markers.get("main").cloned().unwrap();
+        let marker = owner
+            .state()
+            .unwrap()
+            .restart_markers
+            .get("main")
+            .cloned()
+            .unwrap();
         assert!(marker.categories.contains("model"));
         assert!(marker.categories.contains("reasoning_effort"));
 
@@ -11211,9 +11298,7 @@ mod close_release_tests {
                 self.events.push(ChannelEvent::WriteCompleted {
                     write_id: 1,
                     turn_key: Some(turn_key.to_owned()),
-                    outcome: WriteOutcome::Written {
-                        bytes: text.len(),
-                    },
+                    outcome: WriteOutcome::Written { bytes: text.len() },
                 });
                 self.events.push(ChannelEvent::InputAccepted {
                     turn_key: turn_key.to_owned(),
@@ -11304,10 +11389,8 @@ mod close_release_tests {
         }
 
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
-        let root = std::env::temp_dir().join(format!(
-            "prismlab-native-slash-{}-{n}",
-            std::process::id()
-        ));
+        let root =
+            std::env::temp_dir().join(format!("prismlab-native-slash-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("work")).unwrap();
         std::fs::create_dir_all(root.join("private")).unwrap();

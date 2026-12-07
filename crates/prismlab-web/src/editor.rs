@@ -1458,7 +1458,12 @@ fn format_wt_directory_args(win_dir: &str) -> Result<String, ApiError> {
 mod terminal_directory_tests {
     #[test]
     fn shell_execute_directory_never_enters_wt_subcommand_grammar() {
-        for directory in [r"C:\project;new-tab calc", r"C:\project\;new-tab calc", r"C:\project\\;new-tab calc", r"C:\project with spaces\"] {
+        for directory in [
+            r"C:\project;new-tab calc",
+            r"C:\project\;new-tab calc",
+            r"C:\project\\;new-tab calc",
+            r"C:\project with spaces\",
+        ] {
             assert_eq!(super::format_wt_directory_args(directory).unwrap(), "-d .");
         }
         assert!(super::format_wt_directory_args("C:\\bad\"name").is_err());

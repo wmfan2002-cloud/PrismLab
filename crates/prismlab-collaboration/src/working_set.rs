@@ -45,11 +45,10 @@ impl ProjectController {
                         .iter()
                         .find(|run| run.id.as_str() == record.message.run)
                         .ok_or(E::CorruptStore)?;
-                    if !run.is_live()
-                        || kind != MessageKind::Stop
-                            && !(kind == MessageKind::Execute && !run.started)
-                            && record.message.revision < task.current_revision().number.get()
-                    {
+                    let stale_for_revision = kind != MessageKind::Stop
+                        && (kind != MessageKind::Execute || run.started)
+                        && record.message.revision < task.current_revision().number.get();
+                    if !run.is_live() || stale_for_revision {
                         dead.push(record.id);
                     }
                 }

@@ -760,7 +760,9 @@ fn accounting(
                 turn.state,
                 TurnState::Accepted | TurnState::Running | TurnState::Completed
             )
-            || usage.as_ref().is_some_and(crate::TurnUsage::has_reported_usage);
+            || usage
+                .as_ref()
+                .is_some_and(crate::TurnUsage::has_reported_usage);
         if reservation
             .as_ref()
             .is_some_and(|reservation| reservation.state == crate::CostReservationState::Released)

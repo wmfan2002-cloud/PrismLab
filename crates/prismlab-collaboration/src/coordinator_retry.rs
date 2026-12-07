@@ -388,7 +388,7 @@ pub(crate) fn arm(connection: &Connection, turn: &ChatTurn, error: &TurnError) -
     let max = TRANSIENT_RETRY_WAITS.len() as u32;
     let may_continue = not_stopped(&state, turn)
         && transient_turn(error)
-        && !(turn.summary_only && !continuing)
+        && (!turn.summary_only || continuing)
         && native_attempts.is_some();
     let (attempts, phase) = if !may_continue {
         (consumed, CoordinatorRetryPhase::Blocked)
@@ -512,8 +512,8 @@ pub(crate) fn settle(
                     )?
                     .ok_or(E::CorruptStore)?;
                 retry.due_ms = Some(ended.saturating_add(
-                    TRANSIENT_RETRY_WAITS[retry.attempts.saturating_sub(1) as usize]
-                        .as_millis() as u64,
+                    TRANSIENT_RETRY_WAITS[retry.attempts.saturating_sub(1) as usize].as_millis()
+                        as u64,
                 ));
                 retry.phase = CoordinatorRetryPhase::Waiting;
             } else if previous
@@ -529,9 +529,7 @@ pub(crate) fn settle(
                     attempts: previous.as_ref().map_or(0, |retry| retry.attempts),
                     native_attempts: previous.as_ref().and_then(|retry| retry.native_attempts),
                     lab_attempts: previous.as_ref().map_or(0, |retry| retry.lab_attempts),
-                    resume_attempts: previous
-                        .as_ref()
-                        .map_or(0, |retry| retry.resume_attempts),
+                    resume_attempts: previous.as_ref().map_or(0, |retry| retry.resume_attempts),
                     unattributed_attempts: previous
                         .as_ref()
                         .map_or(0, |retry| retry.unattributed_attempts),
@@ -554,9 +552,7 @@ pub(crate) fn settle(
                 attempts: previous.as_ref().map_or(0, |retry| retry.attempts),
                 native_attempts: previous.as_ref().and_then(|retry| retry.native_attempts),
                 lab_attempts: previous.as_ref().map_or(0, |retry| retry.lab_attempts),
-                resume_attempts: previous
-                    .as_ref()
-                    .map_or(0, |retry| retry.resume_attempts),
+                resume_attempts: previous.as_ref().map_or(0, |retry| retry.resume_attempts),
                 unattributed_attempts: previous
                     .as_ref()
                     .map_or(0, |retry| retry.unattributed_attempts),
@@ -644,8 +640,7 @@ impl ConversationStore {
                 native_attempts = native_attempts.and_then(|used| {
                     turn_native_attempts.map(|current| used.saturating_add(current))
                 });
-                let turn_pi_native_retry_used =
-                    error.as_ref().is_some_and(pi_native_retry_used);
+                let turn_pi_native_retry_used = error.as_ref().is_some_and(pi_native_retry_used);
                 if failures == 0 {
                     latest_pi_native_retry_used = turn_pi_native_retry_used;
                 }
@@ -699,8 +694,8 @@ impl ConversationStore {
                 // only when native plus Lab attempts leave room under the cap.
                 let already_used = u32::from(failures.saturating_sub(1))
                     .saturating_add(native_attempts.unwrap_or(0));
-                let has_budget = native_attempts.is_some()
-                    && already_used < TRANSIENT_RETRY_WAITS.len() as u32;
+                let has_budget =
+                    native_attempts.is_some() && already_used < TRANSIENT_RETRY_WAITS.len() as u32;
                 retry.attempts = if has_budget {
                     already_used + 1
                 } else {
@@ -722,8 +717,7 @@ impl ConversationStore {
                     retry.due_ms.map(|ended| {
                         ended.saturating_add(
                             TRANSIENT_RETRY_WAITS[retry.attempts.saturating_sub(1) as usize]
-                                .as_millis()
-                                as u64,
+                                .as_millis() as u64,
                         )
                     })
                 } else {
@@ -879,10 +873,9 @@ impl ProjectController {
             format!(
                 "{}（Pi 原生 {} 次 + Lab 续跑 {} 次 + 会话恢复 {} 次 + 历史来源未细分 {} 次，累计 {} 次）",
                 category_label(&retry.category),
-                retry.native_attempts.map_or_else(
-                    || "次数未知".to_owned(),
-                    |count| count.to_string(),
-                ),
+                retry
+                    .native_attempts
+                    .map_or_else(|| "次数未知".to_owned(), |count| count.to_string(),),
                 retry.lab_attempts,
                 retry.resume_attempts,
                 retry.unattributed_attempts,

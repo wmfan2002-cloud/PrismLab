@@ -427,11 +427,15 @@ fn model_choices(default: &str) -> NativeModelChoices {
 
 #[test]
 fn runtime_invalidations_publish_only_monotonic_agent_generation() {
-    let directory = AgentDirectory::with(builtin_catalog().unwrap(), DiscoveryEnvironment::default());
+    let directory =
+        AgentDirectory::with(builtin_catalog().unwrap(), DiscoveryEnvironment::default());
     let bus = directory.events();
     directory.invalidate_runtimes_cache();
     directory.invalidate_runtimes_cache();
-    assert_eq!(bus.recorded("agents"), vec![json!({"generation":1}), json!({"generation":2})]);
+    assert_eq!(
+        bus.recorded("agents"),
+        vec![json!({"generation":1}), json!({"generation":2})]
+    );
 }
 
 #[test]
@@ -446,37 +450,67 @@ fn executable_caches_keep_read_only_results_until_invalidation_or_force_refresh(
     );
     let entry = directory.entry("claude").unwrap();
     assert!(directory.catalog_executables_cached(entry).is_err());
-    assert!(directory.native_executable_cached(NativeRuntime::Claude).is_err());
-    let executable = root.0.join("bin").join(format!("claude{}", std::env::consts::EXE_SUFFIX));
+    assert!(
+        directory
+            .native_executable_cached(NativeRuntime::Claude)
+            .is_err()
+    );
+    let executable = root
+        .0
+        .join("bin")
+        .join(format!("claude{}", std::env::consts::EXE_SUFFIX));
     write_synthetic_executable(&executable);
     // Negative results are cached as well: repeated listing never rescans.
     assert!(directory.catalog_executables_cached(entry).is_err());
-    assert!(directory.native_executable_cached(NativeRuntime::Claude).is_err());
+    assert!(
+        directory
+            .native_executable_cached(NativeRuntime::Claude)
+            .is_err()
+    );
     directory.invalidate_runtimes_cache();
     assert!(directory.catalog_executables_cached(entry).is_ok());
-    assert!(directory.native_executable_cached(NativeRuntime::Claude).is_ok());
+    assert!(
+        directory
+            .native_executable_cached(NativeRuntime::Claude)
+            .is_ok()
+    );
     assert_eq!(directory.read_cache_scan_counts().0, 4);
     fs::remove_file(executable).unwrap();
     assert!(directory.catalog_executables_cached(entry).is_ok());
-    assert!(directory.native_executable_cached(NativeRuntime::Claude).is_ok());
+    assert!(
+        directory
+            .native_executable_cached(NativeRuntime::Claude)
+            .is_ok()
+    );
     // Explicit launch/probe resolvers still observe the deletion immediately.
-    assert!(discover_native_executable_in(NativeRuntime::Claude, &directory.environment()).is_err());
+    assert!(
+        discover_native_executable_in(NativeRuntime::Claude, &directory.environment()).is_err()
+    );
     directory.runtimes_cached(true);
     assert!(directory.catalog_executables_cached(entry).is_err());
-    assert!(directory.native_executable_cached(NativeRuntime::Claude).is_err());
+    assert!(
+        directory
+            .native_executable_cached(NativeRuntime::Claude)
+            .is_err()
+    );
     assert_eq!(directory.read_cache_scan_counts().0, 6);
 }
 
 #[test]
 fn model_cache_separates_roots_expires_and_follows_directory_generation() {
     let root = Root::new();
-    let directory = AgentDirectory::with(builtin_catalog().unwrap(), DiscoveryEnvironment::default());
+    let directory =
+        AgentDirectory::with(builtin_catalog().unwrap(), DiscoveryEnvironment::default());
     let scans = AtomicU64::new(0);
     let read = || {
         let next = scans.fetch_add(1, Ordering::SeqCst) + 1;
         model_choices(&next.to_string())
     };
-    let model = || directory.models_cached("antigravity", &root.0, None, read).default_model;
+    let model = || {
+        directory
+            .models_cached("antigravity", &root.0, None, read)
+            .default_model
+    };
     assert_eq!(model().as_deref(), Some("1"));
     assert_eq!(model().as_deref(), Some("1"));
     directory.models_cached("antigravity", &root.0.join("other"), None, read);
@@ -496,21 +530,34 @@ fn model_cache_separates_roots_expires_and_follows_directory_generation() {
 #[test]
 fn manual_executable_changes_invalidate_executable_and_model_caches() {
     let root = Root::new();
-    let mut directory = AgentDirectory::with(builtin_catalog().unwrap(), DiscoveryEnvironment::default());
+    let mut directory =
+        AgentDirectory::with(builtin_catalog().unwrap(), DiscoveryEnvironment::default());
     directory.load_manual_executable_paths(root.0.join("paths.json"));
     let scans = AtomicU64::new(0);
-    let model = || directory.models_cached("claude", &root.0, None, || {
-        model_choices(&scans.fetch_add(1, Ordering::SeqCst).to_string())
-    });
+    let model = || {
+        directory.models_cached("claude", &root.0, None, || {
+            model_choices(&scans.fetch_add(1, Ordering::SeqCst).to_string())
+        })
+    };
     let entry = directory.entry("claude").unwrap();
     assert!(directory.catalog_executables_cached(entry).is_err());
-    assert!(directory.native_executable_cached(NativeRuntime::Claude).is_err());
+    assert!(
+        directory
+            .native_executable_cached(NativeRuntime::Claude)
+            .is_err()
+    );
     model();
-    let executable = root.0.join(format!("claude{}", std::env::consts::EXE_SUFFIX));
+    let executable = root
+        .0
+        .join(format!("claude{}", std::env::consts::EXE_SUFFIX));
     write_synthetic_executable(&executable);
-    directory.save_manual_executable_path("claude", &executable).unwrap();
+    directory
+        .save_manual_executable_path("claude", &executable)
+        .unwrap();
     assert!(directory.catalog_executables_cached(entry).is_ok());
-    let resolved = directory.native_executable_cached(NativeRuntime::Claude).unwrap();
+    let resolved = directory
+        .native_executable_cached(NativeRuntime::Claude)
+        .unwrap();
     assert_eq!(resolved.executable, fs::canonicalize(&executable).unwrap());
     assert_eq!(
         discover_native_executable_in(NativeRuntime::Claude, &directory.environment()).unwrap(),
@@ -519,37 +566,64 @@ fn manual_executable_changes_invalidate_executable_and_model_caches() {
     model();
     assert!(directory.clear_manual_executable_path("claude").unwrap());
     assert!(directory.catalog_executables_cached(entry).is_err());
-    assert!(directory.native_executable_cached(NativeRuntime::Claude).is_err());
+    assert!(
+        directory
+            .native_executable_cached(NativeRuntime::Claude)
+            .is_err()
+    );
     model();
     assert_eq!(scans.load(Ordering::SeqCst), 3);
 }
 
 #[test]
 fn manual_native_paths_remain_authoritative_for_fresh_and_cached_reads() {
-    for (id, runtime) in [("claude", NativeRuntime::Claude), ("codex", NativeRuntime::Codex)] {
+    for (id, runtime) in [
+        ("claude", NativeRuntime::Claude),
+        ("codex", NativeRuntime::Codex),
+    ] {
         let root = Root::new();
-        let fallback = root.0.join("bin").join(format!("{id}{}", std::env::consts::EXE_SUFFIX));
+        let fallback = root
+            .0
+            .join("bin")
+            .join(format!("{id}{}", std::env::consts::EXE_SUFFIX));
         write_synthetic_executable(&fallback);
-        let manual = root.0.join(format!("chosen-{id}{}", std::env::consts::EXE_SUFFIX));
+        let manual = root
+            .0
+            .join(format!("chosen-{id}{}", std::env::consts::EXE_SUFFIX));
         write_synthetic_executable(&manual);
         let mut directory = AgentDirectory::with(
             builtin_catalog().unwrap(),
-            DiscoveryEnvironment { path: vec![root.0.join("bin")], ..Default::default() },
+            DiscoveryEnvironment {
+                path: vec![root.0.join("bin")],
+                ..Default::default()
+            },
         );
         directory.load_manual_executable_paths(root.0.join("paths.json"));
         directory.save_manual_executable_path(id, &manual).unwrap();
         let selected = directory.native_executable_cached(runtime).unwrap();
         assert_eq!(selected.executable, fs::canonicalize(&manual).unwrap());
         fs::remove_file(&manual).unwrap();
-        assert_eq!(directory.native_executable_cached(runtime).unwrap(), selected);
+        assert_eq!(
+            directory.native_executable_cached(runtime).unwrap(),
+            selected
+        );
         assert_eq!(
             discover_native_executable_in(runtime, &directory.environment()),
             Err(NativeProfileError::ExecutableMissing),
         );
         directory.invalidate_runtimes_cache();
-        assert_eq!(directory.native_executable_cached(runtime), Err(NativeProfileError::ExecutableMissing));
+        assert_eq!(
+            directory.native_executable_cached(runtime),
+            Err(NativeProfileError::ExecutableMissing)
+        );
         directory.clear_manual_executable_path(id).unwrap();
-        assert_eq!(directory.native_executable_cached(runtime).unwrap().executable, fs::canonicalize(fallback).unwrap());
+        assert_eq!(
+            directory
+                .native_executable_cached(runtime)
+                .unwrap()
+                .executable,
+            fs::canonicalize(fallback).unwrap()
+        );
     }
 }
 
@@ -557,19 +631,31 @@ fn manual_native_paths_remain_authoritative_for_fresh_and_cached_reads() {
 fn concurrent_model_reads_share_one_scan_and_invalidated_scan_retries() {
     use std::sync::{Barrier, mpsc};
     let root = Root::new();
-    let directory = Arc::new(AgentDirectory::with(builtin_catalog().unwrap(), DiscoveryEnvironment::default()));
+    let directory = Arc::new(AgentDirectory::with(
+        builtin_catalog().unwrap(),
+        DiscoveryEnvironment::default(),
+    ));
     let start = Arc::new(Barrier::new(5));
     let scans = Arc::new(AtomicU64::new(0));
-    let handles: Vec<_> = (0..4).map(|_| {
-        let (directory, start, scans, workspace) = (directory.clone(), start.clone(), scans.clone(), root.0.clone());
-        std::thread::spawn(move || {
-            start.wait();
-            directory.models_cached("claude", &workspace, None, || {
-                scans.fetch_add(1, Ordering::SeqCst);
-                model_choices("shared")
-            }).default_model
+    let handles: Vec<_> = (0..4)
+        .map(|_| {
+            let (directory, start, scans, workspace) = (
+                directory.clone(),
+                start.clone(),
+                scans.clone(),
+                root.0.clone(),
+            );
+            std::thread::spawn(move || {
+                start.wait();
+                directory
+                    .models_cached("claude", &workspace, None, || {
+                        scans.fetch_add(1, Ordering::SeqCst);
+                        model_choices("shared")
+                    })
+                    .default_model
+            })
         })
-    }).collect();
+        .collect();
     start.wait();
     for handle in handles {
         assert_eq!(handle.join().unwrap().as_deref(), Some("shared"));
@@ -582,21 +668,29 @@ fn concurrent_model_reads_share_one_scan_and_invalidated_scan_retries() {
     let workspace = root.0.clone();
     let handle = std::thread::spawn(move || {
         let count = AtomicU64::new(0);
-        reader.models_cached("claude", &workspace, None, || {
-            if count.fetch_add(1, Ordering::SeqCst) == 0 {
-                began_tx.send(()).unwrap();
-                resume_rx.recv().unwrap();
-                model_choices("obsolete")
-            } else {
-                model_choices("current")
-            }
-        }).default_model
+        reader
+            .models_cached("claude", &workspace, None, || {
+                if count.fetch_add(1, Ordering::SeqCst) == 0 {
+                    began_tx.send(()).unwrap();
+                    resume_rx.recv().unwrap();
+                    model_choices("obsolete")
+                } else {
+                    model_choices("current")
+                }
+            })
+            .default_model
     });
     began_rx.recv().unwrap();
     directory.invalidate_runtimes_cache();
     resume_tx.send(()).unwrap();
     assert_eq!(handle.join().unwrap().as_deref(), Some("current"));
-    assert_eq!(directory.models_cached("claude", &root.0, None, || panic!("cached")).default_model.as_deref(), Some("current"));
+    assert_eq!(
+        directory
+            .models_cached("claude", &root.0, None, || panic!("cached"))
+            .default_model
+            .as_deref(),
+        Some("current")
+    );
 }
 
 #[test]
@@ -607,9 +701,11 @@ fn configured_model_disk_fallback_is_cached_per_workspace() {
     fs::create_dir_all(&workspace).unwrap();
     fs::create_dir_all(&private).unwrap();
     fs::write(private.join("config.toml"), "model = \"first-model\"\n").unwrap();
-    let directory = AgentDirectory::with(builtin_catalog().unwrap(), DiscoveryEnvironment::default());
+    let directory =
+        AgentDirectory::with(builtin_catalog().unwrap(), DiscoveryEnvironment::default());
     let entry = directory.entry("codex").unwrap();
-    let read = || crate::models::configured_models(&directory, entry, &workspace, Some(private.clone()));
+    let read =
+        || crate::models::configured_models(&directory, entry, &workspace, Some(private.clone()));
     assert_eq!(read().default_model.as_deref(), Some("first-model"));
     fs::write(private.join("config.toml"), "model = \"second-model\"\n").unwrap();
     assert_eq!(read().default_model.as_deref(), Some("first-model"));

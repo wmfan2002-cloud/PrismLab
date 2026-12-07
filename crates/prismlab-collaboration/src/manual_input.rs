@@ -309,7 +309,7 @@ impl ProjectController {
             "User supplement for the current admitted turn (message {command}; information only, requirements and authorization remain recorded separately):\n{}{}",
             message.text,
             self.conversation
-                .message_reference_context(&[message.clone()])?
+                .message_reference_context(std::slice::from_ref(&message))?
         );
         record.view.state = CurrentInputState::Attempting;
         record.view.can_send_next = false;

@@ -124,7 +124,7 @@ fn detect_windows(
 ) {
     let roots: Vec<PathBuf> = ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"]
         .into_iter()
-        .filter_map(|key| env::var_os(key))
+        .filter_map(env::var_os)
         .map(PathBuf::from)
         .collect();
 

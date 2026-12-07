@@ -17,8 +17,8 @@ use super::{
 };
 use crate::{
     ChannelError, ChannelEvent, ChannelLaunch, ChannelTurnOutcome, NativeModelReport,
-    NativeProfileError, NativeSkillsFailure, NativeSkillsReport, PiRpcLaunch,
-    TurnErrorCategory, check_pi_bridge_conflicts,
+    NativeProfileError, NativeSkillsFailure, NativeSkillsReport, PiRpcLaunch, TurnErrorCategory,
+    check_pi_bridge_conflicts,
 };
 
 const MAX_RESULT_BYTES: usize = 8 * 1024 * 1024;
@@ -599,9 +599,7 @@ impl SessionChannel {
         let desired_model = if update.model_changed {
             let target = match update.model.as_deref() {
                 Some(raw) => match raw.split_once('/') {
-                    Some((provider, model_id))
-                        if !provider.is_empty() && !model_id.is_empty() =>
-                    {
+                    Some((provider, model_id)) if !provider.is_empty() && !model_id.is_empty() => {
                         Some((provider.to_owned(), model_id.to_owned()))
                     }
                     Some(_) => None,
@@ -614,8 +612,10 @@ impl SessionChannel {
                         .map(|provider| (provider, raw.to_owned())),
                 },
                 None => self.driver.pi().baseline_model.clone().or_else(|| {
-                    let (provider, model) = update.fallback_default_model.as_deref()?.split_once('/')?;
-                    (!provider.is_empty() && !model.is_empty()).then(|| (provider.to_owned(), model.to_owned()))
+                    let (provider, model) =
+                        update.fallback_default_model.as_deref()?.split_once('/')?;
+                    (!provider.is_empty() && !model.is_empty())
+                        .then(|| (provider.to_owned(), model.to_owned()))
                 }),
             };
             match target {
@@ -642,9 +642,14 @@ impl SessionChannel {
             match update.reasoning_effort.as_deref() {
                 Some(effort) => {
                     let invalid = desired_model.is_none()
-                        && self.driver.pi().reasoning_options.as_ref().is_some_and(|opts| {
-                            !opts.options.iter().any(|choice| choice.value == effort)
-                        });
+                        && self
+                            .driver
+                            .pi()
+                            .reasoning_options
+                            .as_ref()
+                            .is_some_and(|opts| {
+                                !opts.options.iter().any(|choice| choice.value == effort)
+                            });
                     if invalid {
                         outcome.reasoning_effort = Some(crate::LiveSettingStatus::RequiresRestart);
                         None
@@ -658,11 +663,15 @@ impl SessionChannel {
                     }
                 }
                 None => {
-                    let current_pair = self.driver.pi().model.as_ref().and_then(|reported| {
-                        reported.provider.clone().zip(reported.model.clone())
-                    });
+                    let current_pair =
+                        self.driver.pi().model.as_ref().and_then(|reported| {
+                            reported.provider.clone().zip(reported.model.clone())
+                        });
                     let model_changed_live = desired_model.is_some()
-                        && !matches!(outcome.model, Some(crate::LiveSettingStatus::RequiresRestart));
+                        && !matches!(
+                            outcome.model,
+                            Some(crate::LiveSettingStatus::RequiresRestart)
+                        );
                     if model_changed_live {
                         // Pi `set_model` resets thinking level to the newly chosen model's default.
                         outcome.reasoning_effort = Some(if active {
@@ -748,24 +757,29 @@ impl SessionChannel {
             return;
         }
         if let Some((provider, model_id)) = self.driver.pi().pending_model_switch.take() {
-            if let Err(_) = self.pi_send_live_request(
-                Request::SetModel,
-                LiveRequestKind::Model,
-                json!({"type": "set_model", "provider": provider, "modelId": model_id}),
-            ) {
+            if self
+                .pi_send_live_request(
+                    Request::SetModel,
+                    LiveRequestKind::Model,
+                    json!({"type": "set_model", "provider": provider, "modelId": model_id}),
+                )
+                .is_err()
+            {
                 self.driver.pi().pending_effort_switch = None;
                 self.diagnostic("pi_live_setting_write_failed");
             }
             return;
         }
-        if let Some(effort) = self.driver.pi().pending_effort_switch.take() {
-            if let Err(_) = self.pi_send_live_request(
-                Request::SetReasoning,
-                LiveRequestKind::Reasoning,
-                json!({"type": "set_thinking_level", "level": effort}),
-            ) {
-                self.diagnostic("pi_live_setting_write_failed");
-            }
+        if let Some(effort) = self.driver.pi().pending_effort_switch.take()
+            && self
+                .pi_send_live_request(
+                    Request::SetReasoning,
+                    LiveRequestKind::Reasoning,
+                    json!({"type": "set_thinking_level", "level": effort}),
+                )
+                .is_err()
+        {
+            self.diagnostic("pi_live_setting_write_failed");
         }
     }
 
@@ -1157,25 +1171,25 @@ impl SessionChannel {
         let options = pi_reasoning_options(data);
         let state = self.driver.pi();
         state.reasoning_options = options;
-        if let Some(requested) = state.requested_effort.clone() {
-            if current.as_deref() != Some(&requested) {
-                if state.reasoning_applied {
-                    return self.pi_fail("pi_reasoning_selection_unconfirmed");
-                }
-                if state.reasoning_options.as_ref().is_some_and(|options| {
-                    !options
-                        .options
-                        .iter()
-                        .any(|choice| choice.value == requested)
-                }) {
-                    return self.pi_fail("pi_reasoning_unavailable");
-                }
-                state.reasoning_applied = true;
-                return self.pi_reasoning_request(
-                    Request::SetReasoning,
-                    json!({"type":"set_thinking_level", "level":requested}),
-                );
+        if let Some(requested) = state.requested_effort.clone()
+            && current.as_deref() != Some(&requested)
+        {
+            if state.reasoning_applied {
+                return self.pi_fail("pi_reasoning_selection_unconfirmed");
             }
+            if state.reasoning_options.as_ref().is_some_and(|options| {
+                !options
+                    .options
+                    .iter()
+                    .any(|choice| choice.value == requested)
+            }) {
+                return self.pi_fail("pi_reasoning_unavailable");
+            }
+            state.reasoning_applied = true;
+            return self.pi_reasoning_request(
+                Request::SetReasoning,
+                json!({"type":"set_thinking_level", "level":requested}),
+            );
         }
         let model_id = super::native_identifier(&data["model"]["id"]);
         let provider = super::native_identifier(&data["model"]["provider"]);
@@ -1510,7 +1524,9 @@ impl SessionChannel {
                     self.failure.retry_details(
                         positive_u32(&frame["attempt"]),
                         positive_u32(&frame["maxAttempts"]),
-                        frame["delayMs"].as_u64().filter(|value| *value <= 86_400_000),
+                        frame["delayMs"]
+                            .as_u64()
+                            .filter(|value| *value <= 86_400_000),
                     );
                 } else if frame["type"] == "auto_retry_end" {
                     self.failure.retry_finished();
@@ -1997,17 +2013,15 @@ fn http_status_after_http_marker(tail: &str) -> Option<u16> {
     let versioned = tail.trim_start().strip_prefix('/')?;
     let version_end = versioned.find(char::is_whitespace)?;
     let version = &versioned[..version_end];
-    let valid_version = version
-        .split_once('.')
-        .map_or_else(
-            || !version.is_empty() && version.bytes().all(|byte| byte.is_ascii_digit()),
-            |(major, minor)| {
-                !major.is_empty()
-                    && !minor.is_empty()
-                    && major.bytes().all(|byte| byte.is_ascii_digit())
-                    && minor.bytes().all(|byte| byte.is_ascii_digit())
-            },
-        );
+    let valid_version = version.split_once('.').map_or_else(
+        || !version.is_empty() && version.bytes().all(|byte| byte.is_ascii_digit()),
+        |(major, minor)| {
+            !major.is_empty()
+                && !minor.is_empty()
+                && major.bytes().all(|byte| byte.is_ascii_digit())
+                && minor.bytes().all(|byte| byte.is_ascii_digit())
+        },
+    );
     valid_version.then(|| status_after_label(&versioned[version_end..]))?
 }
 
@@ -2016,7 +2030,12 @@ fn status_after_label(tail: &str) -> Option<u16> {
         character.is_ascii_whitespace() || matches!(character, ':' | '=' | '-')
     });
     let length = digits.bytes().take_while(u8::is_ascii_digit).count();
-    if length != 3 || digits.as_bytes().get(length).is_some_and(u8::is_ascii_digit) {
+    if length != 3
+        || digits
+            .as_bytes()
+            .get(length)
+            .is_some_and(u8::is_ascii_digit)
+    {
         return None;
     }
     let status = digits[..length].parse::<u16>().ok()?;
@@ -2114,7 +2133,10 @@ impl UsageSum {
             // Keep a sum of decimal reports free of binary noise.
             usage.insert("cost_usd".into(), json!((cost * 1e9).round() / 1e9));
         } else if let Some(cost) = lower_bound {
-            usage.insert("cost_lower_bound_usd".into(), json!((cost * 1e9).round() / 1e9));
+            usage.insert(
+                "cost_lower_bound_usd".into(),
+                json!((cost * 1e9).round() / 1e9),
+            );
         }
         // This is the complete cumulative snapshot, not a patch. Missing
         // fields invalidate completeness without discarding known consumption.

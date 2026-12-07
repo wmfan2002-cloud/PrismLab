@@ -291,7 +291,12 @@ fn reasoning_claude_restricted_launch_keeps_auth_and_original_effort_settings() 
                 .any(|args| args[0] == "--effort" && args[1] == "high")
         );
         assert!(!explicit.args.iter().any(|arg| arg == "--bare"));
-        assert!(explicit.env.iter().any(|(name, _)| name == "CLAUDE_CONFIG_DIR"));
+        assert!(
+            explicit
+                .env
+                .iter()
+                .any(|(name, _)| name == "CLAUDE_CONFIG_DIR")
+        );
         if control == NativeControlMode::SummaryOnly {
             assert_eq!(
                 json_file(explicit.control_config_file.as_ref().unwrap()),
@@ -962,9 +967,11 @@ fn claude_launch_has_multiturn_flags_explicit_session_and_private_bridge_without
 fn unsupported_control_modes_are_blocked_before_writing_bridge_credentials() {
     // Codex does not support SummaryOnly; Claude Fork only supports SummaryOnly.
     let codex_fixture = Fixture::new();
-    let codex =
-        prepare_native_profile(&codex_fixture.request(NativeRuntime::Codex), &consent(false))
-            .unwrap();
+    let codex = prepare_native_profile(
+        &codex_fixture.request(NativeRuntime::Codex),
+        &consent(false),
+    )
+    .unwrap();
     let mut codex_summary = codex_fixture.launch(NativeRuntime::Codex);
     codex_summary.control = NativeControlMode::SummaryOnly;
     assert_eq!(
@@ -999,8 +1006,14 @@ fn unsupported_control_modes_are_blocked_before_writing_bridge_credentials() {
     let mut codex_fine = codex_fixture.launch(NativeRuntime::Codex);
     codex_fine.control = NativeControlMode::Fine;
     let codex_parts = codex.launch_parts(&codex_fine).unwrap();
-    assert_eq!(codex_parts.codex_thread_options["approvalPolicy"], "untrusted");
-    assert_eq!(codex_parts.codex_thread_options["sandbox"], "workspace-write");
+    assert_eq!(
+        codex_parts.codex_thread_options["approvalPolicy"],
+        "untrusted"
+    );
+    assert_eq!(
+        codex_parts.codex_thread_options["sandbox"],
+        "workspace-write"
+    );
 
     let mut claude_fine = claude_fixture.launch(NativeRuntime::Claude);
     claude_fine.control = NativeControlMode::Fine;
@@ -1038,13 +1051,12 @@ fn restricted_builtin_selection_rejects_unsupported_modes_before_launch_files() 
             if runtime == NativeRuntime::Claude && control == NativeControlMode::Fine {
                 continue;
             }
-            let expected = if runtime == NativeRuntime::Codex
-                && control == NativeControlMode::SummaryOnly
-            {
-                NativeProfileError::ControlNotSupported
-            } else {
-                NativeProfileError::RestrictedToolsNotSupported
-            };
+            let expected =
+                if runtime == NativeRuntime::Codex && control == NativeControlMode::SummaryOnly {
+                    NativeProfileError::ControlNotSupported
+                } else {
+                    NativeProfileError::RestrictedToolsNotSupported
+                };
             for selected in [vec![], vec!["Read".into()]] {
                 let mut request = fixture.launch(runtime);
                 request.control = control;
@@ -1271,7 +1283,11 @@ fn restricted_claude_preserves_selected_model_auth_but_not_automatic_actions() {
         json_file(summary.control_config_file.as_ref().unwrap()),
         json!({"disableAllHooks": true})
     );
-    for flag in ["--disable-slash-commands", "--strict-mcp-config", "--settings"] {
+    for flag in [
+        "--disable-slash-commands",
+        "--strict-mcp-config",
+        "--settings",
+    ] {
         assert!(summary.args.iter().any(|argument| argument == flag));
     }
     assert!(!summary.args.iter().any(|argument| argument == "--bare"));
@@ -1385,8 +1401,14 @@ fn version_probe_uses_actual_output_and_rejects_a_non_executable_fixture() {
 #[test]
 fn invalid_restricted_settings_are_rejected_before_any_launch_file() {
     for (bad_settings, expected) in [
-        (br#"{not json"#.as_slice(), NativeProfileError::InvalidConfiguration),
-        (br#"[]"#.as_slice(), NativeProfileError::InvalidConfiguration),
+        (
+            br#"{not json"#.as_slice(),
+            NativeProfileError::InvalidConfiguration,
+        ),
+        (
+            br#"[]"#.as_slice(),
+            NativeProfileError::InvalidConfiguration,
+        ),
         (
             br#"{"env":"not-an-object"}"#.as_slice(),
             NativeProfileError::InvalidConfiguration,

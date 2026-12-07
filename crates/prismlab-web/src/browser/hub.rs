@@ -31,11 +31,11 @@ use super::{
     ax::{AxElement, AxRefError, AxRefTarget, DEFAULT_MAX_ELEMENTS, prune_ax_tree, resolve_ref},
     cdp::{CdpClient, CdpError, CdpEvent, DEFAULT_CDP_TIMEOUT},
     discovery::{BrowserExecutable, detect_browsers, resolve_browser},
-    policy::{
-        PolicyError, redact_text_for_activity, redact_url_for_log, truncate_chars,
-        validate_navigation_url, NetworkPolicy,
-    },
     network::NetworkBroker,
+    policy::{
+        NetworkPolicy, PolicyError, redact_text_for_activity, redact_url_for_log, truncate_chars,
+        validate_navigation_url,
+    },
     process::{ManagedBrowser, ProcessError},
 };
 
@@ -1018,7 +1018,8 @@ impl ConversationBrowser {
 
         let executable =
             resolve_browser(preferred_browser).ok_or(BrowserError::NoBrowserInstalled)?;
-        let network = NetworkBroker::start(self.network_policy.clone()).await
+        let network = NetworkBroker::start(self.network_policy.clone())
+            .await
             .map_err(|error| BrowserError::PolicyDenied(error.to_string()))?;
         let process = ManagedBrowser::launch(executable, &self.profile_dir, network.port()).await?;
         let port = process.port();
@@ -1160,7 +1161,13 @@ impl ConversationBrowser {
             })?
             .to_owned();
 
-        client.call_default(Some(&session_id), "Fetch.enable", json!({"patterns":[{"urlPattern":"*","requestStage":"Request"}]})).await?;
+        client
+            .call_default(
+                Some(&session_id),
+                "Fetch.enable",
+                json!({"patterns":[{"urlPattern":"*","requestStage":"Request"}]}),
+            )
+            .await?;
 
         for method in [
             "Page.enable",
@@ -1433,17 +1440,26 @@ async fn run_cdp_event_pump(
 async fn handle_cdp_event(session: &ConversationBrowser, client: &Arc<CdpClient>, event: CdpEvent) {
     match event.method.as_str() {
         "Fetch.requestPaused" => {
-            let Some(id) = event.params["requestId"].as_str() else { return; };
+            let Some(id) = event.params["requestId"].as_str() else {
+                return;
+            };
             let url = event.params["request"]["url"].as_str().unwrap_or_default();
             let allowed = validate_navigation_url(url).ok().is_some_and(|url| {
-                url.origin.as_ref().is_none_or(|origin| session.network_policy.check_origin(origin).is_ok())
+                url.origin
+                    .as_ref()
+                    .is_none_or(|origin| session.network_policy.check_origin(origin).is_ok())
             });
             let (method, params) = if allowed {
                 ("Fetch.continueRequest", json!({"requestId":id}))
             } else {
-                ("Fetch.failRequest", json!({"requestId":id,"errorReason":"AccessDenied"}))
+                (
+                    "Fetch.failRequest",
+                    json!({"requestId":id,"errorReason":"AccessDenied"}),
+                )
             };
-            let _ = client.call_default(event.session_id.as_deref(), method, params).await;
+            let _ = client
+                .call_default(event.session_id.as_deref(), method, params)
+                .await;
         }
         "Page.screencastFrame" => {
             let Some(sid) = event.session_id.as_deref() else {
@@ -2023,7 +2039,12 @@ impl BrowserHub {
     pub(crate) fn new() -> Self {
         let network_policy = Arc::new(NetworkPolicy::default());
         if let Ok(origins) = std::env::var("PRISMLAB_BROWSER_ALLOWED_ORIGINS") {
-            let values = origins.split(',').map(str::trim).filter(|value| !value.is_empty()).map(str::to_owned).collect::<Vec<_>>();
+            let values = origins
+                .split(',')
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned)
+                .collect::<Vec<_>>();
             let _ = network_policy.set_private_origins(&values);
         }
         Self {
@@ -2050,8 +2071,7 @@ impl BrowserHub {
             .action_ledgers
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        ledgers
-            .upsert(project_id, action, started_action);
+        ledgers.upsert(project_id, action, started_action);
     }
 
     pub(crate) fn agent_actions(
@@ -2184,7 +2204,10 @@ impl BrowserHub {
     ) -> Result<NavigationResult, BrowserError> {
         let validated = validate_navigation_url(&req.url)?;
         if let Some(origin) = &validated.origin {
-            self.network_policy.check_resolved_origin(origin).await.map_err(BrowserError::PolicyDenied)?;
+            self.network_policy
+                .check_resolved_origin(origin)
+                .await
+                .map_err(BrowserError::PolicyDenied)?;
         }
         let session = self
             .get_or_create_session(
@@ -3500,18 +3523,20 @@ impl BrowserHub {
             .filter(|s| !s.is_empty())
             .map(ToOwned::to_owned);
 
-        let mutating_tool = !matches!(
-            tool_name,
-            "lab_browser_snapshot"
-                | "lab_browser_wait"
-                | "lab_browser_screenshot"
-                | "lab_browser_console"
-        ) && !(tool_name == "lab_browser_tabs"
+        let is_read_only_tabs = tool_name == "lab_browser_tabs"
             && args
                 .get("action")
                 .and_then(Value::as_str)
                 .unwrap_or("list")
-                .eq_ignore_ascii_case("list"));
+                .eq_ignore_ascii_case("list");
+        let mutating_tool = !is_read_only_tabs
+            && !matches!(
+                tool_name,
+                "lab_browser_snapshot"
+                    | "lab_browser_wait"
+                    | "lab_browser_screenshot"
+                    | "lab_browser_console"
+            );
 
         let mut started_action = None;
         let running_tab_id = if let Some(session) = self.get_session(project_id, conv_id).await {
@@ -3973,8 +3998,10 @@ pub(crate) fn save_png_attachment(
     png_bytes: &[u8],
 ) -> Result<String, BrowserError> {
     let day = today_utc();
-    let directory = crate::attachments::attachment_directory(workspace_dir, &day)
-        .map_err(|_| BrowserError::PolicyDenied("附件目录包含链接、重解析点或已离开工作区。".into()))?;
+    let directory =
+        crate::attachments::attachment_directory(workspace_dir, &day).map_err(|_| {
+            BrowserError::PolicyDenied("附件目录包含链接、重解析点或已离开工作区。".into())
+        })?;
 
     let clean_label = label
         .map(sanitize_filename_segment)

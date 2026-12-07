@@ -36,7 +36,9 @@ pub(super) fn resolve(
     for (name, update) in updates {
         let name = normalized_name(name)?;
         if !names.insert(name.clone()) {
-            return Err(AgentConfigError::InvalidInput("请求头名称重复（不区分大小写）。"));
+            return Err(AgentConfigError::InvalidInput(
+                "请求头名称重复（不区分大小写）。",
+            ));
         }
         match update {
             SecretUpdate::Keep => {
@@ -61,20 +63,30 @@ pub(super) fn validate(
     auth: ApiAuthentication,
 ) -> Result<(), AgentConfigError> {
     if headers.len() > 64
-        || headers.iter().map(|(name, value)| name.len() + value.len()).sum::<usize>() > 65_536
+        || headers
+            .iter()
+            .map(|(name, value)| name.len() + value.len())
+            .sum::<usize>()
+            > 65_536
     {
-        return Err(AgentConfigError::InvalidInput("额外请求头超过 64 项或 64 KiB。"));
+        return Err(AgentConfigError::InvalidInput(
+            "额外请求头超过 64 项或 64 KiB。",
+        ));
     }
     for (name, value) in headers {
         if normalized_name(name)? != *name {
-            return Err(AgentConfigError::InvalidInput("保存的请求头名称须为规范的小写名称。"));
+            return Err(AgentConfigError::InvalidInput(
+                "保存的请求头名称须为规范的小写名称。",
+            ));
         }
         if reserved(name, auth) {
-            return Err(AgentConfigError::InvalidInput(if name == "anthropic-version" {
-                "anthropic-version 由原协议设置，额外请求头不能覆盖。"
-            } else {
-                "请求头与协议、传输或所选认证冲突；认证请使用渠道的认证方式和密钥。"
-            }));
+            return Err(AgentConfigError::InvalidInput(
+                if name == "anthropic-version" {
+                    "anthropic-version 由原协议设置，额外请求头不能覆盖。"
+                } else {
+                    "请求头与协议、传输或所选认证冲突；认证请使用渠道的认证方式和密钥。"
+                },
+            ));
         }
         if value.len() > 16_384
             || value.trim() != value
@@ -99,17 +111,32 @@ fn normalized_name(name: &str) -> Result<String, AgentConfigError> {
 }
 
 fn reserved(name: &str, auth: ApiAuthentication) -> bool {
-    matches!(name,
-        "host" | "connection" | "content-length" | "transfer-encoding" | "trailer" | "te"
-        | "upgrade" | "proxy-authorization" | "proxy-authenticate" | "accept-encoding"
-        | "content-type" | "accept" | "anthropic-version"
-    ) || matches!((name, auth),
+    matches!(
+        name,
+        "host"
+            | "connection"
+            | "content-length"
+            | "transfer-encoding"
+            | "trailer"
+            | "te"
+            | "upgrade"
+            | "proxy-authorization"
+            | "proxy-authenticate"
+            | "accept-encoding"
+            | "content-type"
+            | "accept"
+            | "anthropic-version"
+    ) || matches!(
+        (name, auth),
         ("authorization", ApiAuthentication::Bearer) | ("x-api-key", ApiAuthentication::XApiKey)
     )
 }
 
 pub(super) fn masks(headers: &BTreeMap<String, String>) -> BTreeMap<String, String> {
-    headers.keys().map(|name| (name.clone(), MASK.to_owned())).collect()
+    headers
+        .keys()
+        .map(|name| (name.clone(), MASK.to_owned()))
+        .collect()
 }
 
 pub(super) fn native_field(runtime: ConfigRuntime) -> Option<&'static [&'static str]> {
@@ -128,15 +155,26 @@ pub(super) fn native_value(
     runtime: ConfigRuntime,
     headers: &BTreeMap<String, String>,
 ) -> Option<Value> {
-    if headers.is_empty() { return None; }
+    if headers.is_empty() {
+        return None;
+    }
     match runtime {
-        ConfigRuntime::Claude => Some(json!(headers.iter()
-            .map(|(name, value)| format!("{name}: {value}"))
-            .collect::<Vec<_>>().join("\n"))),
-        ConfigRuntime::Pi => Some(json!(headers.iter()
-            .map(|(name, value)| (name.clone(), pi_literal(value)))
-            .collect::<BTreeMap<_, _>>())),
-        ConfigRuntime::Codex | ConfigRuntime::OpenCode | ConfigRuntime::Kimi => Some(json!(headers)),
+        ConfigRuntime::Claude => Some(json!(
+            headers
+                .iter()
+                .map(|(name, value)| format!("{name}: {value}"))
+                .collect::<Vec<_>>()
+                .join("\n")
+        )),
+        ConfigRuntime::Pi => Some(json!(
+            headers
+                .iter()
+                .map(|(name, value)| (name.clone(), pi_literal(value)))
+                .collect::<BTreeMap<_, _>>()
+        )),
+        ConfigRuntime::Codex | ConfigRuntime::OpenCode | ConfigRuntime::Kimi => {
+            Some(json!(headers))
+        }
         _ => None,
     }
 }
@@ -145,5 +183,9 @@ pub(super) fn native_value(
 // Its native literal escapes keep user-entered values as data.
 pub(super) fn pi_literal(value: &str) -> String {
     let escaped = value.replace('$', "$$");
-    if escaped.starts_with('!') { format!("${escaped}") } else { escaped }
+    if escaped.starts_with('!') {
+        format!("${escaped}")
+    } else {
+        escaped
+    }
 }

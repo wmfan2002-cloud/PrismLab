@@ -13,7 +13,8 @@ pub(crate) fn constant_time_token_eq(expected: &str, supplied: &str) -> bool {
     let supplied = supplied.as_bytes();
     let mut difference = expected.len() ^ supplied.len();
     for (index, byte) in expected.iter().enumerate() {
-        difference |= usize::from(std::hint::black_box(*byte) ^ supplied.get(index).copied().unwrap_or(0));
+        difference |=
+            usize::from(std::hint::black_box(*byte) ^ supplied.get(index).copied().unwrap_or(0));
     }
     std::hint::black_box(difference) == 0
 }
@@ -24,7 +25,12 @@ mod token_comparison_tests {
     fn exact_token_required_including_length_and_every_byte() {
         let token = ["unit", "test", "value"].join("-");
         assert!(super::constant_time_token_eq(&token, &token));
-        for wrong in [String::new(), token[1..].to_owned(), format!("{token}x"), token.replace('v', "x")] {
+        for wrong in [
+            String::new(),
+            token[1..].to_owned(),
+            format!("{token}x"),
+            token.replace('v', "x"),
+        ] {
             assert!(!super::constant_time_token_eq(&token, &wrong));
         }
     }
@@ -65,28 +71,24 @@ fn add_flat_requirement_schema(tool: &mut Value, required: &[&str]) {
         }
     }
     tool["inputSchema"]["required"] = json!(required);
-    tool["inputSchema"]["allOf"] = json!(FLAT_REQUIREMENT_FIELDS
-        .iter()
-        .map(|field| json!({"anyOf":[
-            {"required":[field]},
-            {"required":["requirements"],"properties":{"requirements":{"required":[field]}}}
-        ]}))
-        .collect::<Vec<_>>());
+    tool["inputSchema"]["allOf"] = json!(
+        FLAT_REQUIREMENT_FIELDS
+            .iter()
+            .map(|field| json!({"anyOf":[
+                {"required":[field]},
+                {"required":["requirements"],"properties":{"requirements":{"required":[field]}}}
+            ]}))
+            .collect::<Vec<_>>()
+    );
 }
 
-const FLAT_REQUIREMENT_FIELDS: [&str; 4] = [
-    "goal",
-    "work_scope",
-    "deliverables",
-    "acceptance_criteria",
-];
+const FLAT_REQUIREMENT_FIELDS: [&str; 4] =
+    ["goal", "work_scope", "deliverables", "acceptance_criteria"];
 
 /// Moves the shorthand brief accepted by dispatch and revision tools into the
 /// requirements object used by the stored Task and its approval preview.
 pub(crate) fn merge_flat_requirements(args: &mut Value) -> Result<(), String> {
-    let fields = args
-        .as_object_mut()
-        .ok_or_else(|| "$".to_owned())?;
+    let fields = args.as_object_mut().ok_or_else(|| "$".to_owned())?;
     let flat = FLAT_REQUIREMENT_FIELDS
         .iter()
         .filter_map(|field| fields.remove(*field).map(|value| (*field, value)))
@@ -94,9 +96,7 @@ pub(crate) fn merge_flat_requirements(args: &mut Value) -> Result<(), String> {
     if flat.is_empty() {
         return Ok(());
     }
-    let requirements = fields
-        .entry("requirements")
-        .or_insert_with(|| json!({}));
+    let requirements = fields.entry("requirements").or_insert_with(|| json!({}));
     let requirements = requirements
         .as_object_mut()
         .ok_or_else(|| "requirements".to_owned())?;
@@ -3197,7 +3197,10 @@ fn submission_view(s: &prismlab_domain::SubmissionRecord) -> Value {
 }
 
 fn run_withdrawal_value(task: &prismlab_domain::Task, run: &str) -> Option<Value> {
-    let run_record = task.runs().iter().find(|record| record.id.as_str() == run)?;
+    let run_record = task
+        .runs()
+        .iter()
+        .find(|record| record.id.as_str() == run)?;
     let withdrawal = run_record.withdrawal.as_ref()?;
     let audit = task
         .run_withdrawals()
@@ -3360,7 +3363,10 @@ fn schema_issue(schema: &Value, value: &Value, path: &str) -> Option<ToolInputIs
     }
     if let Some(text) = value.as_str() {
         let length = text.chars().count() as u64;
-        if schema.get("minLength").and_then(Value::as_u64).is_some_and(|minimum| minimum > 0)
+        if schema
+            .get("minLength")
+            .and_then(Value::as_u64)
+            .is_some_and(|minimum| minimum > 0)
             && text.trim().is_empty()
         {
             return Some(ToolInputIssue {
@@ -3444,7 +3450,10 @@ fn schema_issue(schema: &Value, value: &Value, path: &str) -> Option<ToolInputIs
         {
             let mut keys = object.keys().collect::<Vec<_>>();
             keys.sort();
-            if let Some(key) = keys.iter().find(|key| !properties.contains_key(key.as_str())) {
+            if let Some(key) = keys
+                .iter()
+                .find(|key| !properties.contains_key(key.as_str()))
+            {
                 return Some(ToolInputIssue {
                     field: if path.is_empty() {
                         key.to_string()
@@ -3577,10 +3586,7 @@ fn schema_example(schema: &Value, depth: usize) -> Value {
             Value::Array(vec![item; count])
         }
         Some("string") => {
-            let minimum = schema
-                .get("minLength")
-                .and_then(Value::as_u64)
-                .unwrap_or(0) as usize;
+            let minimum = schema.get("minLength").and_then(Value::as_u64).unwrap_or(0) as usize;
             let maximum = schema
                 .get("maxLength")
                 .and_then(Value::as_u64)
@@ -3602,13 +3608,27 @@ fn schema_example(schema: &Value, depth: usize) -> Value {
 
 fn tool_input_example(name: &str) -> Option<&'static str> {
     match name {
-        "lab_dispatch" => Some(r#"{"requirements":{"goal":"Analyze the dataset","work_scope":"Read data.csv and write report.md","deliverables":["report.md"],"acceptance_criteria":["report.md states methods and findings"]}}"#),
-        "lab_dispatch_batch" => Some(r#"{"items":[{"requirements":{"goal":"Analyze the dataset","work_scope":"Read data.csv and write report.md","deliverables":["report.md"],"acceptance_criteria":["report.md states methods and findings"]}}]}"#),
-        "lab_continue_task" => Some(r#"{"task_id":"task-123","expected_version":"1","revision":1,"instance_id":"codex-worker","reason":"Continue the existing task."}"#),
-        "lab_revise_task" => Some(r#"{"task_id":"task-123","expected_version":"1","expected_revision":1,"requirements":{"goal":"Analyze the dataset","work_scope":"Read data.csv and write report.md","deliverables":["report.md"],"acceptance_criteria":["report.md states methods and findings"]},"reason":"Clarify the requested report."}"#),
-        "lab_deliver_revision" => Some(r#"{"task_id":"task-123","expected_version":"8","revision":2,"run_id":"run-123","reason":"Deliver updated requirements to the live Run."}"#),
-        "lab_review" => Some(r#"{"task_id":"task-123","expected_version":"8","revision":1,"submission_id":"submission-123","outcome":"accepted","rationale":"All acceptance criteria verified.","assessments":[{"criterion_index":0,"verdict":"Satisfied","evidence":[["ExecutorReport","Verified output matches criterion 0."]]}]}"#),
-        "lab_review_batch" => Some(r#"{"items":[{"task_id":"task-123","expected_version":"8","revision":1,"submission_id":"submission-123","outcome":"accepted","rationale":"All acceptance criteria verified.","assessments":[{"criterion_index":0,"verdict":"Satisfied","evidence":[["ExecutorReport","Verified output matches criterion 0."]]}]}]}"#),
+        "lab_dispatch" => Some(
+            r#"{"requirements":{"goal":"Analyze the dataset","work_scope":"Read data.csv and write report.md","deliverables":["report.md"],"acceptance_criteria":["report.md states methods and findings"]}}"#,
+        ),
+        "lab_dispatch_batch" => Some(
+            r#"{"items":[{"requirements":{"goal":"Analyze the dataset","work_scope":"Read data.csv and write report.md","deliverables":["report.md"],"acceptance_criteria":["report.md states methods and findings"]}}]}"#,
+        ),
+        "lab_continue_task" => Some(
+            r#"{"task_id":"task-123","expected_version":"1","revision":1,"instance_id":"codex-worker","reason":"Continue the existing task."}"#,
+        ),
+        "lab_revise_task" => Some(
+            r#"{"task_id":"task-123","expected_version":"1","expected_revision":1,"requirements":{"goal":"Analyze the dataset","work_scope":"Read data.csv and write report.md","deliverables":["report.md"],"acceptance_criteria":["report.md states methods and findings"]},"reason":"Clarify the requested report."}"#,
+        ),
+        "lab_deliver_revision" => Some(
+            r#"{"task_id":"task-123","expected_version":"8","revision":2,"run_id":"run-123","reason":"Deliver updated requirements to the live Run."}"#,
+        ),
+        "lab_review" => Some(
+            r#"{"task_id":"task-123","expected_version":"8","revision":1,"submission_id":"submission-123","outcome":"accepted","rationale":"All acceptance criteria verified.","assessments":[{"criterion_index":0,"verdict":"Satisfied","evidence":[["ExecutorReport","Verified output matches criterion 0."]]}]}"#,
+        ),
+        "lab_review_batch" => Some(
+            r#"{"items":[{"task_id":"task-123","expected_version":"8","revision":1,"submission_id":"submission-123","outcome":"accepted","rationale":"All acceptance criteria verified.","assessments":[{"criterion_index":0,"verdict":"Satisfied","evidence":[["ExecutorReport","Verified output matches criterion 0."]]}]}]}"#,
+        ),
         _ => None,
     }
 }
@@ -3679,12 +3699,12 @@ fn resource_issue(value: &Value, prefix: &str) -> Option<ToolInputIssue> {
     }) {
         return Some(ToolInputIssue {
             field: format!("{prefix}resources"),
-            reason: "automatic/none 策略必须配空数组；手选 ID 时省略 resource_selection 或设为 manual".into(),
+            reason:
+                "automatic/none 策略必须配空数组；手选 ID 时省略 resource_selection 或设为 manual"
+                    .into(),
         });
     }
-    let Some(resources) = resources else {
-        return None;
-    };
+    let resources = resources?;
     let mut ids = std::collections::BTreeSet::new();
     for (index, resource) in resources.iter().enumerate() {
         if let Some(id) = resource.as_str() {
@@ -3724,9 +3744,10 @@ fn resource_issue(value: &Value, prefix: &str) -> Option<ToolInputIssue> {
                     reason: "理由必须为非空、单行字符串".into(),
                 });
             }
-            if reason.as_str().is_some_and(|reason| {
-                reason.len() > crate::library::MAX_RESOURCE_REASON_BYTES
-            }) {
+            if reason
+                .as_str()
+                .is_some_and(|reason| reason.len() > crate::library::MAX_RESOURCE_REASON_BYTES)
+            {
                 return Some(ToolInputIssue {
                     field: format!("{prefix}resource_reasons.{id}"),
                     reason: "理由的 UTF-8 长度超过 2048 字节".into(),
@@ -3789,10 +3810,13 @@ fn review_semantic_issue(args: &Value, prefix: &str) -> Option<ToolInputIssue> {
                 reason: format!("criterion_index={criterion_index} 重复，每条验收标准只能评估一次"),
             });
         }
-        if outcome == Some("accepted") && item.get("verdict").and_then(Value::as_str) != Some("Satisfied") {
+        if outcome == Some("accepted")
+            && item.get("verdict").and_then(Value::as_str) != Some("Satisfied")
+        {
             return Some(ToolInputIssue {
                 field: format!("{prefix}assessments[{index}].verdict"),
-                reason: "outcome 为 accepted 时，每条验收标准的 verdict 必须为 \"Satisfied\"".into(),
+                reason: "outcome 为 accepted 时，每条验收标准的 verdict 必须为 \"Satisfied\""
+                    .into(),
             });
         }
         let Some(evidence) = item.get("evidence").and_then(Value::as_array) else {
@@ -3823,7 +3847,10 @@ fn review_semantic_issue(args: &Value, prefix: &str) -> Option<ToolInputIssue> {
                     reason: "证据来源必须为 \"ExecutorReport\"、\"LabObservation\" 或 \"UserConfirmation\"".into(),
                 });
             }
-            if pair[1].as_str().is_none_or(|detail| detail.trim().is_empty()) {
+            if pair[1]
+                .as_str()
+                .is_none_or(|detail| detail.trim().is_empty())
+            {
                 return Some(ToolInputIssue {
                     field: format!("{prefix}assessments[{index}].evidence[{ev_index}][1]"),
                     reason: "证据说明不能为空白字符串".into(),
@@ -3894,7 +3921,7 @@ fn task_id_issue(name: &str, args: &Value) -> Option<ToolInputIssue> {
         return None;
     }
     let task_id = args.get("task_id")?.as_str()?;
-    (!TaskId::new(task_id).is_ok()).then(|| ToolInputIssue {
+    TaskId::new(task_id).is_err().then(|| ToolInputIssue {
         field: "task_id".into(),
         reason: "必须是非空且不含空白或控制字符的任务 ID".into(),
     })
@@ -3942,13 +3969,7 @@ pub(crate) fn invalid_batch_item_input_detail(
     } else {
         name
     };
-    invalid_tool_input_detail_at(
-        name,
-        args,
-        role,
-        &format!("items[{index}]."),
-        example_name,
-    )
+    invalid_tool_input_detail_at(name, args, role, &format!("items[{index}]."), example_name)
 }
 
 fn invalid_tool_input_detail_at(
@@ -4287,9 +4308,11 @@ pub fn tool_descriptions(role: MessageAuthor) -> Vec<Value> {
         vec!["recipient", "text"],
     );
     for tool in &mut tools {
-        if matches!(tool["name"].as_str(), Some("lab_dispatch" | "lab_revise_task")) {
-            let requirements = &mut tool["inputSchema"]["properties"]["requirements"]
-                ["properties"];
+        if matches!(
+            tool["name"].as_str(),
+            Some("lab_dispatch" | "lab_revise_task")
+        ) {
+            let requirements = &mut tool["inputSchema"]["properties"]["requirements"]["properties"];
             for field in ["goal", "work_scope"] {
                 requirements[field] = json!({
                     "type":"string",
