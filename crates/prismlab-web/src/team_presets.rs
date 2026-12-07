@@ -290,7 +290,16 @@ async fn store_operation<T: Send + 'static>(
     .map_err(|_| ApiError::storage())?
 }
 
-fn lock_store(root: &FilePath) -> Result<fs::File, ApiError> {
+#[derive(Debug)]
+struct StoreLock(fs::File);
+
+impl Drop for StoreLock {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
+fn lock_store(root: &FilePath) -> Result<StoreLock, ApiError> {
     // Several Lab processes may share the user-level configuration directory.
     // Lock a stable sibling, since atomically replacing the JSON changes its inode.
     let path = root.join("team-presets.lock");
@@ -312,7 +321,7 @@ fn lock_store(root: &FilePath) -> Result<fs::File, ApiError> {
     }
     let file = options.open(path).map_err(|_| ApiError::storage())?;
     match file.try_lock() {
-        Ok(()) => Ok(file),
+        Ok(()) => Ok(StoreLock(file)),
         Err(fs::TryLockError::WouldBlock) => Err(ApiError::busy()),
         Err(fs::TryLockError::Error(_)) => Err(ApiError::storage()),
     }

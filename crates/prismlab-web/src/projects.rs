@@ -66,7 +66,7 @@ pub(crate) fn startup_workspace_error(
 pub(crate) struct Projects {
     pub(crate) templates: Arc<Mutex<TemplateStore>>,
     pub(crate) registry: Arc<Mutex<ProjectRegistry>>,
-    _catalog_owner: Arc<fs::File>,
+    _catalog_owner: Arc<crate::local_backup::CatalogOwnerLock>,
     projects: Arc<RwLock<BTreeMap<String, AppState>>>,
     conversations: Arc<RwLock<BTreeMap<(String, String), AppState>>>,
     runtimes: Arc<Mutex<BTreeMap<String, ProjectRuntime>>>,

@@ -356,12 +356,24 @@ impl WorkspaceBindingIdentity {
     }
 }
 
+/// Releases the advisory OS lock explicitly before closing the descriptor so
+/// a sibling thread's concurrent Unix `fork()->execve()` cannot briefly keep a
+/// dropped `flock(2)` alive through an inherited `O_CLOEXEC` handle.
+#[derive(Debug)]
+pub(super) struct OwnerLock(File);
+
+impl Drop for OwnerLock {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
 /// Holds the OS lock for the entire host lifetime. The persistent lock file is
 /// never unlinked: deleting an unlocked file is not a way to recover an owner.
 /// Canonical paths coalesce ordinary aliases; this is not a hostile-process
 /// filesystem sandbox and does not protect against arbitrary directory mutation.
 pub struct WorkspaceLease {
-    _owners: [File; 2],
+    _owners: [OwnerLock; 2],
     project: ProjectId,
     workspace: PathBuf,
     private_directory: PathBuf,
@@ -370,7 +382,7 @@ pub struct WorkspaceLease {
 /// A conversation shares its Project's workspace lease, but owns a distinct
 /// private state directory and binding. It never takes a second workspace lock.
 pub struct ConversationLease {
-    _owner: File,
+    _owner: OwnerLock,
     _project: Arc<WorkspaceLease>,
     private_directory: PathBuf,
 }
@@ -722,7 +734,7 @@ fn check_app_database(private: &Path) -> Result<(), WorkspaceError> {
     Ok(())
 }
 
-fn try_lock_existing_owner(path: &Path) -> Result<Option<File>, WorkspaceError> {
+fn try_lock_existing_owner(path: &Path) -> Result<Option<OwnerLock>, WorkspaceError> {
     let Some(file) = open_existing(path)? else {
         return Ok(None);
     };
@@ -730,7 +742,7 @@ fn try_lock_existing_owner(path: &Path) -> Result<Option<File>, WorkspaceError> 
         return Err(WorkspaceError::InvalidBinding);
     }
     match file.try_lock() {
-        Ok(()) => Ok(Some(file)),
+        Ok(()) => Ok(Some(OwnerLock(file))),
         Err(TryLockError::WouldBlock) => Err(WorkspaceError::AlreadyOwned),
         Err(TryLockError::Error(error)) => Err(error.into()),
     }
@@ -748,7 +760,7 @@ fn remove_safe_legacy_file(path: &Path) -> Result<(), WorkspaceError> {
     }
 }
 
-fn lock_owner(path: &Path) -> Result<File, WorkspaceError> {
+fn lock_owner(path: &Path) -> Result<OwnerLock, WorkspaceError> {
     // Also reject a pre-existing linked leaf before opening it for write access.
     drop(open_existing(path)?);
     let file = options()
@@ -762,10 +774,11 @@ fn lock_owner(path: &Path) -> Result<File, WorkspaceError> {
         Err(TryLockError::WouldBlock) => return Err(WorkspaceError::AlreadyOwned),
         Err(TryLockError::Error(error)) => return Err(error.into()),
     }
-    if file.metadata()?.len() != 0 {
+    let guard = OwnerLock(file);
+    if guard.0.metadata()?.len() != 0 {
         return Err(WorkspaceError::InvalidBinding);
     }
-    Ok(file)
+    Ok(guard)
 }
 
 fn validate_binding(path: &Path, expected: &Binding) -> Result<bool, WorkspaceError> {

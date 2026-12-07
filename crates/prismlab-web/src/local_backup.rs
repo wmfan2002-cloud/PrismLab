@@ -8,7 +8,7 @@ mod restore;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs::{self, File},
+    fs,
     path::{Path as FsPath, PathBuf},
     sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
@@ -80,10 +80,12 @@ pub(crate) fn check_startup_restore(config: &crate::Config) -> Result<(), ApiErr
     restore::reject_unfinished(&files::checked_path(&catalog)?)
 }
 
+pub(crate) use files::OwnerLock as CatalogOwnerLock;
+
 /// One authority for the shared Project catalog throughout a service's life.
 /// Offline recovery acquires this exact persistent empty lock, plus every
 /// workspace/private/conversation owner for compatibility with older services.
-pub(crate) fn acquire_catalog_owner(root: &FsPath) -> Result<Arc<File>, ApiError> {
+pub(crate) fn acquire_catalog_owner(root: &FsPath) -> Result<Arc<CatalogOwnerLock>, ApiError> {
     files::ensure_private_root(root)?;
     let owner = Arc::new(files::owner(&root.join(CATALOG_LOCK))?);
     restore::reject_unfinished(root)?;

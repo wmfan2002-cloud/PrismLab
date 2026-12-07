@@ -4,7 +4,7 @@
 use std::{
     collections::BTreeSet,
     fmt,
-    fs::{self, File, TryLockError},
+    fs::{self, TryLockError},
     io::{self, Read, Write},
     path::{Component, Path, PathBuf},
 };
@@ -14,7 +14,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::{
     Binding, CONVERSATION_BINDING, ConversationBinding, MAX_BINDING_BYTES, OWNER_BINDING,
-    OWNER_FILE, PRIVATE_BINDING, WORKSPACE_OWNER_BINDING, WORKSPACE_OWNER_FILE,
+    OWNER_FILE, OwnerLock, PRIVATE_BINDING, WORKSPACE_OWNER_BINDING, WORKSPACE_OWNER_FILE,
     WorkspaceError as E, canonical_directory, check_app_database, check_file,
     ensure_workspace_lock_dir, linked, lock_owner, open_existing, options, owned_directory,
     parse_binding, remove_safe_legacy_file, try_lock_existing_owner, validate_conversation_id,
@@ -64,8 +64,8 @@ impl fmt::Debug for WorkspaceRebindPlan {
 /// Retains the workspace, Project-private and existing conversation owner
 /// locks through the caller's catalog commit or rollback. It is not clonable.
 pub struct WorkspaceRebindGuard {
-    _owners: Vec<File>,
-    legacy_workspace_lock: Option<File>,
+    _owners: Vec<OwnerLock>,
+    legacy_workspace_lock: Option<OwnerLock>,
     plan: WorkspaceRebindPlan,
     operation_id: String,
 }
@@ -676,7 +676,7 @@ fn private_snapshot(
     old_workspace: &Path,
     private_directory: &Path,
     conversations: &[String],
-    owners: &mut Vec<File>,
+    owners: &mut Vec<OwnerLock>,
 ) -> Result<(Vec<u8>, Vec<ConversationSnapshot>), E> {
     let private_as_ws = workspace_lock_dir(private_directory)?;
     for path in [
@@ -734,17 +734,17 @@ fn private_snapshot(
     Ok((private_binding, snapshots))
 }
 
-fn preview_owner(directory: &Path, owners: &mut Vec<File>) -> Result<(), E> {
+fn preview_owner(directory: &Path, owners: &mut Vec<OwnerLock>) -> Result<(), E> {
     preview_owner_file(&directory.join(OWNER_FILE), owners)
 }
 
-fn preview_owner_file(path: &Path, owners: &mut Vec<File>) -> Result<(), E> {
+fn preview_owner_file(path: &Path, owners: &mut Vec<OwnerLock>) -> Result<(), E> {
     if let Some(file) = open_existing(path)? {
         if file.metadata()?.len() != 0 {
             return Err(E::InvalidBinding);
         }
         match file.try_lock() {
-            Ok(()) => owners.push(file),
+            Ok(()) => owners.push(OwnerLock(file)),
             Err(TryLockError::WouldBlock) => return Err(E::AlreadyOwned),
             Err(TryLockError::Error(error)) => return Err(error.into()),
         }

@@ -222,16 +222,28 @@ fn open_lock_file(root: &Path) -> Result<File, AgentConfigError> {
     Ok(file)
 }
 
-pub(super) fn lock(root: &Path) -> Result<File, AgentConfigError> {
-    let file = open_lock_file(root)?;
-    try_lock_file(&file)?;
-    Ok(file)
+/// Releases the advisory OS lock explicitly before closing the descriptor so
+/// a sibling thread's concurrent Unix `fork()->execve()` cannot briefly keep a
+/// dropped `flock(2)` alive through an inherited `O_CLOEXEC` handle.
+#[derive(Debug)]
+pub(super) struct LockGuard(File);
+
+impl Drop for LockGuard {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
 }
 
-pub(super) fn lock_nowait(root: &Path) -> Result<File, AgentConfigError> {
+pub(super) fn lock(root: &Path) -> Result<LockGuard, AgentConfigError> {
+    let file = open_lock_file(root)?;
+    try_lock_file(&file)?;
+    Ok(LockGuard(file))
+}
+
+pub(super) fn lock_nowait(root: &Path) -> Result<LockGuard, AgentConfigError> {
     let file = open_lock_file(root)?;
     try_lock_nowait(&file)?;
-    Ok(file)
+    Ok(LockGuard(file))
 }
 
 pub(super) fn validate_target_files(
@@ -291,7 +303,7 @@ pub(super) fn validate_target_files(
 
 /// An empty, private per-operation lease, held across external I/O. It is not
 /// the short configuration mutex and cannot block unrelated configuration.
-pub(super) fn operation_lease(root: &Path, id: &str) -> Result<File, AgentConfigError> {
+pub(super) fn operation_lease(root: &Path, id: &str) -> Result<LockGuard, AgentConfigError> {
     super::validation::identifier(id)?;
     let path = root.join("checks").join(format!("{id}.lease"));
     check_existing_file(&path)?;
@@ -304,7 +316,7 @@ pub(super) fn operation_lease(root: &Path, id: &str) -> Result<File, AgentConfig
         .open(&path)?;
     check_file(&file)?;
     try_lock_file(&file)?;
-    Ok(file)
+    Ok(LockGuard(file))
 }
 
 pub(super) fn read(path: &Path) -> Result<Option<Vec<u8>>, AgentConfigError> {

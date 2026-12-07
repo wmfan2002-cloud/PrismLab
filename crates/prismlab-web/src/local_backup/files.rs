@@ -167,7 +167,16 @@ pub(super) fn existing(path: &Path) -> Result<Option<File>, ApiError> {
     Ok(Some(file))
 }
 
-pub(super) fn owner(path: &Path) -> Result<File, ApiError> {
+#[derive(Debug)]
+pub(crate) struct OwnerLock(File);
+
+impl Drop for OwnerLock {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
+pub(super) fn owner(path: &Path) -> Result<OwnerLock, ApiError> {
     checked_path(path)?;
     if let Some(file) = existing(path)?
         && file.metadata().map_err(|_| storage())?.len() != 0
@@ -183,7 +192,7 @@ pub(super) fn owner(path: &Path) -> Result<File, ApiError> {
         .map_err(|_| storage())?;
     check_file(&file)?;
     match file.try_lock() {
-        Ok(()) => Ok(file),
+        Ok(()) => Ok(OwnerLock(file)),
         Err(fs::TryLockError::WouldBlock) => Err(failure(
             "backup_owner_active",
             "此数据仍由 Lab 服务或另一项恢复操作使用。请正常退出对应服务后再恢复。",

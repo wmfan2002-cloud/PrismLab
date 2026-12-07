@@ -753,6 +753,7 @@ fn held_legacy_workspace_lock_returns_already_owned_without_deleting_it() {
             .exists()
     );
 
+    held.unlock().unwrap();
     drop(held);
     let lease = dirs.acquire().unwrap();
     assert!(

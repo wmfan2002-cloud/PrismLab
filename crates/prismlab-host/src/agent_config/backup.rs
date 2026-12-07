@@ -4,7 +4,6 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs::File,
     path::{Path, PathBuf},
 };
 
@@ -58,7 +57,7 @@ pub struct ConfigRestoreSummary {
 /// The lock and the actual secrets stay in memory. The caller can sanitize
 /// Lab-held content, but cannot retrieve these values for an export.
 pub struct ConfigBackupCapture {
-    _lock: Option<File>,
+    _lock: Option<io::LockGuard>,
     pub snapshot: PublicConfigBackup,
     secrets: Vec<String>,
 }
@@ -405,7 +404,7 @@ fn redact_short(text: &str, secret: &str) -> String {
 /// abandonment. File bytes may carry the user's current credentials and are
 /// neither serializable nor formatted in diagnostics.
 pub struct PreparedConfigRestore {
-    _lock: File,
+    _lock: io::LockGuard,
     pub summary: ConfigRestoreSummary,
     files: Vec<(PathBuf, Vec<u8>)>,
     blocked_files: Vec<PathBuf>,

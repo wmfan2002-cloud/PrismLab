@@ -10,7 +10,6 @@ mod http;
 use std::{
     collections::BTreeMap,
     fmt,
-    fs::File,
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
     time::{Duration, Instant},
@@ -1081,7 +1080,7 @@ struct Ticket {
     root: PathBuf,
     id: String,
     command_id: String,
-    lease: Option<File>,
+    lease: Option<io::LockGuard>,
     armed: bool,
     finalization_deadline: Option<Instant>,
 }
@@ -1149,7 +1148,7 @@ impl Drop for Ticket {
 /// Only local Busy is retryable. No network/parser/scanner work is inside this
 /// loop; permanent storage errors return immediately. A failed finalization's
 /// Drop shares its original deadline rather than adding another wait budget.
-fn completion_lock(root: &Path, deadline: Instant) -> Result<File, AgentConfigError> {
+fn completion_lock(root: &Path, deadline: Instant) -> Result<io::LockGuard, AgentConfigError> {
     loop {
         match io::lock_nowait(root) {
             Err(AgentConfigError::Busy) => {

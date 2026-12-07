@@ -4,7 +4,7 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     ffi::OsString,
-    fs::{self, File},
+    fs,
     io::{self, Write},
     path::{Path, PathBuf},
     process::ExitCode,
@@ -52,7 +52,7 @@ struct PreparedRestore {
     frozen_skill_snapshots: Vec<String>,
     blocked_frozen_snapshots: Vec<String>,
     before_projects: Vec<ProjectScope>,
-    _owners: Vec<File>,
+    _owners: Vec<files::OwnerLock>,
     configuration: Option<PreparedConfigRestore>,
     edits: Vec<PreparedEdit>,
     expected_files: BTreeMap<PathBuf, Option<String>>,
@@ -339,7 +339,7 @@ fn acquire_owners(
     scope: &Scope,
     original: &[ProjectScope],
     lab_state: bool,
-) -> Result<(Vec<File>, Vec<ProjectScope>), ApiError> {
+) -> Result<(Vec<files::OwnerLock>, Vec<ProjectScope>), ApiError> {
     files::ensure_private_root(&scope.catalog_root)?;
     let mut owners = vec![files::owner(&scope.catalog_root.join(CATALOG_LOCK))?];
     let before = current_projects(&scope.catalog_root)?;
