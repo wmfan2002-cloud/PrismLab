@@ -69,11 +69,11 @@ pub(crate) fn write_private_launch_file(
     absolute(private_root)?;
     absolute(extension_path)?;
     check_ancestors(private_root)?;
-    check_ancestors(extension_path)?;
     let root = fs::canonicalize(private_root)?;
     if !root.is_dir() {
         return Err(NativeProfileError::NotDirectory);
     }
+    check_ancestors(extension_path)?;
     let parent = fs::canonicalize(
         extension_path
             .parent()
@@ -159,6 +159,9 @@ fn check_ancestors(path: &Path) -> Result<(), NativeProfileError> {
             Ok(metadata) if linked(&metadata) => return Err(NativeProfileError::LinkedPath),
             Ok(_) => {}
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotADirectory => {
+                return Err(NativeProfileError::NotDirectory);
+            }
             Err(error) => return Err(error.into()),
         }
     }
