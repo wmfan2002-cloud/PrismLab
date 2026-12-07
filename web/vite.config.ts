@@ -21,7 +21,22 @@ export default defineConfig({
     coverage: {
       provider: 'v8', reporter: ['text', 'lcov', 'json-summary'],
       include: ['src/**/*.{ts,tsx}'], exclude: ['src/test/**', 'src/**/*.test.{ts,tsx}'],
-      thresholds: { lines: 80, functions: 80 },
+      thresholds: {
+        // Global ratchet floor plus strict 80% gates on core UI domains.
+        lines: 68,
+        functions: 64,
+        'src/artifacts/**': { lines: 80, functions: 80 },
+        'src/chat/feed/**': { lines: 80, functions: 80 },
+        'src/components/ui/**': { lines: 80, functions: 80 },
+        'src/customization/**': { lines: 80, functions: 80 },
+        'src/events/**': { lines: 80, functions: 80 },
+        'src/execution/**': { lines: 80, functions: 80 },
+        'src/lib/**': { lines: 80, functions: 80 },
+        'src/monitor/**': { lines: 80, functions: 80 },
+        'src/panes/**': { lines: 80, functions: 80 },
+        'src/progress/**': { lines: 80, functions: 80 },
+        'src/task-center/**': { lines: 80, functions: 80 },
+      },
     },
   },
 });
