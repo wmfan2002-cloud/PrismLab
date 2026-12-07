@@ -176,37 +176,39 @@ pub(super) fn initialize(
     Ok(result)
 }
 
+fn try_lock_nowait(file: &File) -> Result<(), AgentConfigError> {
+    match file.try_lock() {
+        Ok(()) => Ok(()),
+        Err(fs::TryLockError::WouldBlock) => Err(AgentConfigError::Busy),
+        Err(fs::TryLockError::Error(_)) => Err(AgentConfigError::StorageUnavailable),
+    }
+}
+
 fn try_lock_file(file: &File) -> Result<(), AgentConfigError> {
     #[cfg(unix)]
     {
         // On Unix, a sibling thread spawning a child process briefly inherits
         // open O_CLOEXEC file descriptions during the fork()->execve() window,
         // which can keep an already-dropped flock alive for a few milliseconds.
-        for delay_ms in [0_u64, 2, 5, 10, 15, 25] {
+        for delay_ms in [0_u64, 1, 2, 4, 8, 12] {
             if delay_ms > 0 {
                 std::thread::sleep(std::time::Duration::from_millis(delay_ms));
             }
-            match file.try_lock() {
+            match try_lock_nowait(file) {
                 Ok(()) => return Ok(()),
-                Err(fs::TryLockError::WouldBlock) => continue,
-                Err(fs::TryLockError::Error(_)) => {
-                    return Err(AgentConfigError::StorageUnavailable);
-                }
+                Err(AgentConfigError::Busy) => continue,
+                Err(error) => return Err(error),
             }
         }
         Err(AgentConfigError::Busy)
     }
     #[cfg(not(unix))]
     {
-        match file.try_lock() {
-            Ok(()) => Ok(()),
-            Err(fs::TryLockError::WouldBlock) => Err(AgentConfigError::Busy),
-            Err(fs::TryLockError::Error(_)) => Err(AgentConfigError::StorageUnavailable),
-        }
+        try_lock_nowait(file)
     }
 }
 
-pub(super) fn lock(root: &Path) -> Result<File, AgentConfigError> {
+fn open_lock_file(root: &Path) -> Result<File, AgentConfigError> {
     let root = resolve(root)?;
     if !root.is_dir() {
         return Err(AgentConfigError::UnsafePath);
@@ -217,7 +219,18 @@ pub(super) fn lock(root: &Path) -> Result<File, AgentConfigError> {
     options.read(true).write(true).create(true).truncate(false);
     let file = options.open(&path)?;
     check_file(&file)?;
+    Ok(file)
+}
+
+pub(super) fn lock(root: &Path) -> Result<File, AgentConfigError> {
+    let file = open_lock_file(root)?;
     try_lock_file(&file)?;
+    Ok(file)
+}
+
+pub(super) fn lock_nowait(root: &Path) -> Result<File, AgentConfigError> {
+    let file = open_lock_file(root)?;
+    try_lock_nowait(&file)?;
     Ok(file)
 }
 

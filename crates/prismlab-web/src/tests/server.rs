@@ -2301,7 +2301,35 @@ async fn project_task_routes_share_the_legacy_owner_and_isolate_other_projects()
 #[tokio::test]
 async fn project_configuration_chat_and_profiles_are_durable_without_implicit_launch() {
     let fixture = Fixture::new();
-    let server = LocalServer::bind(fixture.config()).await.unwrap();
+    let bin = fixture.root.join("bin");
+    let home = fixture.root.join("home");
+    fs::create_dir_all(&bin).unwrap();
+    fs::create_dir_all(&home).unwrap();
+    let codex = bin.join(format!("codex{}", std::env::consts::EXE_SUFFIX));
+    let mut bytes = vec![0u8; 64 + 24 + 2];
+    bytes[..2].copy_from_slice(b"MZ");
+    bytes[60..64].copy_from_slice(&64u32.to_le_bytes());
+    bytes[64..68].copy_from_slice(b"PE\0\0");
+    bytes[64 + 6..64 + 8].copy_from_slice(&1u16.to_le_bytes());
+    bytes[64 + 20..64 + 22].copy_from_slice(&2u16.to_le_bytes());
+    bytes[64 + 24..64 + 26].copy_from_slice(&0x20bu16.to_le_bytes());
+    fs::write(&codex, bytes).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&codex, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let agents = crate::agents::AgentDirectory::with(
+        prismlab_host::agent_config::builtin_catalog().unwrap(),
+        DiscoveryEnvironment {
+            path: vec![bin],
+            home: Some(home),
+            ..DiscoveryEnvironment::default()
+        },
+    );
+    let server = LocalServer::bind_with_agents(fixture.config(), agents)
+        .await
+        .unwrap();
     let prefix = "/api/v1/projects/test-project";
     for id in ["main", "worker"] {
         let body = json!({"command_id":format!("put-{id}"),"expected_version":"0","label":id,"runtime":"codex","model":null});
@@ -2324,9 +2352,7 @@ async fn project_configuration_chat_and_profiles_are_durable_without_implicit_la
     let profile = format!("{prefix}/instances/main/profile");
     let (status, initial_profile) = request(&server, "GET", &profile, Value::Null).await;
     assert_eq!(status, StatusCode::OK);
-    let auto_configured = initial_profile["executable"]["availability"] == "available"
-        && initial_profile["suggested_source"].is_object();
-    assert_eq!(initial_profile["configured"], auto_configured);
+    assert_eq!(initial_profile["configured"], true);
     let selection = json!({"runtime":"codex","source":{"kind":"environment_only"}});
     let (status, preview) = request(
         &server,

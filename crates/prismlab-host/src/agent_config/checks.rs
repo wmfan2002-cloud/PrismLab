@@ -1151,7 +1151,7 @@ impl Drop for Ticket {
 /// Drop shares its original deadline rather than adding another wait budget.
 fn completion_lock(root: &Path, deadline: Instant) -> Result<File, AgentConfigError> {
     loop {
-        match io::lock(root) {
+        match io::lock_nowait(root) {
             Err(AgentConfigError::Busy) => {
                 let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
                     return Err(AgentConfigError::Busy);
