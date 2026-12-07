@@ -1504,6 +1504,12 @@ fn claude_config_and_tmp_use_bash_compatible_spelling_with_exact_private_identit
     prepare.private_native_root = ordinary_root.clone();
     let profile = prepare_native_profile(&prepare, &consent(false)).unwrap();
     let canonical = fs::canonicalize(&ordinary_root).unwrap();
+    let expected_root = PathBuf::from(
+        canonical
+            .to_string_lossy()
+            .strip_prefix(r"\\?\")
+            .expect("canonical Windows path has verbatim prefix"),
+    );
     assert!(canonical.to_string_lossy().starts_with(r"\\?\"));
     assert_eq!(profile.private_native_root(), canonical);
     for resume in [false, true] {
@@ -1519,8 +1525,8 @@ fn claude_config_and_tmp_use_bash_compatible_spelling_with_exact_private_identit
         assert_eq!(parts.private_native_root, canonical);
         assert_eq!(parts.cwd, fs::canonicalize(&fixture.workspace).unwrap());
         for (name, expected) in [
-            ("CLAUDE_CONFIG_DIR", ordinary_root.clone()),
-            ("CLAUDE_CODE_TMPDIR", ordinary_root.join("tmp")),
+            ("CLAUDE_CONFIG_DIR", expected_root.clone()),
+            ("CLAUDE_CODE_TMPDIR", expected_root.join("tmp")),
         ] {
             let value = &parts.env.iter().find(|(key, _)| key == name).unwrap().1;
             assert_eq!(Path::new(value), expected);
@@ -1677,6 +1683,12 @@ fn javascript_launch_uses_node_compatible_spelling_without_changing_canonical_id
         fs::write(&script, "synthetic script; never launched").unwrap();
         write_synthetic_executable(&node);
         let canonical = fs::canonicalize(&script).unwrap();
+        let expected_script = PathBuf::from(
+            canonical
+                .to_string_lossy()
+                .strip_prefix(r"\\?\")
+                .expect("canonical Windows path has verbatim prefix"),
+        );
         assert!(canonical.to_string_lossy().starts_with(r"\\?\"));
         let mut request = fixture.request(runtime);
         request.executable = canonical.clone();
@@ -1687,7 +1699,7 @@ fn javascript_launch_uses_node_compatible_spelling_without_changing_canonical_id
         let profile = prepare_native_profile(&request, &consent(false)).unwrap();
         let parts = profile.launch_parts(&fixture.launch(runtime)).unwrap();
         assert_eq!(parts.executable, fs::canonicalize(node).unwrap());
-        assert_eq!(parts.args[0], script.into_os_string());
+        assert_eq!(parts.args[0], expected_script.into_os_string());
         assert_eq!(
             fs::canonicalize(Path::new(&parts.args[0])).unwrap(),
             canonical

@@ -748,7 +748,7 @@ fn legacy_resolution_keeps_official_entrypoint_constraints_and_errors() {
         let node = if cfg!(windows) {
             fixture.write_exe("bin/node.exe")
         } else {
-            fixture.write("bin/node", [])
+            fixture.write_exe("bin/node")
         };
         let script = fixture.npm("bin", package, name, expected);
         let resolved = resolve_native_executable(runtime, &shim, Some(&node)).unwrap();
