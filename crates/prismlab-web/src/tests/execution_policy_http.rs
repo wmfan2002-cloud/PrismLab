@@ -186,23 +186,22 @@ async fn configure(server: &LocalServer, prefix: &str, mode: &str) {
         )
         .await;
     }
-    let state = ok(server, "GET", prefix, Value::Null).await;
-    let state = ok(
+    super::post_versioned(
         server,
-        "POST",
-        &format!("{prefix}/coordinator"),
+        prefix,
+        "coordinator",
         json!({
-            "command_id":"select","expected_version":state["version"],"instance_id":"main",
+            "command_id":"select","instance_id":"main",
             "executor_ids":["worker","backup"],"mode":mode,
         }),
     )
     .await;
-    ok(
+    super::post_versioned(
         server,
-        "POST",
-        &format!("{prefix}/authorize"),
+        prefix,
+        "authorize",
         json!({
-            "command_id":"authorize","expected_version":state["version"],
+            "command_id":"authorize",
             "allow_native_config":true,"allow_model_calls":true,"max_turns":20,
         }),
     )
@@ -578,8 +577,13 @@ async fn execution_policy_http_fine_approval_requires_the_proposed_exact_selecti
         .unwrap();
     configure(&server, PROJECT, "fine").await;
     rule(&server, PROJECT, "Fine evidence").await;
-    let state = ok(&server, "GET", PROJECT, Value::Null).await;
-    ok(&server, "POST", &format!("{PROJECT}/messages"), json!({"command_id":"start-main","expected_version":state["version"],"text":"Propose one task under the approved rule"})).await;
+    super::post_versioned(
+        &server,
+        PROJECT,
+        "messages",
+        json!({"command_id":"start-main","text":"Propose one task under the approved rule"}),
+    )
+    .await;
     tick(&server);
     let proposed = bridge_tool(&server, &factory, "lab_dispatch_rule_task", json!({"rule_ref":{"rule_id":"evidence","version":"1"},"requirements":requirements("Fine governed task")})).await;
     let task = proposed["task_id"].as_str().unwrap();
@@ -591,12 +595,12 @@ async fn execution_policy_http_fine_approval_requires_the_proposed_exact_selecti
     assert_eq!(card["dispatch_preview"]["status"], "selected");
     let selected = card["proposed_selection"].clone();
     assert_eq!(selected["mode"], "fine");
-    let paused = ok(
+    let (paused, _) = super::post_versioned(
         &server,
-        "POST",
-        &format!("{PROJECT}/control"),
+        PROJECT,
+        "control",
         json!({
-            "command_id":"pause-approval","expected_version":snapshot["version"],"action":"pause",
+            "command_id":"pause-approval","action":"pause",
         }),
     )
     .await;
@@ -605,12 +609,12 @@ async fn execution_policy_http_fine_approval_requires_the_proposed_exact_selecti
         paused["pending_approvals"][0]["dispatch_preview"]["status"],
         "common_blocked"
     );
-    ok(
+    super::post_versioned(
         &server,
-        "POST",
-        &format!("{PROJECT}/control"),
+        PROJECT,
+        "control",
         json!({
-            "command_id":"resume-approval","expected_version":paused["version"],"action":"resume",
+            "command_id":"resume-approval","action":"resume",
         }),
     )
     .await;

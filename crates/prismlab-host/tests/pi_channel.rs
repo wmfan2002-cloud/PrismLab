@@ -109,7 +109,7 @@ impl Space {
     fn recorded(&self, name: &str) -> Option<Value> {
         std::fs::read_to_string(self.work.join(name))
             .ok()
-            .map(|text| serde_json::from_str(&text).unwrap())
+            .and_then(|text| serde_json::from_str(&text).ok())
     }
 
     fn commands(&self) -> Vec<String> {
