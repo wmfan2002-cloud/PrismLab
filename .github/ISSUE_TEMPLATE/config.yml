@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Official Website
+    url: https://prismlab.wmxs.tech/
+    about: Product overview, latest release highlights, and fast direct downloads.
+  - name: GitHub Discussions
+    url: https://github.com/wmfan2002-cloud/PrismLab/discussions
+    about: Ask questions, share multi-agent workflows, and discuss ideas with the community.
+  - name: Changelog & Releases
+    url: https://github.com/wmfan2002-cloud/PrismLab/releases
+    about: Download installers and read full release notes.

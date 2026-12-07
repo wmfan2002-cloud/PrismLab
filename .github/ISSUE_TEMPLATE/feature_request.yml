@@ -1,0 +1,41 @@
+name: Feature Request
+description: Propose a new feature, agent adapter, workflow enhancement, or localization
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Multi-Agent Collaboration & Orchestration
+        - New Agent Runtime / ACP Adapter
+        - API Channels & Reasoning Effort Controls
+        - Built-in Tools (Browser / Canvas / PDF / Git)
+        - UI / UX & Visual Polish
+        - Multi-Language / i18n
+        - Desktop Shell / Packaging / Updater
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What workflow pain point or goal motivates this request?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: How would you like PrismLab to behave?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or References
+      description: Optional screenshots, links, or examples from other tools.
+    validations:
+      required: false

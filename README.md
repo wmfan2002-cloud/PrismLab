@@ -145,9 +145,14 @@ npm --prefix desktop run manifest -- --changelog-file ../CHANGELOG.md
 
 ---
 
-## Contributing
+## Contributing & Security
 
-Issues, bug reports, and focused pull requests are welcome on [GitHub Issues](https://github.com/wmfan2002-cloud/PrismLab/issues). Please run tests before submitting changes:
+Issues, bug reports, feature ideas, and focused pull requests are welcome!
+
+- **Contributing Guide**: Read [CONTRIBUTING.md](./CONTRIBUTING.md) before opening a pull request.
+- **Discussions & Ideas**: Share workflows or ask questions in [GitHub Discussions](https://github.com/wmfan2002-cloud/PrismLab/discussions).
+- **Bug Reports**: File issues via [GitHub Issues](https://github.com/wmfan2002-cloud/PrismLab/issues).
+- **Security Policy**: Report vulnerabilities privately following [SECURITY.md](./SECURITY.md).
 
 ```bash
 cargo test --workspace

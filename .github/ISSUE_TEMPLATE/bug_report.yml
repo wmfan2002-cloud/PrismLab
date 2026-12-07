@@ -1,0 +1,68 @@
+name: Bug Report
+description: Report a bug, crash, or unexpected behavior in PrismLab
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report an issue! Please check existing issues first and include enough detail to reproduce it.
+  - type: input
+    id: version
+    attributes:
+      label: PrismLab Version
+      description: Found in Settings → About & Updates (e.g., v0.2.11)
+      placeholder: "v0.2.11"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform & Mode
+      options:
+        - Windows x64 (Desktop App)
+        - Windows x64 (Web Workbench)
+        - macOS (From Source)
+        - Linux (From Source)
+    validations:
+      required: true
+  - type: input
+    id: agents
+    attributes:
+      label: Agent Runtime(s) Involved (if applicable)
+      description: e.g., Claude Code 2.1.x, Codex CLI, DeepSeek Harness, Grok Build, Pi, OpenCode
+      placeholder: "Claude Code, Codex CLI"
+    validations:
+      required: false
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the Bug
+      description: A clear and concise description of what happened.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Exact steps to trigger the issue.
+      placeholder: |
+        1. Open project folder...
+        2. Select agent / model...
+        3. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Screenshots / Redacted Logs / Extra Context
+      description: Please remove any API keys or private credentials before pasting logs.
+    validations:
+      required: false

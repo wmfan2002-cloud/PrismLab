@@ -145,9 +145,14 @@ npm --prefix desktop run manifest -- --changelog-file ../CHANGELOG.md
 
 ---
 
-## 参与贡献
+## 参与贡献与安全反馈
 
-欢迎通过 [GitHub Issues](https://github.com/wmfan2002-cloud/PrismLab/issues) 提交问题反馈、功能建议或 Pull Request。提交代码前请先验证：
+欢迎通过以下方式参与 PrismLab 开源共建：
+
+- **贡献指南**：提交 PR 前请查阅 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+- **讨论区与交流**：欢迎在 [GitHub Discussions](https://github.com/wmfan2002-cloud/PrismLab/discussions) 分享多 Agent 工作流或提出建议。
+- **问题反馈**：通过 [GitHub Issues](https://github.com/wmfan2002-cloud/PrismLab/issues) 提交 Bug 或功能需求。
+- **安全漏洞披露**：请遵循 [SECURITY.md](./SECURITY.md) 通过私密安全通道报告，勿在公开 Issue 披露。
 
 ```bash
 cargo test --workspace
