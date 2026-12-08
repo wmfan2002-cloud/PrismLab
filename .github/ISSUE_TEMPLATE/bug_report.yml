@@ -11,8 +11,8 @@ body:
     id: version
     attributes:
       label: PrismLab Version
-      description: Found in Settings → About & Updates (e.g., v0.2.11)
-      placeholder: "v0.2.11"
+      description: Found in Settings → About & Updates (e.g., v0.2.12)
+      placeholder: "v0.2.12"
     validations:
       required: true
   - type: dropdown

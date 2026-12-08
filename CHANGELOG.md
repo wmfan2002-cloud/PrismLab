@@ -6,6 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [0.2.12] - 2026-12-08 - Reliable Model Switching, Grok Build Isolation & Interactive Chat Cards
+
+### Added
+- **Structured Ask-User Question Cards**: Coordinator and worker follow-up questions with options now render as clean interactive cards with readable choices, descriptions, custom-answer hints, and one-click selection instead of raw JSON blocks in chat transcripts.
+- **Interactive Lab Contract Entity Chips**: Internal collaboration identifiers (`task-*`, `run-*`, `auto-<runtime>`, `instance-*`, `approval-*`, `question-*`, `sub-*`, `mat-*`, `call-turn-*`) and status badges in assistant messages now upgrade into clickable chips with agent icons, resolved task goals, live status badges, and direct drawer navigation while skipping code blocks, math, and URLs.
+- **Hidden Developer Mode & Roadmap View**: Kept the default Settings experience clean for public releases while adding a hidden Developer Mode (unlocked via 5 taps on the version badge in **Settings → About & Updates**) showing a 16-item implementation roadmap overview and upcoming feature previews.
+
+### Changed
+- **All-Agent Synchronous Model & Effort Switching**: Synchronized model and reasoning-effort switches across Pi, ACP runtimes, Claude Code, Codex, the collaboration engine, and the Web composer — persisting settings before coordinator selection, awaiting pending setting commits before sending, serializing overlapping live requests, waiting for runtime acknowledgements before starting turns, and automatically recycling unconfirmed warmups when a live switch cannot apply in place.
+- **Grok Build Process-Only Isolation & ACP Reliability**: Isolated `grok-build` sessions per process without touching user config files by suppressing foreign Claude/Cursor/Codex hooks, skipping blocking startup model-catalog refreshes, disabling foreign MCP imports under on-demand MCP mode, passing explicit ACP `yoloMode` metadata, and guiding Grok through PrismLab's deferred MCP tools.
+
+### Fixed
+- Fixed `QuestionText` deserialization rejecting structured `options`, `allow_custom`, and `dependent_work` fields on follow-up question prompts.
+- Fixed an `end_turn` channel bug across Pi, ACP, and Claude Code where queued live settings were checked while the turn was still marked active, causing newly selected models to miss the next turn.
+- Fixed ACP pending reasoning-effort values being dropped before delivery and guarded late Claude `system/init` events from overwriting freshly applied live models.
+- Fixed Grok Build sessions hanging on foreign Windows MCP initialization, `search_tool` startup deadlocks, headless permission prompts, and slow model-catalog retries.
+
+---
+
 ## [0.2.11] - 2026-12-07 - Multi-Agent Reasoning Upgrades, Clean Workspace Locks & In-App Updater
 
 ### Added

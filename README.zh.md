@@ -66,9 +66,9 @@ PrismLab 通过原生适配器、ACP 与 MCP 桥接直接驱动你电脑上已�
 
 ### Windows 桌面端（x64）
 
-下载最新独立安装包（**v0.2.11** — 已静态链接运行库，无需额外安装 VC++ Redistributable）：
+下载最新独立安装包（**v0.2.12** — 已静态链接运行库，无需额外安装 VC++ Redistributable）：
 
-- **官方高速镜像下载：** [PrismLab_0.2.11_x64-setup.exe](https://prismlab.wmxs.tech/releases/PrismLab_0.2.11_x64-setup.exe)
+- **官方高速镜像下载：** [PrismLab_0.2.12_x64-setup.exe](https://prismlab.wmxs.tech/releases/PrismLab_0.2.12_x64-setup.exe)
 - **GitHub Releases：** [最新版本与 SHA256SUMS](https://github.com/wmfan2002-cloud/PrismLab/releases/latest)
 - **官方网站：** [https://prismlab.wmxs.tech/](https://prismlab.wmxs.tech/)
 

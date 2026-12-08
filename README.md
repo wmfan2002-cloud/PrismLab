@@ -66,9 +66,9 @@ PrismLab drives the coding agents already installed on your machine through nati
 
 ### Windows Desktop App (x64)
 
-Download the latest standalone installer (**v0.2.11** — statically linked, no separate VC++ Redistributable required):
+Download the latest standalone installer (**v0.2.12** — statically linked, no separate VC++ Redistributable required):
 
-- **Official Mirror (Fast Direct Download):** [PrismLab_0.2.11_x64-setup.exe](https://prismlab.wmxs.tech/releases/PrismLab_0.2.11_x64-setup.exe)
+- **Official Mirror (Fast Direct Download):** [PrismLab_0.2.12_x64-setup.exe](https://prismlab.wmxs.tech/releases/PrismLab_0.2.12_x64-setup.exe)
 - **GitHub Releases:** [Latest Release & SHA256SUMS](https://github.com/wmfan2002-cloud/PrismLab/releases/latest)
 - **Product Homepage:** [https://prismlab.wmxs.tech/](https://prismlab.wmxs.tech/)
 
