@@ -21,6 +21,7 @@ mod automations;
 mod background_work;
 mod bridge;
 pub(crate) mod browser;
+pub mod cli;
 mod concurrency;
 mod config;
 mod config_restart;
@@ -82,7 +83,9 @@ mod workspace_index;
 pub use bridge::{BridgeError, run_bridge, run_bridge_cli};
 pub use config::{Config, parse_arguments};
 pub use error::StartupError;
-pub use local_backup::{LOCAL_BACKUP_ARGUMENT, run_local_backup_cli};
+pub use local_backup::{
+    LOCAL_BACKUP_ARGUMENT, run_local_backup_cli, run_local_backup_cli_with_args,
+};
 pub use server::LocalServer;
 
 #[cfg(test)]

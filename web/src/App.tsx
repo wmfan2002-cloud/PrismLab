@@ -67,7 +67,7 @@ import type { ProjectSearchItem, ProjectSearchNavigation } from './search/types'
 import ProjectRelocation from './projects/ProjectRelocation';
 import type { ProjectRelocationState, ProjectRelocationView } from './projects/types';
 import { SETTINGS_CATALOG, SETTING_TAB_LABELS, type SettingsLocation } from './settings/catalog';
-import { RUNTIME } from './settings/labels';
+import { RUNTIME, fileManagerLabel } from './settings/labels';
 import type { ConfigRuntime } from './settings/types';
 import { UI_ZOOM_STEP, resetUiZoom, stepUiZoom, updateAppPreferences, useAppPreferences, useDesktopShellCapabilities, useIsDesktopShell, type AppPreferences, type DesktopShellCapabilities, type ThemePreference, type ThemePreset } from './settings/preferences';
 import { AutomationsApi } from './automations/api';
@@ -673,10 +673,10 @@ const WORKSPACE_COMMAND_PROVIDER: CommandProvider<AppCommandContext, LucideIcon>
       },
       {
         id: 'reveal-workspace',
-        label: '在资源管理器中打开工作区',
+        label: `在${fileManagerLabel()}中打开工作区`,
         category: 'workspace',
         detail: ctx.current ? displayPath(ctx.current.workspace) : undefined,
-        keywords: 'explorer finder folder reveal open 资源管理器 文件夹 工作区',
+        keywords: 'explorer finder folder reveal open 资源管理器 访达 文件管理器 文件夹 工作区',
         icon: FolderOpen,
         visible: state => Boolean(state.current),
         when: state => (!state.connected ? { disabled: true, disabledReason: DISCONNECTED_REASON } : true),
@@ -2858,7 +2858,7 @@ function ProjectApp({ token, apiOrigin, setToken, api, appearance, onToggleAppea
     try {
       const result = await apiRef.current.revealWorkspacePath(projectId);
       if (!result.opened) throw new ApiError('reveal_failed', '未能打开本机文件管理器，请重试。', 422);
-      publishToast({ id: 'workspace-reveal', message: '已在资源管理器中打开工作区', tone: 'success', durationMs: 2200 });
+      publishToast({ id: 'workspace-reveal', message: `已在${fileManagerLabel()}中打开工作区`, tone: 'success', durationMs: 2200 });
     } catch (error) {
       publishToast({ id: 'workspace-reveal', message: asApiError(error).message, tone: 'error' });
     }

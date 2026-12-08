@@ -8,6 +8,7 @@ import { ApiError } from '../api';
 import type { GitStatusSnapshot } from '../shell/statusBarContext';
 import { instances as fixtureInstances, project as makeProject, worker as baseWorker } from '../test/chatFixtures';
 import { dismissToast } from '../ui';
+import { fileManagerLabel } from '../settings/labels';
 import { runKey, type FeedState } from './feed/feedStore';
 import ChatContextRail, {
   CONTEXT_RAIL_WIDTH_KEY,
@@ -76,6 +77,7 @@ describe('ChatContextRail', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     delete document.body.dataset.resizing;
     dismissToast();
   });
@@ -117,7 +119,7 @@ describe('ChatContextRail', () => {
     expect(onOpenFiles).toHaveBeenCalledWith('tree');
 
     // Reveal in file manager.
-    await user.click(screen.getByRole('button', { name: '资源管理器' }));
+    await user.click(screen.getByRole('button', { name: fileManagerLabel() }));
     expect(revealWorkspacePath).toHaveBeenCalledWith('proj-alpha');
 
     // Open in editor -> calls with path: '.' and displays inline feedback on failure.
@@ -995,5 +997,37 @@ describe('ChatContextRail', () => {
     expect(railStyles).toContain('--ccr-row-press: var(--color-surface-press)');
     expect(railStyles).toContain(".ccr-avatar-wrap[data-status='coordinator'] > .ccr-avatar-dot");
     expect(railStyles).toContain('prefers-reduced-motion: reduce');
+  });
+
+  it('adapts file manager action label and failure feedback for Windows, macOS, and Linux', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('');
+    const ua = vi.spyOn(navigator, 'userAgent', 'get');
+
+    for (const [agent, label] of [
+      ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', '资源管理器'],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', '访达'],
+      ['Mozilla/5.0 (X11; Linux x86_64)', '文件管理器'],
+    ] as const) {
+      ua.mockReturnValue(agent);
+      const { api } = createMockApi({
+        gitStatus: async () => ({ is_git_repo: false }),
+        revealWorkspacePath: async () => ({ opened: false, path: '/workspace' }),
+      });
+      const { unmount } = render(
+        <ChatContextRail
+          api={api}
+          project={makeProject({ project_id: `proj-${label}` })}
+          instances={fixtureInstances}
+          workers={[]}
+          connected
+        />,
+      );
+      const button = screen.getByRole('button', { name: label });
+      expect(button).toHaveAttribute('title', label);
+      await user.click(button);
+      expect(await screen.findByRole('alert')).toHaveTextContent(`未能在${label}中打开工作区`);
+      unmount();
+    }
   });
 });

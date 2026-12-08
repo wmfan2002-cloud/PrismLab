@@ -1,23 +1,80 @@
-use prismlab_web::{LocalServer, parse_arguments};
+use prismlab_web::{LocalServer, cli, parse_arguments};
 
 mod startup_receipt;
 
+enum LaunchMode {
+    Friendly(cli::FriendlyLaunch),
+    StrictSidecar(Vec<std::ffi::OsString>),
+}
+
 fn main() -> std::process::ExitCode {
-    if std::env::args_os().nth(1).as_deref()
+    let mut args = std::env::args_os();
+    let arg0 = args.next();
+    let rest: Vec<std::ffi::OsString> = args.collect();
+
+    if rest.first().map(std::ffi::OsString::as_os_str)
         == Some(std::ffi::OsStr::new(
             prismlab_web::pdf_evidence::PDF_HELPER_ARGUMENT,
         ))
     {
-        if std::env::args_os().count() != 2 {
+        if rest.len() != 1 {
             return std::process::ExitCode::FAILURE;
         }
         return prismlab_web::pdf_evidence::run_pdf_helper();
     }
-    if std::env::args_os().nth(1).as_deref()
+    if rest.first().map(std::ffi::OsString::as_os_str)
         == Some(std::ffi::OsStr::new(prismlab_web::LOCAL_BACKUP_ARGUMENT))
     {
         return prismlab_web::run_local_backup_cli();
     }
+
+    match rest.first().and_then(|value| value.to_str()) {
+        Some("--help" | "-h") => {
+            cli::print_usage();
+            return std::process::ExitCode::SUCCESS;
+        }
+        Some("--version" | "-V") => {
+            cli::print_version();
+            return std::process::ExitCode::SUCCESS;
+        }
+        Some("backup") => {
+            return cli::run_backup_cli(rest.into_iter().skip(1));
+        }
+        _ => {}
+    }
+
+    let is_serve = rest.first().and_then(|value| value.to_str()) == Some("serve");
+    let is_alias = arg0.as_deref().is_some_and(cli::is_prismlab_alias);
+    let mode = if is_serve || is_alias {
+        let command = match cli::parse_friendly_arguments(rest) {
+            Ok(command) => command,
+            Err(error) => {
+                eprintln!("PrismLab: {error}");
+                return std::process::ExitCode::FAILURE;
+            }
+        };
+        let options = match command {
+            cli::FriendlyCommand::Help => {
+                cli::print_usage();
+                return std::process::ExitCode::SUCCESS;
+            }
+            cli::FriendlyCommand::Version => {
+                cli::print_version();
+                return std::process::ExitCode::SUCCESS;
+            }
+            cli::FriendlyCommand::Serve(options) => options,
+        };
+        match cli::resolve_friendly_launch(&options) {
+            Ok(launch) => LaunchMode::Friendly(launch),
+            Err(error) => {
+                eprintln!("PrismLab: {error}");
+                return std::process::ExitCode::FAILURE;
+            }
+        }
+    } else {
+        LaunchMode::StrictSidecar(rest)
+    };
+
     // Before the async runtime or any child process exists: every process this
     // service starts must end with it, even after a crash or external kill.
     // A failure is reported but does not block startup; /api/v1/service shows it.
@@ -37,7 +94,16 @@ fn main() -> std::process::ExitCode {
             return std::process::ExitCode::FAILURE;
         }
     };
-    match runtime.block_on(run()) {
+    let result = match mode {
+        LaunchMode::Friendly(launch) => {
+            runtime.block_on(run_with_config(launch.config, true, launch.open))
+        }
+        LaunchMode::StrictSidecar(args) => runtime.block_on(async move {
+            let config = parse_arguments(args)?;
+            run_with_config(config, false, false).await
+        }),
+    };
+    match result {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("PrismLab: {error}");
@@ -46,8 +112,14 @@ fn main() -> std::process::ExitCode {
     }
 }
 
-async fn run() -> Result<(), prismlab_web::StartupError> {
-    let config = parse_arguments(std::env::args_os().skip(1))?;
+async fn run_with_config(
+    config: prismlab_web::Config,
+    friendly: bool,
+    open_browser: bool,
+) -> Result<(), prismlab_web::StartupError> {
+    #[cfg(unix)]
+    let mut sigterm = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        .map_err(|_| prismlab_web::StartupError::ShutdownSignal)?;
     let private_launch = config.ready_file.is_some();
     let parent_stdin = config.parent_stdin;
     let server = match LocalServer::bind(config.clone()).await {
@@ -60,7 +132,9 @@ async fn run() -> Result<(), prismlab_web::StartupError> {
             return Err(error);
         }
     };
-    if private_launch {
+    if friendly {
+        cli::print_startup_banner(&config, &server);
+    } else if private_launch {
         println!(
             "PrismLab listening on {}. Launch link saved to the private ready-file.",
             server.address()
@@ -68,11 +142,32 @@ async fn run() -> Result<(), prismlab_web::StartupError> {
     } else {
         println!("Open PrismLab: {}", server.launch_url());
     }
+    if friendly && open_browser {
+        let url = server.launch_url();
+        if let Err(error) = tokio::task::spawn_blocking(move || cli::open_browser_for_launch(&url))
+            .await
+            .unwrap_or_else(|_| Err(std::io::Error::other("browser launcher task failed")))
+        {
+            eprintln!(
+                "PrismLab: warning: could not open browser ({error}); open the launch URL manually"
+            );
+        }
+    }
     let (stop, stopped) = tokio::sync::oneshot::channel();
     let service = server.run_until(async {
         let _ = stopped.await;
     });
     tokio::pin!(service);
+    let terminate = async {
+        #[cfg(unix)]
+        {
+            let _ = sigterm.recv().await;
+        }
+        #[cfg(not(unix))]
+        {
+            std::future::pending::<()>().await;
+        }
+    };
     let parent_closed = async {
         if parent_stdin {
             let (closed, receive) = tokio::sync::oneshot::channel();
@@ -101,6 +196,10 @@ async fn run() -> Result<(), prismlab_web::StartupError> {
         result = &mut service => result,
         signal = tokio::signal::ctrl_c() => {
             signal.map_err(|_| prismlab_web::StartupError::ShutdownSignal)?;
+            let _ = stop.send(());
+            service.await
+        },
+        () = terminate => {
             let _ = stop.send(());
             service.await
         },

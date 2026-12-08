@@ -42,6 +42,7 @@ import { splitPathTail } from './paths';
 import { taskName } from './taskPresentation';
 import type { AgentInstance, ProjectSnapshot, WorkerCard, WriteScopeOverlapKind } from './types';
 import { workerHasRunningTurn } from './collaborationTasks';
+import { fileManagerLabel } from '../settings/labels';
 
 export const CONTEXT_RAIL_WIDTH_KEY = 'prismlab:context-rail-width';
 export const DEFAULT_CONTEXT_RAIL_WIDTH = 264;
@@ -645,6 +646,8 @@ export default function ChatContextRail({
     });
   }, [project.project_id]);
 
+  const fileManager = fileManagerLabel();
+
   const runWorkspaceAction = useCallback(
     async (kind: WorkspaceActionKind) => {
       if (!connected || busyAction !== null) return;
@@ -654,7 +657,7 @@ export default function ChatContextRail({
         if (kind === 'reveal') {
           const result = await api.revealWorkspacePath(project.project_id);
           if (!result.opened) {
-            showActionFeedback('未能在资源管理器中打开工作区');
+            showActionFeedback(`未能在${fileManager}中打开工作区`);
           }
         } else if (kind === 'editor') {
           const result = await api.openWorkspaceFileEditor(project.project_id, { path: '.' });
@@ -673,7 +676,7 @@ export default function ChatContextRail({
         setBusyAction(null);
       }
     },
-    [api, busyAction, connected, project.project_id, showActionFeedback],
+    [api, busyAction, connected, fileManager, project.project_id, showActionFeedback],
   );
 
   const { activeWorkers, previousWorkers, failedPreviousCount, hasLiveElapsed } = useMemo(() => {
@@ -1449,8 +1452,8 @@ export default function ChatContextRail({
               <button
                 type="button"
                 className="ccr-icon-btn"
-                aria-label="资源管理器"
-                title="资源管理器"
+                aria-label={fileManager}
+                title={fileManager}
                 disabled={!connected || busyAction !== null}
                 onClick={() => void runWorkspaceAction('reveal')}
               >

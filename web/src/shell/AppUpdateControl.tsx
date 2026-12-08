@@ -817,7 +817,7 @@ function AppUpdateModal({
 
             {downloadOpened && (
               <Notice compact tone="success" role="status">
-                已打开下载页面，下载后运行安装包即可升级。
+                已打开下载页面，下载对应版本后即可安装或替换升级。
               </Notice>
             )}
 
@@ -826,7 +826,15 @@ function AppUpdateModal({
                 <p>{effectiveDownloadError}</p>
                 {manualDownloadUrl && (
                   <p className="app-update-fallback-url">
-                    <code className="app-update-inline-code">{manualDownloadUrl}</code>
+                    <a
+                      href={manualDownloadUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="app-update-release-link app-update-fallback-link"
+                    >
+                      <span>{manualDownloadUrl}</span>
+                      <ExternalLink size={12} strokeWidth={1.75} aria-hidden="true" />
+                    </a>
                   </p>
                 )}
               </Notice>

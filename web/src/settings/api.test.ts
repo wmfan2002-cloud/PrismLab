@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { json } from '../test/fixtures';
 import { SECRET } from '../test/agentConfigFixtures';
-import { AgentConfigApi, AgentConfigError, asConfigError } from './api';
+import { AgentConfigApi, AgentConfigError, asConfigError, isExecutablePickerUnsupportedError } from './api';
 import { resultUnknown } from './useWrite';
 
 describe('agent-config API client', () => {
@@ -86,5 +86,23 @@ describe('agent-config API client', () => {
     for (const code of ['agent_config_starting', 'agent_config_unavailable', 'agent_config_not_configured', 'busy']) expect(resultUnknown(new AgentConfigError(code, 'x', 503))).toBe(false);
     expect(resultUnknown(new AgentConfigError('version_conflict', 'x', 409))).toBe(false);
     expect(asConfigError(new AgentConfigError('busy', 'x', 503)).code).toBe('busy'); expect(asConfigError(new Error('boom')).code).toBe('network_error');
+  });
+
+  it('queries executable picker capability and classifies unsupported picker errors without hiding busy errors', async () => {
+    const transport = vi.fn<typeof fetch>().mockResolvedValueOnce(json({ supported: false }));
+    const api = new AgentConfigApi('token', transport);
+    expect(await api.executablePickerSupport()).toEqual({ supported: false });
+    expect(String(transport.mock.calls[0][0])).toBe('/api/v1/agent-config/executable-picker');
+    expect(transport.mock.calls[0][1]?.method).toBe('GET');
+
+    expect(isExecutablePickerUnsupportedError(new AgentConfigError('executable_picker_unsupported', 'x', 409))).toBe(true);
+    expect(isExecutablePickerUnsupportedError(new AgentConfigError('request_failed', 'x', 409))).toBe(true);
+    expect(isExecutablePickerUnsupportedError(new AgentConfigError('not_found', 'x', 404))).toBe(true);
+    expect(isExecutablePickerUnsupportedError(new AgentConfigError('not_implemented', 'x', 501))).toBe(true);
+    expect(isExecutablePickerUnsupportedError(new AgentConfigError('unsupported', 'x', 400))).toBe(true);
+    expect(isExecutablePickerUnsupportedError(new AgentConfigError('not_supported', 'x', 400))).toBe(true);
+    expect(isExecutablePickerUnsupportedError(new AgentConfigError('executable_picker_busy', 'busy', 409))).toBe(false);
+    expect(isExecutablePickerUnsupportedError(new AgentConfigError('service_stopping', 'stopping', 409))).toBe(false);
+    expect(isExecutablePickerUnsupportedError(new AgentConfigError('network_error', 'offline', 0))).toBe(false);
   });
 });

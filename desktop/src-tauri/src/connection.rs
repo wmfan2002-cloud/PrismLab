@@ -114,7 +114,11 @@ pub fn same_path(left: &Path, right: &Path) -> bool {
         }
         .replace('/', "\\")
         .to_lowercase();
-        Some(text.trim_end_matches(['/', '\\']).to_owned())
+        #[cfg(windows)]
+        let trimmed = text.trim_end_matches(['/', '\\']).to_owned();
+        #[cfg(not(windows))]
+        let trimmed = text.trim_end_matches('/').to_owned();
+        Some(trimmed)
     }
     matches!((normalized(left), normalized(right)), (Some(left), Some(right)) if left == right)
 }
@@ -149,6 +153,36 @@ pub(crate) fn open_regular_file_nofollow(path: &Path) -> std::io::Result<fs::Fil
         use std::os::windows::fs::OpenOptionsExt;
         const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
         options.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
+    }
+    #[cfg(all(
+        unix,
+        any(
+            target_os = "linux",
+            target_os = "macos",
+            target_os = "ios",
+            target_os = "freebsd",
+            target_os = "openbsd",
+            target_os = "netbsd"
+        )
+    ))]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        #[cfg(all(target_os = "linux", any(target_arch = "aarch64", target_arch = "arm")))]
+        const NOFOLLOW_NONBLOCK_FLAGS: i32 = 0x0000_8000 | 0x0000_0800;
+        #[cfg(all(
+            target_os = "linux",
+            not(any(target_arch = "aarch64", target_arch = "arm"))
+        ))]
+        const NOFOLLOW_NONBLOCK_FLAGS: i32 = 0x0002_0000 | 0x0000_0800;
+        #[cfg(any(
+            target_os = "macos",
+            target_os = "ios",
+            target_os = "freebsd",
+            target_os = "openbsd",
+            target_os = "netbsd"
+        ))]
+        const NOFOLLOW_NONBLOCK_FLAGS: i32 = 0x0000_0100 | 0x0000_0004;
+        options.custom_flags(NOFOLLOW_NONBLOCK_FLAGS);
     }
     let file = options.open(path)?;
     let opened = file.metadata()?;
@@ -585,4 +619,39 @@ pub fn explicit_exit_recorded(options: &Options, service: &str) -> bool {
         .rev()
         .filter_map(|line| serde_json::from_str::<Value>(line).ok())
         .any(|record| record["service_id"] == service && record["event"] == "finish_accepted")
+}
+
+#[cfg(all(test, unix))]
+mod unix_tests {
+    use std::{fs, io::Read, os::unix::fs::symlink, path::Path};
+
+    use super::{open_regular_file_nofollow, same_path};
+
+    #[test]
+    fn open_regular_file_nofollow_rejects_symlinks_on_unix() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("target.json");
+        let link = dir.path().join("link.json");
+        fs::write(&target, b"{\"ok\":true}").unwrap();
+        symlink(&target, &link).unwrap();
+
+        let mut content = String::new();
+        open_regular_file_nofollow(&target)
+            .unwrap()
+            .read_to_string(&mut content)
+            .unwrap();
+        assert_eq!(content, "{\"ok\":true}");
+
+        let err = open_regular_file_nofollow(&link).unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn same_path_preserves_trailing_backslash_on_unix() {
+        assert!(same_path(Path::new("/tmp/prism/"), Path::new("/tmp/prism")));
+        assert!(!same_path(
+            Path::new("/tmp/prism\\"),
+            Path::new("/tmp/prism")
+        ));
+    }
 }

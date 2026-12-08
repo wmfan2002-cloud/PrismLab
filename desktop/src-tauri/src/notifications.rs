@@ -1,12 +1,11 @@
 //! Direct OS notifications delivered via local Tauri IPC and activated via
 //! `desktop:notification-activated` events.
 
+#[cfg(windows)]
+use std::sync::atomic::Ordering;
 use std::{
     collections::VecDeque,
-    sync::{
-        Arc,
-        atomic::{AtomicU64, Ordering},
-    },
+    sync::{Arc, atomic::AtomicU64},
 };
 
 use serde::Serialize;

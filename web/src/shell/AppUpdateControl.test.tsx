@@ -264,7 +264,7 @@ describe('AppUpdateControl', () => {
     vi.useRealTimers();
     fireEvent.click(within(dialog).getByRole('button', { name: '下载更新' }));
     await waitFor(() => expect(api.openAppUpdateDownload).toHaveBeenCalledTimes(1));
-    expect(await within(dialog).findByText(/已打开下载页面/)).toBeVisible();
+    expect(await within(dialog).findByText('已打开下载页面，下载对应版本后即可安装或替换升级。')).toBeVisible();
 
     fireEvent.click(within(dialog).getByRole('button', { name: '重新检查' }));
     await waitFor(() => expect(api.checkAppUpdate).toHaveBeenCalledTimes(2));
@@ -474,5 +474,77 @@ describe('AppUpdateControl', () => {
 
     fireEvent.click(within(updateSettingRow).getByRole('button', { name: '查看更新' }));
     expect(screen.getByRole('dialog', { name: '应用更新' })).toBeVisible();
+  });
+
+  it('renders a clickable safe external fallback link when openAppUpdateDownload fails on headless environments', async () => {
+    vi.useFakeTimers();
+    const downloadUrl = 'https://releases.example.com/PrismLab-0.2.0-linux-x64.tar.gz';
+    const api = makeMockApi({
+      checkAppUpdate: vi.fn().mockResolvedValue(
+        makeUpdateView({
+          current_version: '0.1.25',
+          status: 'available',
+          latest_version: '0.2.0',
+          release_notes: '- Linux 支持',
+          download_url: downloadUrl,
+          release_page_url: 'https://releases.example.com/v0.2.0',
+        }),
+      ),
+      openAppUpdateDownload: vi.fn().mockResolvedValue({
+        opened: false,
+        url: downloadUrl,
+        message: '未能调用本机浏览器（headless 环境），请手动打开下方链接下载。',
+      } satisfies AppUpdateOpenDownloadResult),
+    });
+
+    const { unmount } = render(<AppUpdateControl api={api} connected />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(APP_UPDATE_INITIAL_DELAY_MS);
+    });
+    vi.useRealTimers();
+
+    fireEvent.click(screen.getByRole('button', { name: '发现新版本 v0.2.0' }));
+    const dialog = screen.getByRole('dialog', { name: '应用更新' });
+    fireEvent.click(within(dialog).getByRole('button', { name: '下载更新' }));
+
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert).toHaveTextContent('未能调用本机浏览器（headless 环境）');
+    const fallbackLink = within(alert).getByRole('link', { name: downloadUrl });
+    expect(fallbackLink).toHaveAttribute('href', downloadUrl);
+    expect(fallbackLink).toHaveAttribute('target', '_blank');
+    expect(fallbackLink).toHaveAttribute('rel', 'noopener noreferrer');
+    unmount();
+    resetAppUpdateStore();
+
+    // Unsafe URLs must never be rendered as clickable links.
+    vi.useFakeTimers();
+    const unsafeApi = makeMockApi({
+      checkAppUpdate: vi.fn().mockResolvedValue(
+        makeUpdateView({
+          current_version: '0.1.25',
+          status: 'available',
+          latest_version: '0.2.0',
+          download_url: 'javascript:alert(1)',
+          release_page_url: 'javascript:alert(2)',
+        }),
+      ),
+      openAppUpdateDownload: vi.fn().mockResolvedValue({
+        opened: false,
+        message: '打开下载链接失败',
+      } satisfies AppUpdateOpenDownloadResult),
+    });
+
+    render(<AppUpdateControl api={unsafeApi} connected />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(APP_UPDATE_INITIAL_DELAY_MS);
+    });
+    vi.useRealTimers();
+
+    fireEvent.click(screen.getByRole('button', { name: '发现新版本 v0.2.0' }));
+    const unsafeDialog = screen.getByRole('dialog', { name: '应用更新' });
+    fireEvent.click(within(unsafeDialog).getByRole('button', { name: '下载更新' }));
+    const unsafeAlert = await within(unsafeDialog).findByRole('alert');
+    expect(unsafeAlert).toHaveTextContent('打开下载链接失败');
+    expect(within(unsafeAlert).queryByRole('link')).not.toBeInTheDocument();
   });
 });

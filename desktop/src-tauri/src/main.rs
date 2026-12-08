@@ -730,7 +730,18 @@ fn run() -> Result<()> {
         })
         .build(tauri::generate_context!())
         .map_err(|_| {
-            "无法创建桌面窗口；请确认已安装 WebView2 Runtime，且桌面资源完整。".to_owned()
+            #[cfg(windows)]
+            {
+                "无法创建桌面窗口；请确认已安装 WebView2 Runtime，且桌面资源完整。".to_owned()
+            }
+            #[cfg(target_os = "macos")]
+            {
+                "无法创建桌面窗口；请确认 macOS WebKit 运行环境正常，且桌面资源完整。".to_owned()
+            }
+            #[cfg(all(not(windows), not(target_os = "macos")))]
+            {
+                "无法创建桌面窗口；请确认已安装 WebKitGTK / GTK Runtime，且桌面资源完整。".to_owned()
+            }
         })?;
     app.run(move |handle, event| match event {
         tauri::RunEvent::ExitRequested { api, .. } => {
@@ -823,6 +834,8 @@ fn is_regular_non_reparse_dir(path: &Path) -> bool {
 }
 
 pub(crate) fn find_assets_in(binary_dir: &Path, resources: &Path) -> Result<lifecycle::Assets> {
+    const MISSING_ASSETS: &str =
+        "桌面服务或 Web 资源缺失，请先运行 npm --prefix desktop run prepare:app。";
     let suffix = std::env::consts::EXE_SUFFIX;
     let backend = binary_dir.join(format!("prismlab-web{suffix}"));
     let bridge = binary_dir.join(format!("prismlab-bridge{suffix}"));
@@ -833,9 +846,21 @@ pub(crate) fn find_assets_in(binary_dir: &Path, resources: &Path) -> Result<life
         || !is_regular_non_reparse_dir(&web)
         || !is_regular_non_reparse_file(&web_index)
     {
-        return Err(
-            "桌面服务或 Web 资源缺失，请先运行 npm --prefix desktop run prepare:app。".into(),
-        );
+        return Err(MISSING_ASSETS.into());
+    }
+    let canon_bin = std::fs::canonicalize(binary_dir).map_err(|_| MISSING_ASSETS.to_owned())?;
+    let canon_res = std::fs::canonicalize(resources).map_err(|_| MISSING_ASSETS.to_owned())?;
+    let canon_backend = std::fs::canonicalize(&backend).map_err(|_| MISSING_ASSETS.to_owned())?;
+    let canon_bridge = std::fs::canonicalize(&bridge).map_err(|_| MISSING_ASSETS.to_owned())?;
+    let canon_web = std::fs::canonicalize(&web).map_err(|_| MISSING_ASSETS.to_owned())?;
+    let canon_web_index =
+        std::fs::canonicalize(&web_index).map_err(|_| MISSING_ASSETS.to_owned())?;
+    if !canon_backend.starts_with(&canon_bin)
+        || !canon_bridge.starts_with(&canon_bin)
+        || !canon_web.starts_with(&canon_res)
+        || !canon_web_index.starts_with(&canon_web)
+    {
+        return Err(MISSING_ASSETS.into());
     }
     Ok(lifecycle::Assets { backend, web })
 }

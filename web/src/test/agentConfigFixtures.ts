@@ -90,6 +90,7 @@ export function agentConfigBackend() {
     overrides: new Map<string, Override[]>(), requests: [] as Request[], counter: 0,
     /** Returned with an apply/restore response that changed fields; `/operations` keeps the host receipt without it. */
     restart: restartSummary() as RestartSummary | null,
+    executablePickerSupported: true,
   };
   const id = (prefix: string) => `${prefix}-${++state.counter}`;
   function fail(route: string, ...responses: Override[]) { state.overrides.set(route, [...(state.overrides.get(route) ?? []), ...responses]); }
@@ -152,6 +153,7 @@ export function agentConfigBackend() {
       state.operations.set(body.command_id, { kind: 'native_write', receipt }); return json({ ...receipt, restart: state.restart });
     }
     if (path === '/detections') return json(state.detections);
+    if (path === '/executable-picker' && method === 'GET') return json({ supported: state.executablePickerSupported });
     if (path === '/detections/scan') {
       const view: ScanView = { operation_id: id('scan-op'), command_id: body.command_id, probe_versions: body.probe_versions, state: 'sending', result: null };
       state.operations.set(body.command_id, { kind: 'scan', receipt: { ...view, state: 'succeeded', result: { items: state.scanResult } } }); return json(view, 202);

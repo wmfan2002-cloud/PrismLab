@@ -240,6 +240,7 @@ pub struct NotificationResult {
     pub accepted: bool,
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SnapRect {

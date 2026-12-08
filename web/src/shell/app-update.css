@@ -418,6 +418,20 @@
   margin-top: var(--space-1);
 }
 
+.app-update-fallback-link {
+  display: inline;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.app-update-fallback-link svg {
+  display: inline-block;
+  margin-left: 4px;
+  vertical-align: -2px;
+}
+
 .app-update-footer-recheck {
   margin-right: auto;
 }

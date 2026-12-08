@@ -139,3 +139,9 @@ export function currentPlatform(): Exclude<CatalogPlatform, 'any'> {
   if (name.includes('mac')) return 'macos';
   return 'linux';
 }
+
+export function fileManagerLabel(platform: Exclude<CatalogPlatform, 'any'> = currentPlatform()): string {
+  if (platform === 'windows') return '资源管理器';
+  if (platform === 'macos') return '访达';
+  return '文件管理器';
+}

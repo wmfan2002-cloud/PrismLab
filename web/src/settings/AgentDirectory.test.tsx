@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClient } from '../api';
 import { agent, agentConfigBackend, discovery, errorResponse } from '../test/agentConfigFixtures';
 import { AgentDirectory } from './AgentDirectory';
-import { AgentConfigApi } from './api';
-import { INTEGRATION, currentPlatform, incompatibility, isCustomAgent } from './labels';
+import { AgentManagementView } from './AgentManagementView';
+import { AgentConfigApi, AgentConfigError } from './api';
+import { INTEGRATION, currentPlatform, fileManagerLabel, incompatibility, isCustomAgent } from './labels';
+import { resetDesktopBridgeForTests } from '../shell/desktopBridge';
 import type { Detections } from './types';
 import { launchChip } from '../chat/RuntimePicker';
 import { runtimeOption } from '../test/chatFixtures';
@@ -46,7 +48,12 @@ async function openDetails(name: string) {
   fireEvent.click(screen.getByRole('button', { name: label }));
   return screen.findByRole('dialog', { name });
 }
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+  resetDesktopBridgeForTests();
+});
 
 describe('local Agent directory', () => {
   it('keeps adaptation visible and explains that detection is not collaboration or native configuration', async () => {
@@ -573,6 +580,92 @@ describe('local Agent directory', () => {
     await waitFor(() => expect(startPicker).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(within(details).getByRole('textbox', { name: '可执行文件的绝对路径' })).toHaveValue('C:\\picked\\claude.exe'));
   });
+
+  it('hides the executable picker button when backend GET reports unsupported, on HTTP 409 unsupported, or on Tauri desktop without pickers', async () => {
+    const backend = agentConfigBackend();
+    backend.state.executablePickerSupported = false;
+    vi.stubGlobal('fetch', backend.transport);
+    const api = new AgentConfigApi('key');
+    const { unmount } = render(
+      <AgentDirectory
+        api={api}
+        catalog={backend.state.catalog}
+        detections={{ operation_id: 'o', command_id: 'saved', probe_versions: false, state: 'succeeded', result: { items: completeDiscovery() } }}
+        applied={backend.state.applied}
+        connected
+        onDetections={vi.fn()}
+      />,
+    );
+    const details = await openDetails('Claude Code');
+    fireEvent.click(within(details).getByRole('button', { name: '手动指定路径…' }));
+    await waitFor(() => expect(within(details).queryByRole('button', { name: '浏览文件…' })).not.toBeInTheDocument());
+    unmount();
+
+    // When GET says supported but POST returns 409 busy vs 409 executable_picker_unsupported
+    const fallbackBackend = agentConfigBackend();
+    vi.stubGlobal('fetch', fallbackBackend.transport);
+    const fallbackApi = new AgentConfigApi('key');
+    const startPicker = vi.spyOn(fallbackApi, 'startExecutablePicker')
+      .mockRejectedValueOnce(new AgentConfigError('executable_picker_busy', '已有一个文件选择窗口，请先完成或取消该选择。', 409))
+      .mockRejectedValueOnce(new AgentConfigError('executable_picker_unsupported', '此平台暂不支持系统文件选择，请输入可执行文件路径。', 409));
+    const runtimeApi = new ApiClient('key');
+    vi.spyOn(runtimeApi, 'agentRuntimes').mockResolvedValue({ items: [], diagnostics: [] });
+    vi.spyOn(runtimeApi, 'agentRuntimeLogin').mockResolvedValue({ items: [] });
+
+    const { unmount: unmountMgmt } = render(
+      <AgentManagementView
+        token="key"
+        api={fallbackApi}
+        runtimeApi={runtimeApi}
+        catalog={fallbackBackend.state.catalog}
+        detections={{ operation_id: 'o', command_id: 'saved', probe_versions: false, state: 'succeeded', result: { items: completeDiscovery() } }}
+        applied={fallbackBackend.state.applied}
+        channels={fallbackBackend.state.channels}
+        presets={fallbackBackend.state.presets}
+        connected
+        selectedAgentId="claude"
+        onSelectAgent={vi.fn()}
+        liveRefreshNonce={0}
+        onDetections={vi.fn()}
+        onCreateChannel={vi.fn()}
+        onEditChannel={vi.fn()}
+        onChannelSaved={vi.fn()}
+        onRefreshWriters={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: '手动指定路径…' }));
+    const browseBtn = await screen.findByRole('button', { name: '浏览文件…' });
+    fireEvent.click(browseBtn);
+    await waitFor(() => expect(startPicker).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('alert')).toHaveTextContent('路径没有更新');
+    expect(screen.getByRole('button', { name: '浏览文件…' })).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: '浏览文件…' }));
+    await waitFor(() => expect(startPicker).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole('button', { name: '浏览文件…' })).not.toBeInTheDocument());
+    unmountMgmt();
+
+    // Tauri desktop with capabilities.pickers === false (e.g. Linux desktop) hides the picker button immediately.
+    (window as { __TAURI_INTERNALS__?: { invoke: () => Promise<unknown> } }).__TAURI_INTERNALS__ = {
+      invoke: vi.fn().mockResolvedValue(null),
+    };
+    const desktopBackend = agentConfigBackend();
+    vi.stubGlobal('fetch', desktopBackend.transport);
+    render(
+      <AgentDirectory
+        api={new AgentConfigApi('key')}
+        catalog={desktopBackend.state.catalog}
+        detections={{ operation_id: 'o', command_id: 'saved', probe_versions: false, state: 'succeeded', result: { items: completeDiscovery() } }}
+        applied={desktopBackend.state.applied}
+        connected
+        onDetections={vi.fn()}
+      />,
+    );
+    const desktopDetails = await openDetails('Claude Code');
+    fireEvent.click(within(desktopDetails).getByRole('button', { name: '手动指定路径…' }));
+    expect(within(desktopDetails).queryByRole('button', { name: '浏览文件…' })).not.toBeInTheDocument();
+  });
 });
 
 describe('labels', () => {
@@ -581,10 +674,11 @@ describe('labels', () => {
     expect(INTEGRATION.experimental).toBe(launchChip(runtimeOption({ runtime: 'pi', display_name: 'Pi' })).label);
   });
   it('detects the browser platform and custom catalog entries', () => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('');
     const platform = vi.spyOn(navigator, 'userAgent', 'get');
-    platform.mockReturnValue('Mozilla/5.0 (Windows NT 10.0)'); expect(currentPlatform()).toBe('windows');
-    platform.mockReturnValue('Mozilla/5.0 (Macintosh)'); expect(currentPlatform()).toBe('macos');
-    platform.mockReturnValue('Mozilla/5.0 (X11; Linux)'); expect(currentPlatform()).toBe('linux');
+    platform.mockReturnValue('Mozilla/5.0 (Windows NT 10.0)'); expect(currentPlatform()).toBe('windows'); expect(fileManagerLabel()).toBe('资源管理器');
+    platform.mockReturnValue('Mozilla/5.0 (Macintosh)'); expect(currentPlatform()).toBe('macos'); expect(fileManagerLabel()).toBe('访达');
+    platform.mockReturnValue('Mozilla/5.0 (X11; Linux)'); expect(currentPlatform()).toBe('linux'); expect(fileManagerLabel()).toBe('文件管理器');
     expect(isCustomAgent(agent({ config_writer: 'none', integration_status: 'not_integrated', automatic_only: true }))).toBe(false);
     expect(isCustomAgent(agent({ capabilities: {}, config_writer: 'none', integration_status: 'not_integrated', automatic_only: true }))).toBe(false);
   });

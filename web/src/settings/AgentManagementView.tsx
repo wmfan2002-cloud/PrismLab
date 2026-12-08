@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type RefObject } from 'react';
 import {
   ArrowRight,
   Check,
@@ -23,7 +23,8 @@ import ModelBrandIcon from '../chat/ModelBrandIcon';
 import { displayPath } from '../chat/labels';
 import type { LoginStatus, RuntimeOption } from '../chat/types';
 import { Button, EmptyState, Field, IconButton, Modal, ModalFooter, Notice, StatusChip, publishToast } from '../ui';
-import { asConfigError, type AgentConfigApi, type AgentConfigError } from './api';
+import { asConfigError, isExecutablePickerUnsupportedError, type AgentConfigApi, type AgentConfigError } from './api';
+import { getDesktopCapabilities, isTauriDesktop, subscribeDesktopCapabilities } from '../shell/desktopBridge';
 import AgentInstallGuides, { type InstallPlatform as Platform } from './AgentInstallGuides';
 import { AgentLiveConfig } from './AgentLiveConfig';
 import { AntigravityAuth } from './AntigravityAuth';
@@ -601,7 +602,14 @@ function AgentExecutableSection({
   const [switchingPath, setSwitchingPath] = useState<string | null>(null);
   const [pathError, setPathError] = useState('');
   const [pathStatus, setPathStatus] = useState('');
+  const desktopCapabilities = useSyncExternalStore(
+    subscribeDesktopCapabilities,
+    getDesktopCapabilities,
+    getDesktopCapabilities,
+  );
+  const desktopPickerUnsupported = isTauriDesktop() && !desktopCapabilities.pickers;
   const [pickerUnsupported, setPickerUnsupported] = useState(false);
+  const effectivePickerUnsupported = pickerUnsupported || desktopPickerUnsupported;
   const [pickerRequestId, setPickerRequestId] = useState<string | null>(null);
   const pickerRequestRef = useRef<string | null>(null);
   const pickerInFlight = useRef(false);
@@ -614,6 +622,20 @@ function AgentExecutableSection({
       pickerRequestRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (!connected || desktopPickerUnsupported || typeof api.executablePickerSupport !== 'function') return;
+    let live = true;
+    api.executablePickerSupport().then(result => {
+      if (live) setPickerUnsupported(result.supported !== true);
+    }).catch(error => {
+      if (!live) return;
+      if (isExecutablePickerUnsupportedError(asConfigError(error))) {
+        setPickerUnsupported(true);
+      }
+    });
+    return () => { live = false; };
+  }, [api, connected, desktopPickerUnsupported]);
 
   useEffect(() => {
     setEditing(false);
@@ -663,7 +685,7 @@ function AgentExecutableSection({
       const next = asConfigError(error);
       pickerRequestRef.current = null;
       setPickerRequestId(null);
-      if (next.status === 404 || next.status === 501 || next.code === 'unsupported' || next.code === 'not_supported') {
+      if (isExecutablePickerUnsupportedError(next)) {
         setPickerUnsupported(true);
       } else {
         setPathError(next.message);
@@ -680,7 +702,7 @@ function AgentExecutableSection({
   }, [pickerRequestId, connected]);
 
   function browseExecutable() {
-    if (!connected || !!pending || !!switchingPath || !!pickerRequestId || pickerUnsupported) return;
+    if (!connected || !!pending || !!switchingPath || !!pickerRequestId || effectivePickerUnsupported) return;
     const requestId = newId('executable');
     setPathError('');
     pickerRequestRef.current = requestId;
@@ -891,7 +913,7 @@ function AgentExecutableSection({
                   onChange={event => { setDraft(event.target.value); if (pathError) setPathError(''); }}
                 />
               </Field>
-              {!pickerUnsupported && (
+              {!effectivePickerUnsupported && (
                 <Button
                   size="sm"
                   variant="secondary"

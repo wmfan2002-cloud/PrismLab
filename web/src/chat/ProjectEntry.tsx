@@ -11,6 +11,7 @@ import type { ApiClient, ApiError } from '../api';
 import ProjectDirectoryActions from '../projects/ProjectDirectoryActions';
 import type { ProjectRelocationState } from '../projects/types';
 import { formatShortcut } from '../search/commands';
+import { currentPlatform } from '../settings/labels';
 
 export type ProjectEntryItem = { id: string; name: string; directory: string; statusLabel?: string; closed?: boolean; pinned?: boolean; recent?: boolean };
 /** Asked for from elsewhere (the sidebar project menu): show the manual path form or the new-project form. Each object is one request. */
@@ -105,6 +106,7 @@ export default function ProjectEntry({ projects, onOpen, onTogglePin, onRegister
 
   const chooseEnabled = picker.supported === true && !busy && !formLocked;
   const quickSwitchShortcut = formatShortcut('search', 'compact');
+  const isWindows = currentPlatform() === 'windows';
 
   function renderProjectCard(project: ProjectEntryItem) {
     const pinned = project.pinned ?? localPinnedSet.has(project.id);
@@ -241,7 +243,7 @@ export default function ProjectEntry({ projects, onOpen, onTogglePin, onRegister
           )}
           <label className="project-home-path-label" htmlFor={id}>{creating ? '父目录路径' : '已有目录路径'}</label>
           <div className="project-home-path">
-            <input ref={pathInput} id={id} value={creating ? parent : directory} onChange={event => { if (creating) setParent(event.target.value); else setDirectory(event.target.value); setValidation(''); }} disabled={formLocked} aria-invalid={!!validation} autoComplete="off" spellCheck={false} placeholder={creating ? '例如 D:/projects' : '例如 D:/projects/my-research'} required/>
+            <input ref={pathInput} id={id} value={creating ? parent : directory} onChange={event => { if (creating) setParent(event.target.value); else setDirectory(event.target.value); setValidation(''); }} disabled={formLocked} aria-invalid={!!validation} autoComplete="off" spellCheck={false} placeholder={creating ? (isWindows ? '例如 D:/projects' : '例如 ~/projects') : (isWindows ? '例如 D:/projects/my-research' : '例如 ~/projects/my-research')} required/>
             {picker.supported === true && <IconButton label={creating ? '选择父目录' : '选择已有目录'} icon={<FolderOpen size={16} strokeWidth={1.75}/>} disabled={!chooseEnabled} onClick={() => picker.choose(creating ? 'parent' : 'open')}/>}
             {!creating && <Button type="submit" variant="primary" busy={busy && !locked} disabled={busy || formLocked || !valid}>打开项目<ArrowRight size={16} strokeWidth={1.75}/></Button>}
           </div>

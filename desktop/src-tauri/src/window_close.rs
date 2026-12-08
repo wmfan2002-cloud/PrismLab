@@ -890,7 +890,7 @@ fn fallback(window: &tauri::WebviewWindow, request: &CloseRequest) -> CloseDecis
 #[cfg(not(windows))]
 fn fallback(_window: &tauri::WebviewWindow, _request: &CloseRequest) -> CloseDecision {
     CloseDecision {
-        action: CloseAction::Cancel,
+        action: CloseAction::Quit,
         remember: false,
     }
 }

@@ -26,6 +26,19 @@ export function asConfigError(error: unknown): AgentConfigError {
   const base = asApiError(error); return new AgentConfigError(base.code, base.message, base.status);
 }
 
+/** True when the service reports that native executable picking is unavailable on this platform or build. */
+export function isExecutablePickerUnsupportedError(error: AgentConfigError): boolean {
+  if (error.code === 'executable_picker_busy' || error.code === 'service_stopping') return false;
+  return (
+    error.status === 404
+    || error.status === 409
+    || error.status === 501
+    || error.code === 'executable_picker_unsupported'
+    || error.code === 'unsupported'
+    || error.code === 'not_supported'
+  );
+}
+
 const READ_TIMEOUT = 12_000;
 // A native write may wait for the ACL helper (up to 30 s on the server) before answering.
 const WRITE_TIMEOUT = 45_000;
@@ -98,6 +111,7 @@ export class AgentConfigApi {
   agentUpdates() { return this.request<AgentUpdatesView>('/updates'); }
   checkAgentUpdates(force = false) { return this.request<AgentUpdatesView>('/updates/check', { force }, 'POST', WRITE_TIMEOUT); }
   runAgentUpdate(agentId: string) { return this.request<AgentUpdateRunResult>('/updates/run', { agent_id: agentId }, 'POST', UPDATE_RUN_TIMEOUT); }
+  executablePickerSupport() { return this.request<{ supported: boolean }>('/executable-picker'); }
   startExecutablePicker(body: { request_id: string }) { return this.request<ExecutablePickerResult>('/executable-picker', body, 'POST', READ_TIMEOUT); }
   executablePicker(requestId: string) { return this.request<ExecutablePickerResult>(`/executable-picker/${segment(requestId)}`); }
   antigravityOAuth() { return this.request<AntigravityOAuthView>('/agents/antigravity/oauth'); }

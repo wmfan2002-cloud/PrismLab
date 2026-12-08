@@ -6,6 +6,7 @@ import { ErrorNotice } from './ErrorNotice';
 import { useCommand, useLatest } from '../chat/useCommand';
 import CommandNotice from '../chat/CommandNotice';
 import { ConfigPath } from './ConfigPath';
+import { currentPlatform } from './labels';
 import type { BackupPreview, BackupSelection, ConfigRestoreSummary, LocalBackupList, LocalRestorePreview, LocalRestoreReceipt } from './localBackupTypes';
 
 const selectedLabel = (selection: BackupSelection) => [selection.configuration && '配置', selection.lab_state && 'Lab 状态'].filter(Boolean).join(' · ');
@@ -51,6 +52,9 @@ export default function LocalBackups({ api, connected, disabled = false, onFailu
   const [message, setMessage] = useState(''); const [action, setAction] = useState('');
   const failure = useLatest(onFailure); const command = useCommand(error => { if (error.status === 401 || error.status === 403 || error.status === 0) failure.current?.(error); });
   const locked = !connected || disabled || command.locked;
+  const restoreTerminalHint = currentPlatform() === 'windows'
+    ? '在 PowerShell 中运行下面的命令；核对终端的最新漂移预览，按 Enter 才恢复。'
+    : '在终端中运行下面的命令；核对终端的最新漂移预览，按 Enter 才恢复。';
   useEffect(() => {
     if (!connected) { setLoading(false); return; }
     let current = true; const controller = new AbortController(); setLoading(true); setError('');
@@ -91,7 +95,7 @@ export default function LocalBackups({ api, connected, disabled = false, onFailu
         {restore.configuration && <ConfigurationSummary value={restore.configuration} onOpenChannels={onOpenChannels} onOpenResources={onOpenResources}/>}
         {restore.excluded_sensitive_files > 0 && <Notice compact tone="warning">{restore.excluded_sensitive_files} 份含凭据资料没有进入备份，恢复会保留本机现存内容。</Notice>}
         <details><summary>查看 {restore.files.length} 个恢复目标</summary><ul className="local-backup-targets">{restore.files.map(file => <li key={file.path}><ConfigPath path={file.path}/><span>{file.operation === 'block_unmatched_frozen_snapshot' ? '停用不匹配的原冻结引用；原字节保留回退' : file.operation === 'restore_absence' ? '恢复为原不存在' : file.operation.includes('keep_current') ? '保留当前内容' : '恢复备份内容'}{file.backup_schema != null && ` · schema ${file.current_schema ?? '无'} → ${file.backup_schema}`}</span></li>)}</ul></details>
-        <ol><li>从服务菜单正常退出所属 Lab。</li><li>在 PowerShell 中运行下面的命令；核对终端的最新漂移预览，按 Enter 才恢复。</li><li>用原启动入口重新打开 Lab，查看恢复回执和待补充项。</li></ol>
+        <ol><li>从服务菜单正常退出所属 Lab。</li><li>{restoreTerminalHint}</li><li>用原启动入口重新打开 Lab，查看恢复回执和待补充项。</li></ol>
         <CopyCommand command={restore.restore_command} label="恢复命令"/>
       </div>}
     </>}

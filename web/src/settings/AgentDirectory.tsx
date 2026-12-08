@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, Check, CircleCheck, Copy, Download, ExternalLink, FolderInput, FolderOpen, RefreshCw, Search, Terminal, X } from 'lucide-react';
 import { ApiError, asApiError, newId, type ApiClient, type RuntimeVersionCheck } from '../api';
 import { capabilityClass, capabilityLabel, capabilityName } from '../capabilities';
@@ -7,7 +7,8 @@ import AgentAvatar from '../chat/AgentAvatar';
 import AgentVersionEvidence, { type InstalledAgentVersion } from '../chat/AgentVersionEvidence';
 import type { LoginStatus, RuntimeOption } from '../chat/types';
 import { Button, EmptyState, Field, IconButton, Modal, ModalFooter, Notice, publishToast } from '../ui';
-import { asConfigError, type AgentConfigApi, type AgentConfigError } from './api';
+import { asConfigError, isExecutablePickerUnsupportedError, type AgentConfigApi, type AgentConfigError } from './api';
+import { getDesktopCapabilities, isTauriDesktop, subscribeDesktopCapabilities } from '../shell/desktopBridge';
 import { ErrorNotice } from './ErrorNotice';
 import { INSTALL_METHOD, currentPlatform, diagnosticLabel, isCustomAgent } from './labels';
 import type { AgentEntry, AgentUpdateInfo, AgentUpdateRunResult, AgentUpdatesView, AppliedView, Catalog, ConfigRuntime, Detections, DiscoveryItem, ExecutablePickerResult, InstallGuide, ScanView } from './types';
@@ -513,7 +514,14 @@ function AgentDetection({ api, agent, detection, platform, connected, busy, chec
   const [switchingPath, setSwitchingPath] = useState<string | null>(null);
   const [pathError, setPathError] = useState('');
   const [pathStatus, setPathStatus] = useState('');
+  const desktopCapabilities = useSyncExternalStore(
+    subscribeDesktopCapabilities,
+    getDesktopCapabilities,
+    getDesktopCapabilities,
+  );
+  const desktopPickerUnsupported = isTauriDesktop() && !desktopCapabilities.pickers;
   const [pickerUnsupported, setPickerUnsupported] = useState(false);
+  const effectivePickerUnsupported = pickerUnsupported || desktopPickerUnsupported;
   const [pickerRequestId, setPickerRequestId] = useState<string | null>(null);
   const pickerRequestRef = useRef<string | null>(null);
   const pickerInFlight = useRef(false);
@@ -525,6 +533,19 @@ function AgentDetection({ api, agent, detection, platform, connected, busy, chec
       pickerRequestRef.current = null;
     };
   }, []);
+  useEffect(() => {
+    if (!connected || desktopPickerUnsupported || typeof api.executablePickerSupport !== 'function') return;
+    let live = true;
+    api.executablePickerSupport().then(result => {
+      if (live) setPickerUnsupported(result.supported !== true);
+    }).catch(error => {
+      if (!live) return;
+      if (isExecutablePickerUnsupportedError(asConfigError(error))) {
+        setPickerUnsupported(true);
+      }
+    });
+    return () => { live = false; };
+  }, [api, connected, desktopPickerUnsupported]);
   const found = detection?.status === 'found';
   const manualPath = detection?.method === 'manual' && detection.path ? detection.path : null;
   const others = found ? (detection.executables ?? []).filter(entry => entry.path !== detection.path) : [];
@@ -563,7 +584,7 @@ function AgentDetection({ api, agent, detection, platform, connected, busy, chec
       const next = asConfigError(error);
       pickerRequestRef.current = null;
       setPickerRequestId(null);
-      if (next.status === 404 || next.status === 501 || next.code === 'unsupported' || next.code === 'not_supported') {
+      if (isExecutablePickerUnsupportedError(next)) {
         setPickerUnsupported(true);
       } else {
         setPathError(next.message);
@@ -578,7 +599,7 @@ function AgentDetection({ api, agent, detection, platform, connected, busy, chec
     return () => window.clearInterval(timer);
   }, [pickerRequestId, connected]);
   function browseExecutable() {
-    if (!connected || !!pending || !!switchingPath || !!pickerRequestId || pickerUnsupported) return;
+    if (!connected || !!pending || !!switchingPath || !!pickerRequestId || effectivePickerUnsupported) return;
     const requestId = newId('executable');
     setPathError('');
     pickerRequestRef.current = requestId;
@@ -689,7 +710,7 @@ function AgentDetection({ api, agent, detection, platform, connected, busy, chec
               onChange={event => { setDraft(event.target.value); if (pathError) setPathError(''); }}
             />
           </Field>
-          {!pickerUnsupported && (
+          {!effectivePickerUnsupported && (
             <Button
               size="sm"
               variant="secondary"

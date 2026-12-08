@@ -382,7 +382,11 @@ mod tests {
     }
 
     impl RecordedCalls {
-        fn wait_for_len(&self, expected: usize, timeout: Duration) -> Vec<(bool, thread::ThreadId)> {
+        fn wait_for_len(
+            &self,
+            expected: usize,
+            timeout: Duration,
+        ) -> Vec<(bool, thread::ThreadId)> {
             let deadline = Instant::now() + timeout;
             let mut events = self.events.lock().unwrap();
             while events.len() < expected {

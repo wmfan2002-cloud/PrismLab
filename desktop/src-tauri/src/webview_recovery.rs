@@ -7,6 +7,8 @@
 //!
 //! Only the narrow `#[cfg(windows)]` COM interop helpers relax `unsafe_code = "deny"`.
 
+#![cfg_attr(not(windows), allow(dead_code))]
+
 use std::{
     collections::VecDeque,
     fmt,
@@ -18,9 +20,7 @@ use std::{
 
 use url::Url;
 
-#[cfg_attr(not(windows), allow(dead_code))]
 pub const LOG_FILE_NAME: &str = "desktop-webview-recovery.log";
-#[cfg_attr(not(windows), allow(dead_code))]
 pub const MAX_LOG_BYTES: usize = 64 * 1024;
 pub const MAX_RELOADS_PER_WINDOW: usize = 3;
 pub const GPU_RELOAD_THRESHOLD: usize = 2;
@@ -298,7 +298,6 @@ pub fn format_diagnostic_line(
     line
 }
 
-#[cfg_attr(not(windows), allow(dead_code))]
 pub fn format_event_error_line(now: SystemTime, event: &str, stage: &str, detail: &str) -> String {
     let clean: String = detail
         .split("http://")

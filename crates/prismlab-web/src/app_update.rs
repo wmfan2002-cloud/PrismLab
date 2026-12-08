@@ -366,11 +366,39 @@ fn parse_changelog_bytes(bytes: &[u8]) -> Option<Vec<ChangelogEntry>> {
     (!clean.is_empty()).then_some(clean)
 }
 
+fn current_platform_key() -> Option<&'static str> {
+    match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("windows", "x86_64") => Some("windows-x86_64"),
+        ("linux", "x86_64") => Some("linux-x86_64"),
+        ("linux", "aarch64") => Some("linux-aarch64"),
+        ("macos", "aarch64") => Some("darwin-aarch64"),
+        ("macos", "x86_64") => Some("darwin-x86_64"),
+        _ if cfg!(windows) => Some("windows-x86_64"),
+        _ => None,
+    }
+}
+
 fn manifest_view(
     bytes: &[u8],
     manifest_url: &str,
     configured: bool,
     checked_at_ms: u64,
+) -> AppUpdateView {
+    manifest_view_for_platform(
+        bytes,
+        manifest_url,
+        configured,
+        checked_at_ms,
+        current_platform_key(),
+    )
+}
+
+fn manifest_view_for_platform(
+    bytes: &[u8],
+    manifest_url: &str,
+    configured: bool,
+    checked_at_ms: u64,
+    platform_key: Option<&str>,
 ) -> AppUpdateView {
     let mut view = initial_view();
     view.manifest_url = manifest_label(manifest_url);
@@ -388,10 +416,13 @@ fn manifest_view(
         return fail_view(view, "更新清单中的版本号无效。".to_owned());
     };
 
-    let platform_entry = manifest
-        .platforms
-        .as_ref()
-        .and_then(|platforms| platforms.get("windows-x86_64"))
+    let platform_entry = platform_key
+        .and_then(|key| {
+            manifest
+                .platforms
+                .as_ref()
+                .and_then(|platforms| platforms.get(key))
+        })
         .filter(|platform| platform.sha256.as_deref().is_some_and(valid_sha256))
         .filter(|platform| safe_web_url(&platform.url).is_some());
     let platform_download = platform_entry.map(|platform| platform.url.clone());
@@ -1217,7 +1248,7 @@ async fn open_download(
     Ok(Json(json!({"opened": true, "url": url})))
 }
 
-fn open_in_system_browser(url: &str) -> std::io::Result<()> {
+pub(crate) fn open_in_system_browser(url: &str) -> std::io::Result<()> {
     #[cfg(windows)]
     let mut command = {
         let windows = std::env::var_os("WINDIR")
@@ -1255,8 +1286,9 @@ fn open_in_system_browser(url: &str) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::{
-        DEFAULT_MANIFEST_URL, UpdateStatus, compare_versions, derive_sibling_changelog_url,
-        initial_view, is_placeholder_url, manifest_view, parse_changelog_bytes, safe_web_url,
+        DEFAULT_MANIFEST_URL, DEFAULT_RELEASE_PAGE_URL, UpdateStatus, compare_versions,
+        current_platform_key, derive_sibling_changelog_url, initial_view, is_placeholder_url,
+        manifest_view, manifest_view_for_platform, parse_changelog_bytes, safe_web_url,
         sanitize_version_for_filename, unconfigured_view,
     };
 
@@ -1300,7 +1332,7 @@ mod tests {
 
     #[test]
     fn parses_available_and_up_to_date_manifests_with_sha256_and_changelog() {
-        let available = br###"{"version":"9.9.9","pub_date":"2026-11-26T00:00:00Z","notes":"## Fixes","platforms":{"windows-x86_64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_x64-setup.exe","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}}}"###;
+        let available = br###"{"version":"9.9.9","pub_date":"2026-11-26T00:00:00Z","notes":"## Fixes","platforms":{"windows-x86_64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_x64-setup.exe","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"linux-x86_64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_linux_x86_64-cli.tar.gz","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"linux-aarch64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_linux_aarch64-cli.tar.gz","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"darwin-aarch64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_darwin_aarch64-cli.tar.gz","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"darwin-x86_64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_darwin_x86_64-cli.tar.gz","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}}}"###;
         let view = manifest_view(
             available,
             "https://prismlab.wmxs.tech/updates/latest.json",
@@ -1330,6 +1362,92 @@ mod tests {
             Some("https://updates.example/installer.exe")
         );
         assert!(!view.can_in_app_install);
+    }
+
+    #[test]
+    fn selects_linux_platforms_and_never_falls_back_when_platform_is_missing() {
+        #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+        assert_eq!(current_platform_key(), Some("windows-x86_64"));
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        assert_eq!(current_platform_key(), Some("linux-x86_64"));
+        #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+        assert_eq!(current_platform_key(), Some("linux-aarch64"));
+
+        let multi = br###"{
+            "version":"9.9.9",
+            "download_url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_x64-setup.exe",
+            "platforms":{
+                "windows-x86_64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_x64-setup.exe","sha256":"1111111111111111111111111111111111111111111111111111111111111111"},
+                "linux-x86_64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_linux_x86_64-cli.tar.gz","sha256":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"},
+                "linux-aarch64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_linux_aarch64-cli.tar.gz","sha256":"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"}
+            }
+        }"###;
+
+        let x64 = manifest_view_for_platform(
+            multi,
+            "https://prismlab.wmxs.tech/updates/latest.json",
+            true,
+            10,
+            Some("linux-x86_64"),
+        );
+        assert_eq!(x64.status, UpdateStatus::Available);
+        assert_eq!(
+            x64.download_url.as_deref(),
+            Some("https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_linux_x86_64-cli.tar.gz")
+        );
+        assert_eq!(
+            x64.download_sha256.as_deref(),
+            Some("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+        );
+        #[cfg(not(windows))]
+        assert!(!x64.can_in_app_install);
+
+        let arm64 = manifest_view_for_platform(
+            multi,
+            "https://prismlab.wmxs.tech/updates/latest.json",
+            true,
+            11,
+            Some("linux-aarch64"),
+        );
+        assert_eq!(arm64.status, UpdateStatus::Available);
+        assert_eq!(
+            arm64.download_url.as_deref(),
+            Some("https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_linux_aarch64-cli.tar.gz")
+        );
+        assert_eq!(
+            arm64.download_sha256.as_deref(),
+            Some("cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc")
+        );
+
+        let windows_only = br###"{
+            "version":"9.9.9",
+            "download_url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_x64-setup.exe",
+            "platforms":{
+                "windows-x86_64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_x64-setup.exe","sha256":"1111111111111111111111111111111111111111111111111111111111111111"}
+            }
+        }"###;
+        for target in [
+            Some("linux-x86_64"),
+            Some("linux-aarch64"),
+            Some("darwin-aarch64"),
+            None,
+        ] {
+            let view = manifest_view_for_platform(
+                windows_only,
+                "https://prismlab.wmxs.tech/updates/latest.json",
+                true,
+                12,
+                target,
+            );
+            assert_eq!(view.status, UpdateStatus::Available);
+            assert_eq!(view.download_url, None);
+            assert_eq!(view.download_sha256, None);
+            assert!(!view.can_in_app_install);
+            assert_eq!(
+                view.release_page_url.as_deref(),
+                Some(DEFAULT_RELEASE_PAGE_URL)
+            );
+        }
     }
 
     #[test]

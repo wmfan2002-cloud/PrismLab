@@ -1290,3 +1290,11 @@ async fn restore_preview(
 pub fn run_local_backup_cli() -> std::process::ExitCode {
     restore::run_cli()
 }
+
+/// Runs the local backup CLI with caller-supplied arguments starting with
+/// `LOCAL_BACKUP_ARGUMENT`, preserving every preview/confirm/restore safeguard.
+pub fn run_local_backup_cli_with_args(
+    args: impl IntoIterator<Item = std::ffi::OsString>,
+) -> std::process::ExitCode {
+    restore::run_cli_with_args(args)
+}

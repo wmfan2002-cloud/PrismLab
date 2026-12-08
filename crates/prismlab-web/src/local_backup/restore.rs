@@ -1304,7 +1304,11 @@ fn execute(arguments: Arguments) -> Result<Value, ApiError> {
 }
 
 pub(super) fn run_cli() -> ExitCode {
-    match arguments(std::env::args_os().skip(1)).and_then(execute) {
+    run_cli_with_args(std::env::args_os().skip(1))
+}
+
+pub(super) fn run_cli_with_args(args: impl IntoIterator<Item = OsString>) -> ExitCode {
+    match arguments(args.into_iter()).and_then(execute) {
         Ok(value) => {
             println!(
                 "{}",
