@@ -36,6 +36,14 @@ const INSTALLER_LIMIT: u64 = 256 * 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
 const MAX_CHANGELOG_ENTRIES: usize = 24;
+const STALE_PART_AGE: Duration = Duration::from_secs(10 * 60);
+const STALE_INSTALLER_AGE: Duration = Duration::from_secs(24 * 60 * 60);
+#[cfg(not(test))]
+const STARTUP_CLEANUP_RETRY_ATTEMPTS: usize = 5;
+#[cfg(not(test))]
+const STARTUP_CLEANUP_RETRY_DELAY: Duration = Duration::from_secs(2);
+const REAPER_CLEANUP_RETRY_ATTEMPTS: usize = 6;
+const REAPER_CLEANUP_RETRY_DELAY: Duration = Duration::from_millis(500);
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -169,6 +177,8 @@ enum ChangelogPayload {
 }
 
 pub(crate) fn routes() -> Router {
+    #[cfg(not(test))]
+    spawn_startup_cleanup();
     let state = AppUpdateState {
         view: Arc::new(Mutex::new(initial_view())),
         verified_installer: Arc::new(Mutex::new(None)),
@@ -617,8 +627,21 @@ fn run_verified_download(
         }
     };
     let final_path = dir.join(&file_name);
-    let part_path = dir.join(format!("{file_name}.part"));
-    let headers_path = dir.join(format!("{file_name}.headers"));
+    let part_name = format!("{file_name}.part");
+    let headers_name = format!("{file_name}.headers");
+    let part_path = dir.join(&part_name);
+    let headers_path = dir.join(&headers_name);
+
+    // Sweep older installer artifacts before writing the new download so the
+    // updates cache never accumulates stale installers across upgrades.
+    cleanup_stale_files_except(
+        &dir,
+        &[
+            file_name.as_str(),
+            part_name.as_str(),
+            headers_name.as_str(),
+        ],
+    );
 
     let _ = fs::remove_file(&part_path);
     let _ = fs::remove_file(&headers_path);
@@ -818,7 +841,7 @@ async fn install_update(
         })?;
 
     let launch_item = verified.clone();
-    tokio::task::spawn_blocking(move || verify_and_launch_installer(&launch_item))
+    let launched = tokio::task::spawn_blocking(move || verify_and_launch_installer(&launch_item))
         .await
         .map_err(|_| ApiError::storage())?
         .map_err(|message| ApiError {
@@ -832,6 +855,22 @@ async fn install_update(
         view.download.error = None;
     }
 
+    let reaper_state = state.clone();
+    let reaper_version = verified.version.clone();
+    let reaper_sha256 = verified.sha256.clone();
+    let _ = thread::Builder::new()
+        .name("prismlab-update-installer-reaper".to_owned())
+        .spawn(move || {
+            reap_and_cleanup_installer(
+                launched,
+                reaper_state,
+                &reaper_version,
+                &reaper_sha256,
+                REAPER_CLEANUP_RETRY_ATTEMPTS,
+                REAPER_CLEANUP_RETRY_DELAY,
+            );
+        });
+
     Ok(Json(json!({
         "launched": true,
         "version": verified.version,
@@ -839,7 +878,15 @@ async fn install_update(
     })))
 }
 
-fn verify_and_launch_installer(item: &VerifiedInstaller) -> Result<(), &'static str> {
+struct LaunchedInstaller {
+    child: Child,
+    canonical_dir: PathBuf,
+    canonical_file: PathBuf,
+}
+
+fn verify_and_launch_installer(
+    item: &VerifiedInstaller,
+) -> Result<LaunchedInstaller, &'static str> {
     let dir = ensure_updates_directory().map_err(|_| "更新目录不可用，请重新下载。")?;
     let canonical_dir = fs::canonicalize(&dir).map_err(|_| "更新目录不可用，请重新下载。")?;
     let metadata =
@@ -864,10 +911,200 @@ fn verify_and_launch_installer(item: &VerifiedInstaller) -> Result<(), &'static 
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    command
+    let child = command
         .spawn()
         .map_err(|_| "无法启动安装程序，请尝试在浏览器中手动下载安装。")?;
-    Ok(())
+    Ok(LaunchedInstaller {
+        child,
+        canonical_dir,
+        canonical_file,
+    })
+}
+
+fn reap_and_cleanup_installer(
+    mut launched: LaunchedInstaller,
+    state: AppUpdateState,
+    version: &str,
+    sha256: &str,
+    retry_attempts: usize,
+    retry_delay: Duration,
+) {
+    let _ = launched.child.wait();
+    for attempt in 0..retry_attempts.max(1) {
+        if remove_managed_installer_file(&launched.canonical_dir, &launched.canonical_file)
+            || !launched.canonical_file.exists()
+        {
+            break;
+        }
+        if attempt + 1 < retry_attempts && !retry_delay.is_zero() {
+            thread::sleep(retry_delay);
+        }
+    }
+    if let Ok(mut verified) = state.verified_installer.lock()
+        && verified
+            .as_ref()
+            .is_some_and(|item| item.sha256 == sha256 && item.version == version)
+    {
+        *verified = None;
+    }
+    if let Ok(mut view) = state.view.lock()
+        && view.download.phase == DownloadPhase::Installing
+        && view.download.version.as_deref() == Some(version)
+    {
+        view.download = AppUpdateDownloadState::default();
+    }
+}
+
+#[cfg(not(test))]
+fn spawn_startup_cleanup() {
+    let _ = thread::Builder::new()
+        .name("prismlab-update-cleanup".to_owned())
+        .spawn(|| {
+            let root = default_updates_root();
+            for attempt in 0..STARTUP_CLEANUP_RETRY_ATTEMPTS {
+                let remaining_installed = cleanup_updates_directory_in(
+                    &root,
+                    env!("CARGO_PKG_VERSION"),
+                    SystemTime::now(),
+                );
+                if remaining_installed == 0 || attempt + 1 >= STARTUP_CLEANUP_RETRY_ATTEMPTS {
+                    break;
+                }
+                thread::sleep(STARTUP_CLEANUP_RETRY_DELAY);
+            }
+        });
+}
+
+fn is_managed_temp_artifact(file_name: &str) -> bool {
+    file_name.starts_with("PrismLab_")
+        && (file_name.ends_with(".part") || file_name.ends_with(".headers"))
+}
+
+fn is_managed_installer_artifact(file_name: &str) -> bool {
+    file_name.starts_with("PrismLab_")
+        && (file_name.ends_with(".exe")
+            || file_name.ends_with(".msi")
+            || file_name.ends_with(".dmg")
+            || file_name.ends_with(".deb")
+            || file_name.ends_with(".AppImage")
+            || file_name.ends_with(".tar.gz"))
+}
+
+fn is_managed_update_artifact(file_name: &str) -> bool {
+    is_managed_temp_artifact(file_name) || is_managed_installer_artifact(file_name)
+}
+
+fn parse_artifact_version(file_name: &str) -> Option<String> {
+    let rest = file_name.strip_prefix("PrismLab_")?;
+    let raw_version = rest.split('_').next()?;
+    sanitize_version_for_filename(raw_version)
+}
+
+fn remove_managed_installer_file(canonical_dir: &Path, path: &Path) -> bool {
+    let Some(file_name) = path.file_name().and_then(|name| name.to_str()) else {
+        return false;
+    };
+    if !is_managed_update_artifact(file_name) {
+        return false;
+    }
+    let Ok(metadata) = fs::symlink_metadata(path) else {
+        return false;
+    };
+    if metadata.file_type().is_symlink() || !metadata.is_file() {
+        return false;
+    }
+    let Ok(canonical_file) = fs::canonicalize(path) else {
+        return false;
+    };
+    if !canonical_file.starts_with(canonical_dir) {
+        return false;
+    }
+    fs::remove_file(&canonical_file).is_ok()
+}
+
+/// Removes already-installed (`<= current_version`) and stale/orphaned update
+/// files from `dir` without following symlinks or touching unrelated files.
+/// Returns the number of already-installed installers that could not yet be
+/// removed (for example, while an NSIS installer process is still exiting).
+fn cleanup_updates_directory_in(dir: &Path, current_version: &str, now: SystemTime) -> usize {
+    let Ok(dir_meta) = fs::symlink_metadata(dir) else {
+        return 0;
+    };
+    if dir_meta.file_type().is_symlink() || !dir_meta.is_dir() {
+        return 0;
+    }
+    let Ok(canonical_dir) = fs::canonicalize(dir) else {
+        return 0;
+    };
+    let Ok(entries) = fs::read_dir(&canonical_dir) else {
+        return 0;
+    };
+
+    let mut remaining_installed = 0usize;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Some(file_name) = path.file_name().and_then(|name| name.to_str()) else {
+            continue;
+        };
+        if !is_managed_update_artifact(file_name) {
+            continue;
+        }
+        let Ok(meta) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if meta.file_type().is_symlink() || !meta.is_file() {
+            continue;
+        }
+        let age = meta
+            .modified()
+            .ok()
+            .and_then(|modified| now.duration_since(modified).ok());
+
+        if is_managed_temp_artifact(file_name) {
+            if age.is_none_or(|elapsed| elapsed >= STALE_PART_AGE) {
+                let _ = remove_managed_installer_file(&canonical_dir, &path);
+            }
+            continue;
+        }
+
+        let already_installed = parse_artifact_version(file_name)
+            .and_then(|ver| compare_versions(&ver, current_version))
+            .is_some_and(|order| order != Ordering::Greater);
+
+        if already_installed {
+            if !remove_managed_installer_file(&canonical_dir, &path) && path.exists() {
+                remaining_installed += 1;
+            }
+        } else if age.is_none_or(|elapsed| elapsed >= STALE_INSTALLER_AGE) {
+            let _ = remove_managed_installer_file(&canonical_dir, &path);
+        }
+    }
+    remaining_installed
+}
+
+fn cleanup_stale_files_except(dir: &Path, keep_names: &[&str]) {
+    let Ok(dir_meta) = fs::symlink_metadata(dir) else {
+        return;
+    };
+    if dir_meta.file_type().is_symlink() || !dir_meta.is_dir() {
+        return;
+    }
+    let Ok(canonical_dir) = fs::canonicalize(dir) else {
+        return;
+    };
+    let Ok(entries) = fs::read_dir(&canonical_dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Some(file_name) = path.file_name().and_then(|name| name.to_str()) else {
+            continue;
+        };
+        if keep_names.contains(&file_name) || !is_managed_update_artifact(file_name) {
+            continue;
+        }
+        let _ = remove_managed_installer_file(&canonical_dir, &path);
+    }
 }
 
 fn ensure_updates_directory() -> Result<PathBuf, String> {
@@ -1477,5 +1714,154 @@ mod tests {
         assert!(safe_web_url("file:///tmp/latest.json").is_none());
         assert!(safe_web_url("https://user@example.com/latest.json").is_none());
         assert!(safe_web_url("https://updates.example/latest.json#fragment").is_none());
+    }
+
+    #[test]
+    fn startup_cleanup_removes_installed_and_stale_installers_only() {
+        let root =
+            std::env::temp_dir().join(format!("prismlab-update-cleanup-test-{}", super::now_ms()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+
+        let installed_same = root.join("PrismLab_0.2.12_x64-setup.exe");
+        let installed_older = root.join("PrismLab_0.2.11_x64-setup.exe");
+        let installed_linux = root.join("PrismLab_0.2.12_amd64.deb");
+        let newer_fresh = root.join("PrismLab_0.2.13_x64-setup.exe");
+        let fresh_part = root.join("PrismLab_0.2.13_x64-setup.exe.part");
+        let unrelated = root.join("user-notes.txt");
+        let nested_dir = root.join("PrismLab_0.2.12_x64-setup.exe-dir");
+
+        for path in [
+            &installed_same,
+            &installed_older,
+            &installed_linux,
+            &newer_fresh,
+            &fresh_part,
+            &unrelated,
+        ] {
+            std::fs::write(path, b"payload").unwrap();
+        }
+        std::fs::create_dir_all(&nested_dir).unwrap();
+
+        let now = std::time::SystemTime::now();
+        let remaining = super::cleanup_updates_directory_in(&root, "0.2.12", now);
+        assert_eq!(remaining, 0);
+        assert!(!installed_same.exists());
+        assert!(!installed_older.exists());
+        assert!(!installed_linux.exists());
+        // Fresh future download and active part file are preserved during immediate startup.
+        assert!(newer_fresh.exists());
+        assert!(fresh_part.exists());
+        // Unrelated user files and directories are never touched.
+        assert!(unrelated.exists());
+        assert!(nested_dir.exists());
+
+        // Once stale (> 24h), abandoned future installers and orphaned .part files are cleaned up.
+        let future = now + std::time::Duration::from_secs(25 * 60 * 60);
+        let remaining = super::cleanup_updates_directory_in(&root, "0.2.12", future);
+        assert_eq!(remaining, 0);
+        assert!(!newer_fresh.exists());
+        assert!(!fresh_part.exists());
+        assert!(unrelated.exists());
+        assert!(nested_dir.exists());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn pre_download_sweep_removes_previous_versions_and_keeps_active_targets() {
+        let root =
+            std::env::temp_dir().join(format!("prismlab-update-sweep-test-{}", super::now_ms()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+
+        let old_exe = root.join("PrismLab_0.2.11_x64-setup.exe");
+        let old_part = root.join("PrismLab_0.2.11_x64-setup.exe.part");
+        let current_part = root.join("PrismLab_0.2.13_x64-setup.exe.part");
+        let unrelated = root.join("keep.txt");
+        for path in [&old_exe, &old_part, &current_part, &unrelated] {
+            std::fs::write(path, b"payload").unwrap();
+        }
+
+        super::cleanup_stale_files_except(
+            &root,
+            &[
+                "PrismLab_0.2.13_x64-setup.exe",
+                "PrismLab_0.2.13_x64-setup.exe.part",
+                "PrismLab_0.2.13_x64-setup.exe.headers",
+            ],
+        );
+        assert!(!old_exe.exists());
+        assert!(!old_part.exists());
+        assert!(current_part.exists());
+        assert!(unrelated.exists());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn installer_reaper_deletes_installer_and_resets_state_after_exit() {
+        let root =
+            std::env::temp_dir().join(format!("prismlab-update-reaper-test-{}", super::now_ms()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let canonical_dir = std::fs::canonicalize(&root).unwrap();
+        let installer_path = canonical_dir.join("PrismLab_0.2.13_x64-setup.exe");
+        std::fs::write(&installer_path, b"fake installer").unwrap();
+        let canonical_file = std::fs::canonicalize(&installer_path).unwrap();
+
+        let mut child_cmd = if cfg!(windows) {
+            let mut cmd = std::process::Command::new("cmd.exe");
+            cmd.args(["/C", "exit", "0"]);
+            cmd
+        } else {
+            let mut cmd = std::process::Command::new("sh");
+            cmd.args(["-c", "exit 0"]);
+            cmd
+        };
+        let child = child_cmd
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+
+        let mut view = initial_view();
+        view.download.phase = super::DownloadPhase::Installing;
+        view.download.version = Some("0.2.13".to_owned());
+        view.download.file_name = Some("PrismLab_0.2.13_x64-setup.exe".to_owned());
+        let state = super::AppUpdateState {
+            view: std::sync::Arc::new(std::sync::Mutex::new(view)),
+            verified_installer: std::sync::Arc::new(std::sync::Mutex::new(Some(
+                super::VerifiedInstaller {
+                    version: "0.2.13".to_owned(),
+                    sha256: "a".repeat(64),
+                    path: canonical_file.clone(),
+                    file_name: "PrismLab_0.2.13_x64-setup.exe".to_owned(),
+                },
+            ))),
+        };
+
+        super::reap_and_cleanup_installer(
+            super::LaunchedInstaller {
+                child,
+                canonical_dir,
+                canonical_file: canonical_file.clone(),
+            },
+            state.clone(),
+            "0.2.13",
+            &"a".repeat(64),
+            3,
+            std::time::Duration::from_millis(10),
+        );
+
+        assert!(!canonical_file.exists());
+        assert!(state.verified_installer.lock().unwrap().is_none());
+        assert_eq!(
+            state.view.lock().unwrap().download.phase,
+            super::DownloadPhase::Idle
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
