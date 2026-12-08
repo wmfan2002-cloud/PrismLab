@@ -50,6 +50,8 @@ export type AppPreferences = {
   closeToTray: boolean;
   alwaysOnTop: boolean;
   keepAwake: KeepAwakeMode;
+  /** Hidden developer-only roadmap & implementation-status view in Settings (default false for release users). */
+  developerMode: boolean;
 };
 
 export const DESKTOP_TITLEBAR_READY = 'prismlab:desktop-titlebar-ready';
@@ -220,6 +222,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   closeToTray: false,
   alwaysOnTop: false,
   keepAwake: 'off',
+  developerMode: false,
 };
 
 type PreferenceState = { values: AppPreferences; persisted: boolean };
@@ -257,6 +260,7 @@ function read(): PreferenceState {
       closeToTray: closeBehavior === 'tray',
       alwaysOnTop: stored?.alwaysOnTop === true,
       keepAwake: normalizeKeepAwake(stored?.keepAwake),
+      developerMode: stored?.developerMode === true,
     } };
   } catch { return { values: { ...DEFAULT_PREFERENCES, notifications: { ...DEFAULT_PREFERENCES.notifications } }, persisted: false }; }
 }
@@ -370,6 +374,7 @@ export function updateAppPreferences(patch: Partial<AppPreferences>) {
     closeToTray: closeBehavior === 'tray',
     alwaysOnTop: patch.alwaysOnTop !== undefined ? patch.alwaysOnTop === true : state.values.alwaysOnTop,
     keepAwake: patch.keepAwake !== undefined ? normalizeKeepAwake(patch.keepAwake) : state.values.keepAwake,
+    developerMode: patch.developerMode !== undefined ? patch.developerMode === true : state.values.developerMode,
   };
   let persisted = true;
   try {

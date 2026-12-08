@@ -1,6 +1,6 @@
 import { getDesktopShellCapabilities, isDesktopShell } from './preferences';
 
-export type SettingsTab =
+export type ReleaseSettingsTab =
   | 'general'
   | 'appearance'
   | 'shortcuts'
@@ -11,9 +11,37 @@ export type SettingsTab =
   | 'system'
   | 'about';
 
+export type DeveloperSettingsTab =
+  | 'dev-roadmap'
+  | 'dev-usage'
+  | 'dev-extensions'
+  | 'dev-workspaces'
+  | 'dev-network'
+  | 'dev-remote'
+  | 'dev-privacy'
+  | 'dev-i18n';
+
+export type SettingsTab = ReleaseSettingsTab | DeveloperSettingsTab;
+
+/** Release-facing settings have zero planned stub tabs; roadmap views live behind hidden Developer Mode. */
 export type PlannedSettingsTab = never;
 
 export const PLANNED_SETTINGS_TABS: ReadonlySet<SettingsTab> = new Set<SettingsTab>();
+
+export const DEVELOPER_SETTINGS_TABS: ReadonlySet<SettingsTab> = new Set<SettingsTab>([
+  'dev-roadmap',
+  'dev-usage',
+  'dev-extensions',
+  'dev-workspaces',
+  'dev-network',
+  'dev-remote',
+  'dev-privacy',
+  'dev-i18n',
+]);
+
+export function isDeveloperSettingsTab(tab: SettingsTab): tab is DeveloperSettingsTab {
+  return DEVELOPER_SETTINGS_TABS.has(tab);
+}
 
 export function isPlannedSettingsTab(tab: SettingsTab): tab is PlannedSettingsTab {
   return PLANNED_SETTINGS_TABS.has(tab);
@@ -57,12 +85,22 @@ const LEGACY_TAB_MAP: Record<string, SettingsTab> = {
   system: 'system',
   data: 'system',
   about: 'about',
+  'dev-roadmap': 'dev-roadmap',
+  'dev-usage': 'dev-usage',
+  'dev-extensions': 'dev-extensions',
+  'dev-workspaces': 'dev-workspaces',
+  'dev-network': 'dev-network',
+  'dev-remote': 'dev-remote',
+  'dev-privacy': 'dev-privacy',
+  'dev-i18n': 'dev-i18n',
 };
 
-/** Maps both current and legacy tab identifiers onto the active 9-section settings architecture. */
-export function normalizeSettingsTab(tab?: string | null): SettingsTab {
+/** Maps both current and legacy tab identifiers onto the active settings architecture. */
+export function normalizeSettingsTab(tab?: string | null, includeDeveloper = false): SettingsTab {
   if (!tab) return 'general';
-  return LEGACY_TAB_MAP[tab] ?? 'general';
+  const mapped = LEGACY_TAB_MAP[tab] ?? 'general';
+  if (!includeDeveloper && isDeveloperSettingsTab(mapped)) return 'about';
+  return mapped;
 }
 
 const LEGACY_SETTING_ID_MAP: Record<string, string> = {
@@ -76,12 +114,13 @@ export function resolveSettingId(id: string): string {
   return LEGACY_SETTING_ID_MAP[id] ?? id;
 }
 
-export type SettingsGroupId = 'workbench' | 'agents' | 'system';
+export type SettingsGroupId = 'workbench' | 'agents' | 'system' | 'developer';
 
 export type SettingsNavGroup = {
   id: SettingsGroupId;
   label: string;
   tabs: readonly SettingsTab[];
+  developerOnly?: boolean;
 };
 
 export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
@@ -89,6 +128,26 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
   { id: 'agents', label: '智能体与模型', tabs: ['agents', 'providers', 'collaboration'] },
   { id: 'system', label: '工具与系统', tabs: ['browser', 'system', 'about'] },
 ];
+
+export const DEVELOPER_NAV_GROUP: SettingsNavGroup = {
+  id: 'developer',
+  label: '开发视图 · 规划进度',
+  developerOnly: true,
+  tabs: [
+    'dev-roadmap',
+    'dev-usage',
+    'dev-extensions',
+    'dev-workspaces',
+    'dev-network',
+    'dev-remote',
+    'dev-privacy',
+    'dev-i18n',
+  ],
+};
+
+export function getSettingsNavGroups(includeDeveloper = false): readonly SettingsNavGroup[] {
+  return includeDeveloper ? [...SETTINGS_NAV_GROUPS, DEVELOPER_NAV_GROUP] : SETTINGS_NAV_GROUPS;
+}
 
 export type DesktopCapabilityKey = 'any' | 'tray' | 'pin' | 'keepAwake';
 export type SettingEntry = {
@@ -102,6 +161,7 @@ export type SettingEntry = {
   desktopOnly?: boolean;
   desktopCapability?: DesktopCapabilityKey;
   webOnly?: boolean;
+  developerOnly?: boolean;
 };
 export type SettingsLocation = { id: string; request: number };
 
@@ -143,6 +203,17 @@ export const SETTINGS_CATALOG: SettingEntry[] = [
   { id: 'about-updates', tab: 'about', label: '关于与更新', description: '当前版本、应用更新与本地优先架构说明', keywords: 'about version update diagnostics architecture 关于 版本 更新 架构 诊断', scope: '应用信息' },
 ];
 
+export const DEVELOPER_SETTINGS_CATALOG: SettingEntry[] = [
+  { id: 'dev-roadmap', tab: 'dev-roadmap', label: '开发进度总览', description: '全盘功能已实装与规划中状态一览', keywords: 'developer roadmap progress status dev 开发 进度 路线图 看板 规划', scope: '开发视图', developerOnly: true },
+  { id: 'dev-usage', tab: 'dev-usage', label: '用量与额度（规划）', description: '全局 Token 趋势、多厂商额度与成本导出', keywords: 'usage quota token cost budget export 用量 额度 费用 统计 导出 规划', scope: '开发视图', developerOnly: true },
+  { id: 'dev-extensions', tab: 'dev-extensions', label: '插件与扩展（规划）', description: 'Hook 生命周期钩子、斜杠命令与扩展目录', keywords: 'extension plugin hook slash command marketplace 插件 扩展 钩子 命令 目录 规划', scope: '开发视图', developerOnly: true },
+  { id: 'dev-workspaces', tab: 'dev-workspaces', label: '工作区与清理（规划）', description: '默认目录、缓存归档与快照自动清理策略', keywords: 'workspace cleanup cache archive git worktree 工作区 清理 缓存 归档 规划', scope: '开发视图', developerOnly: true },
+  { id: 'dev-network', tab: 'dev-network', label: '网络与代理（规划）', description: '全局 HTTP/SOCKS5 代理、Agent 环境变量透传与回环规则', keywords: 'network proxy http socks no_proxy cert 网络 代理 环境变量 回环 证书 规划', scope: '开发视图', developerOnly: true },
+  { id: 'dev-remote', tab: 'dev-remote', label: '远程连接与 SSH（规划）', description: 'SSH 远端主机、WSL 映射与目录同步隧道', keywords: 'remote ssh wsl host tunnel sync 远程 主机 跳板 隧道 同步 规划', scope: '开发视图', developerOnly: true },
+  { id: 'dev-privacy', tab: 'dev-privacy', label: '隐私与安全（规划）', description: '自定义脱敏规则、命令白名单与审计保留策略', keywords: 'privacy security redact allowlist audit 隐私 安全 脱敏 白名单 审计 规划', scope: '开发视图', developerOnly: true },
+  { id: 'dev-i18n', tab: 'dev-i18n', label: '多语言（i18n · 规划）', description: '界面中英文切换、错误文案本地化与区域格式', keywords: 'i18n language locale english chinese translation 多语言 国际化 英文 中文 语言 规划', scope: '开发视图', developerOnly: true },
+];
+
 export const SETTING_TAB_LABELS: Record<SettingsTab, string> = {
   general: '常规与窗口',
   appearance: '外观与阅读',
@@ -153,18 +224,27 @@ export const SETTING_TAB_LABELS: Record<SettingsTab, string> = {
   browser: '内置浏览器与工具',
   system: '系统与数据',
   about: '关于与更新',
+  'dev-roadmap': '开发进度总览',
+  'dev-usage': '用量与额度',
+  'dev-extensions': '插件与扩展',
+  'dev-workspaces': '工作区与清理',
+  'dev-network': '网络与代理',
+  'dev-remote': '远程连接与 SSH',
+  'dev-privacy': '隐私与安全',
+  'dev-i18n': '多语言（i18n）',
 };
 
 /**
  * Returns settings entries visible in the current environment.
  * When `includeDesktop` is omitted, filters desktop-only entries against live desktop shell capabilities.
  */
-export function getSettingsCatalog(includeDesktop?: boolean): SettingEntry[] {
-  if (includeDesktop === true) return SETTINGS_CATALOG.filter(item => !item.webOnly);
-  if (includeDesktop === false) return SETTINGS_CATALOG.filter(item => !item.desktopOnly);
+export function getSettingsCatalog(includeDesktop?: boolean, includeDeveloper = false): SettingEntry[] {
+  const base = includeDeveloper ? [...SETTINGS_CATALOG, ...DEVELOPER_SETTINGS_CATALOG] : SETTINGS_CATALOG;
+  if (includeDesktop === true) return base.filter(item => !item.webOnly);
+  if (includeDesktop === false) return base.filter(item => !item.desktopOnly);
   const desktop = isDesktopShell();
   const capabilities = getDesktopShellCapabilities();
-  return SETTINGS_CATALOG.filter(item => {
+  return base.filter(item => {
     if (item.webOnly && desktop) return false;
     if (!item.desktopOnly) return true;
     if (!capabilities.available) return false;
@@ -177,10 +257,10 @@ export function getSettingsCatalog(includeDesktop?: boolean): SettingEntry[] {
   });
 }
 
-export function searchSettings(query: string, includeDesktop?: boolean): SettingEntry[] {
+export function searchSettings(query: string, includeDesktop?: boolean, includeDeveloper = false): SettingEntry[] {
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  return getSettingsCatalog(includeDesktop).filter(item =>
+  return getSettingsCatalog(includeDesktop, includeDeveloper).filter(item =>
     words.every(word => `${item.label} ${item.description} ${item.keywords} ${SETTING_TAB_LABELS[item.tab]}`.toLocaleLowerCase().includes(word)),
   );
 }

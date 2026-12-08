@@ -1185,6 +1185,7 @@ export interface AppUpdateSettingsRowProps {
   api?: AppUpdateApi | null;
   connected?: boolean;
   disabled?: boolean;
+  onVersionTap?: () => void;
 }
 
 /**
@@ -1195,6 +1196,7 @@ export function AppUpdateSettingsRow({
   api,
   connected,
   disabled = false,
+  onVersionTap,
 }: AppUpdateSettingsRowProps) {
   const snapshot = useAppUpdateState();
   const effectiveConnected = connected ?? snapshot.connected;
@@ -1248,9 +1250,21 @@ export function AppUpdateSettingsRow({
             <div className="preference-title-row">
               <h3 id="preference-app-update">应用更新</h3>
               {badgeLabel && (
-                <span className="setting-badge" data-badge={isAvailable ? 'custom' : 'default'}>
-                  {badgeLabel}
-                </span>
+                onVersionTap ? (
+                  <button
+                    type="button"
+                    className="setting-badge dev-mode-version-trigger"
+                    data-badge={isAvailable ? 'custom' : 'default'}
+                    aria-label={`当前版本号 ${badgeLabel}`}
+                    onClick={onVersionTap}
+                  >
+                    {badgeLabel}
+                  </button>
+                ) : (
+                  <span className="setting-badge" data-badge={isAvailable ? 'custom' : 'default'}>
+                    {badgeLabel}
+                  </span>
+                )
               )}
             </div>
             <p>{description}</p>

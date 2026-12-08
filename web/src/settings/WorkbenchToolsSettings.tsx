@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Code2,
   Compass,
   ExternalLink,
   Globe,
@@ -14,11 +15,12 @@ import {
   Wrench,
 } from 'lucide-react';
 import { AppUpdateSettingsRow, openAppUpdateModal } from '../shell/AppUpdateControl';
-import { Button, IconButton, StatusChip } from '../ui';
+import { Button, IconButton, StatusChip, publishToast } from '../ui';
 import { asConfigError, type AgentConfigApi, type AgentConfigError, type BrowserEnvironmentView } from './api';
 import type { AppPreferencesSystemProps } from './AppPreferences';
 import { ConfigPath } from './ConfigPath';
 import { ErrorNotice } from './ErrorNotice';
+import { useAppPreferences } from './preferences';
 
 export type WorkbenchToolsSettingsProps = {
   api: AgentConfigApi;
@@ -243,14 +245,57 @@ export type AboutSettingsSectionProps = {
   disabled?: boolean;
   system?: AppPreferencesSystemProps;
   onOpenSystem?: () => void;
+  onOpenDeveloperRoadmap?: () => void;
 };
+
+const DEV_MODE_TAP_TARGET = 5;
+const DEV_MODE_TAP_WINDOW_MS = 3000;
 
 /** Honest About & Updates page backed by real AppUpdateSettingsRow and product architecture facts. */
 export function AboutSettingsSection({
   disabled = false,
   system,
   onOpenSystem,
+  onOpenDeveloperRoadmap,
 }: AboutSettingsSectionProps) {
+  const { preferences, update } = useAppPreferences();
+  const tapState = useRef<{ count: number; lastAt: number }>({ count: 0, lastAt: 0 });
+
+  function handleVersionTap() {
+    if (disabled) return;
+    if (preferences.developerMode) {
+      publishToast({
+        tone: 'info',
+        id: 'developer-mode-status',
+        message: '开发者模式已开启，可在下方开关随时关闭或打开「开发进度总览」。',
+      });
+      return;
+    }
+    const now = Date.now();
+    const nextCount = now - tapState.current.lastAt <= DEV_MODE_TAP_WINDOW_MS
+      ? tapState.current.count + 1
+      : 1;
+    tapState.current = { count: nextCount, lastAt: now };
+    if (nextCount >= DEV_MODE_TAP_TARGET) {
+      tapState.current = { count: 0, lastAt: 0 };
+      update({ developerMode: true });
+      publishToast({
+        tone: 'success',
+        id: 'developer-mode-status',
+        message: '已开启开发者模式：设置侧栏已显示「开发视图 · 规划进度」看板。',
+      });
+      return;
+    }
+    const remaining = DEV_MODE_TAP_TARGET - nextCount;
+    if (remaining <= 2) {
+      publishToast({
+        tone: 'info',
+        id: 'developer-mode-status',
+        message: `再点击 ${remaining} 次开启开发者模式`,
+      });
+    }
+  }
+
   return (
     <section
       className="workbench-tools-page"
@@ -278,6 +323,7 @@ export function AboutSettingsSection({
                 : undefined
             }
             disabled={disabled}
+            onVersionTap={handleVersionTap}
           />
 
           <div className="preference-row">
@@ -294,7 +340,14 @@ export function AboutSettingsSection({
               <Button size="sm" variant="quiet" icon={<History size={13} strokeWidth={1.75} />} disabled={disabled} onClick={() => openAppUpdateModal()}>
                 更新日志
               </Button>
-              <span className="planned-settings-value">MIT · 本地优先</span>
+              <button
+                type="button"
+                className="planned-settings-value dev-mode-version-trigger"
+                aria-label="PrismLab 架构与版本标识"
+                onClick={handleVersionTap}
+              >
+                MIT · 本地优先
+              </button>
             </div>
           </div>
 
@@ -344,6 +397,49 @@ export function AboutSettingsSection({
               <span className="planned-settings-value">仅存本机私有目录</span>
             </div>
           </div>
+
+          {preferences.developerMode && (
+            <div className="preference-row" data-setting-id="developer-mode">
+              <div className="preference-row-lead">
+                <span className="pref-row-icon" data-tint="purple" aria-hidden="true">
+                  <Code2 size={14} strokeWidth={1.75} />
+                </span>
+                <div className="preference-label">
+                  <div className="preference-title-row">
+                    <h3>开发者模式</h3>
+                    <StatusChip tone="blue" dot>已开启</StatusChip>
+                  </div>
+                  <p>在设置侧栏展示规划中模块与功能实装进度看板（正式版默认关闭，对普通用户不可见）。</p>
+                </div>
+              </div>
+              <div className="preference-control button-row">
+                {onOpenDeveloperRoadmap && (
+                  <Button size="sm" variant="secondary" disabled={disabled} onClick={onOpenDeveloperRoadmap}>
+                    <span>开发进度总览</span>
+                    <ArrowRight size={13} aria-hidden="true" />
+                  </Button>
+                )}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-label="开发者模式"
+                  aria-checked={preferences.developerMode}
+                  className="pref-switch"
+                  disabled={disabled}
+                  onClick={() => {
+                    update({ developerMode: false });
+                    publishToast({
+                      tone: 'info',
+                      id: 'developer-mode-status',
+                      message: '已关闭开发者模式，设置已恢复为面向用户的简洁视图。',
+                    });
+                  }}
+                >
+                  <span className="pref-switch-thumb" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
 
           {onOpenSystem && (
             <div className="preference-row">

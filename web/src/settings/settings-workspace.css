@@ -3531,11 +3531,97 @@
   user-select: all;
 }
 
+.dev-mode-version-trigger {
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  font: inherit;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .dev-mode-version-trigger:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-ink);
+  }
+}
+
+.settings-rail-group[data-developer='true'] {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--color-line-strong, var(--color-line));
+}
+
+.dev-roadmap-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dev-roadmap-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dev-roadmap-filters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.dev-roadmap-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+
+.dev-roadmap-filter-btn[aria-pressed='true'] {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-xs);
+}
+
+.dev-roadmap-row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.dev-roadmap-row-actions .status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 @media (forced-colors: active) {
   .workbench-tool-env-chip,
   .workbench-tool-entry-tag,
   .workbench-tool-feature-chip,
-  .antigravity-oauth-fallback-url {
+  .antigravity-oauth-fallback-url,
+  .dev-roadmap-filters {
     border: 1px solid CanvasText;
     box-shadow: none;
   }

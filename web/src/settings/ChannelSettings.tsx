@@ -5,17 +5,25 @@ import {
   Bot,
   Check,
   ChevronDown,
+  Code2,
   Compass,
+  FolderOpen,
+  Gauge,
   Info,
   Keyboard,
   KeyRound,
+  Languages,
+  Network,
   Palette,
   Plus,
+  Puzzle,
   RefreshCw,
   Search,
   Server,
+  ShieldCheck,
   SlidersHorizontal,
   Users,
+  Waypoints,
   X,
 } from 'lucide-react';
 import { ApiClient, newId, type ApiError } from '../api';
@@ -25,9 +33,11 @@ import { AgentConfigApi, type AgentConfigError } from './api';
 import { AgentManagementView } from './AgentManagementView';
 import AppPreferences, { type AppPreferencesSection, type AppPreferencesSystemProps } from './AppPreferences';
 import {
+  DEVELOPER_SETTINGS_CATALOG,
   SETTINGS_CATALOG,
-  SETTINGS_NAV_GROUPS,
   SETTING_TAB_LABELS,
+  getSettingsNavGroups,
+  isDeveloperSettingsTab,
   normalizeSettingsTab,
   resolveSettingId,
   searchSettings,
@@ -38,12 +48,13 @@ import {
 import { ChannelForm } from './ChannelForm';
 import { ChannelList, DeleteChannelDialog } from './Channels';
 import { CheckDialog } from './CheckDialog';
+import { DeveloperRoadmapSettings } from './DeveloperRoadmapSettings';
 import { ErrorNotice } from './ErrorNotice';
 import { PROTOCOL, RUNTIME, UNAVAILABLE_REASON } from './labels';
 import LocalBackups from './LocalBackups';
 import { MagpieChannelBanner } from './MagpieChannelBanner';
 import type { NativeChannelDraftItem } from './magpieAndAccountsApi';
-import { useIsDesktopShell } from './preferences';
+import { getAppPreferences, useAppPreferences, useIsDesktopShell } from './preferences';
 import { ProviderAccountsPanel } from './ProviderAccountsPanel';
 import StorageLocations from './StorageLocations';
 import TeamCollaborationSettings from './TeamCollaborationSettings';
@@ -66,9 +77,16 @@ const TAB_ICONS: Record<Tab, typeof KeyRound> = {
   browser: Compass,
   system: Server,
   about: Info,
+  'dev-roadmap': Code2,
+  'dev-usage': Gauge,
+  'dev-extensions': Puzzle,
+  'dev-workspaces': FolderOpen,
+  'dev-network': Network,
+  'dev-remote': Waypoints,
+  'dev-privacy': ShieldCheck,
+  'dev-i18n': Languages,
 };
 
-const ALL_TABS: readonly Tab[] = SETTINGS_NAV_GROUPS.flatMap(group => group.tabs);
 const PREFERENCE_ONLY_TABS = new Set<Tab>(['general', 'appearance', 'shortcuts']);
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -140,8 +158,13 @@ export default function ChannelSettings({
   const config = useAgentConfig(api, active, forward);
   const { state, data } = config;
 
+  const { preferences, update: updatePreferences } = useAppPreferences();
+  const developerMode = preferences.developerMode;
+  const navGroups = useMemo(() => getSettingsNavGroups(developerMode), [developerMode]);
+  const visibleTabs = useMemo(() => navGroups.flatMap(group => group.tabs), [navGroups]);
+
   const [tab, setTab] = useState<Tab>(() => (
-    initialTab ? normalizeSettingsTab(initialTab) : initialRuntime ? 'agents' : 'general'
+    initialTab ? normalizeSettingsTab(initialTab, getAppPreferences().developerMode) : initialRuntime ? 'agents' : 'general'
   ));
   const [providersSubTab, setProvidersSubTab] = useState<ProvidersSubTab>(() => (
     initialTab === 'channels' ? 'channels' : 'accounts'
@@ -158,14 +181,23 @@ export default function ChannelSettings({
   const targetSequence = useRef(0);
   const requestedLocation = useRef<number | undefined>(undefined);
   const isDesktop = useIsDesktopShell();
-  const settingsMatches = searchSettings(settingsQuery);
-  const activeGroup = SETTINGS_NAV_GROUPS.find(group => group.tabs.includes(tab)) ?? SETTINGS_NAV_GROUPS[0];
+  const settingsMatches = searchSettings(settingsQuery, undefined, developerMode);
+  const activeGroup = navGroups.find(group => group.tabs.includes(tab)) ?? navGroups[0];
   const ActiveTabIcon = TAB_ICONS[tab];
+
+  useEffect(() => {
+    if (!developerMode && isDeveloperSettingsTab(tab)) {
+      setTab('about');
+    }
+  }, [developerMode, tab]);
 
   function locateSetting(rawId: string) {
     if (nativeWriteBusy) return;
     const id = resolveSettingId(rawId);
-    const item = (id === 'lab-exit' && isDesktop) ? undefined : SETTINGS_CATALOG.find(entry => entry.id === id);
+    const catalog = developerMode ? [...SETTINGS_CATALOG, ...DEVELOPER_SETTINGS_CATALOG] : SETTINGS_CATALOG;
+    const item = (id === 'lab-exit' && isDesktop)
+      ? undefined
+      : catalog.find(entry => entry.id === id);
     if (!item) return;
     setSettingsQuery('');
     setMobileNavOpen(false);
@@ -308,20 +340,20 @@ export default function ChannelSettings({
   }, [tab]);
 
   function tabKey(event: KeyboardEvent, tabId: Tab) {
-    const index = ALL_TABS.indexOf(tabId);
+    const index = visibleTabs.indexOf(tabId);
     if (index < 0) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
       event.preventDefault();
-      switchTab(ALL_TABS[(index + 1) % ALL_TABS.length]);
+      switchTab(visibleTabs[(index + 1) % visibleTabs.length]);
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
       event.preventDefault();
-      switchTab(ALL_TABS[(index + ALL_TABS.length - 1) % ALL_TABS.length]);
+      switchTab(visibleTabs[(index + visibleTabs.length - 1) % visibleTabs.length]);
     } else if (event.key === 'Home') {
       event.preventDefault();
-      switchTab(ALL_TABS[0]);
+      switchTab(visibleTabs[0]);
     } else if (event.key === 'End') {
       event.preventDefault();
-      switchTab(ALL_TABS[ALL_TABS.length - 1]);
+      switchTab(visibleTabs[visibleTabs.length - 1]);
     }
   }
 
@@ -447,7 +479,7 @@ export default function ChannelSettings({
             </button>
             {mobileNavOpen && (
               <div id="settings-mobile-nav-menu" className="settings-mobile-nav-popover" role="menu" aria-label="全部设置分类">
-                {SETTINGS_NAV_GROUPS.map(group => (
+                {navGroups.map(group => (
                   <div key={group.id} className="settings-mobile-nav-group" role="group" aria-label={group.label}>
                     <span className="settings-mobile-nav-group-label" aria-hidden="true">{group.label}</span>
                     {group.tabs.map(id => {
@@ -479,8 +511,8 @@ export default function ChannelSettings({
         </div>
 
         <div className="settings-rail-nav" role="tablist" aria-orientation="vertical" aria-label="设置分类">
-          {SETTINGS_NAV_GROUPS.map(group => (
-            <div key={group.id} className="settings-rail-group" role="none">
+          {navGroups.map(group => (
+            <div key={group.id} className="settings-rail-group" data-developer={group.developerOnly ? 'true' : undefined} role="none">
               <span className="settings-rail-group-label" aria-hidden="true">{group.label}</span>
               {group.tabs.map(id => {
                 const Icon = TAB_ICONS[id];
@@ -577,6 +609,25 @@ export default function ChannelSettings({
                 disabled={nativeWriteBusy}
                 system={systemProps}
                 onOpenSystem={() => switchTab('system')}
+                onOpenDeveloperRoadmap={() => switchTab('dev-roadmap')}
+              />
+            </div>
+          )}
+
+          {developerMode && isDeveloperSettingsTab(tab) && (
+            <div id={`settings-panel-${tab}`} role="tabpanel" aria-labelledby={`settings-tab-${tab}`} className="settings-panel">
+              <DeveloperRoadmapSettings
+                tab={tab}
+                onNavigateTab={next => switchTab(next)}
+                onOpenResources={onOpenResources}
+                onDisableDeveloperMode={() => {
+                  updatePreferences({ developerMode: false });
+                  publishToast({
+                    tone: 'info',
+                    id: 'developer-mode-status',
+                    message: '已关闭开发者模式，设置已恢复为面向用户的简洁视图。',
+                  });
+                }}
               />
             </div>
           )}
