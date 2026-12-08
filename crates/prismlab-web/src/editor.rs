@@ -56,6 +56,37 @@ pub(crate) fn routes() -> Router<Arc<Projects>> {
         .route("/api/v1/projects/{project}/git-log", get(git_log))
 }
 
+#[cfg(target_os = "macos")]
+fn macos_editor_bundle_candidates(id: &str) -> Vec<PathBuf> {
+    let Some((bundle, command)) = (match id {
+        "code" => Some(("Visual Studio Code.app", "code")),
+        "code-insiders" => Some(("Visual Studio Code - Insiders.app", "code-insiders")),
+        "cursor" => Some(("Cursor.app", "cursor")),
+        "windsurf" => Some(("Windsurf.app", "windsurf")),
+        "codium" => Some(("VSCodium.app", "codium")),
+        _ => None,
+    }) else {
+        return Vec::new();
+    };
+    let mut applications = vec![PathBuf::from("/Applications")];
+    if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+        if home.is_absolute() {
+            applications.push(home.join("Applications"));
+        }
+    }
+    applications
+        .into_iter()
+        .map(|root| {
+            root.join(bundle)
+                .join("Contents")
+                .join("Resources")
+                .join("app")
+                .join("bin")
+                .join(command)
+        })
+        .collect()
+}
+
 #[derive(Debug, Clone)]
 struct Editor {
     id: &'static str,
@@ -131,7 +162,7 @@ fn installed() -> Vec<Editor> {
     choices
         .into_iter()
         .filter_map(|(id, label, scheme, directory, command)| {
-            let executable = roots
+            let mut executable = roots
                 .iter()
                 .flat_map(|root| {
                     [
@@ -141,6 +172,12 @@ fn installed() -> Vec<Editor> {
                     ]
                 })
                 .find(|path| path.is_file());
+            #[cfg(target_os = "macos")]
+            if executable.is_none() {
+                executable = macos_editor_bundle_candidates(id)
+                    .into_iter()
+                    .find(|path| path.is_file());
+            }
             executable.map(|executable| {
                 #[cfg(windows)]
                 let _ = executable;

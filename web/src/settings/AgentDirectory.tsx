@@ -8,7 +8,7 @@ import AgentVersionEvidence, { type InstalledAgentVersion } from '../chat/AgentV
 import type { LoginStatus, RuntimeOption } from '../chat/types';
 import { Button, EmptyState, Field, IconButton, Modal, ModalFooter, Notice, publishToast } from '../ui';
 import { asConfigError, isExecutablePickerUnsupportedError, type AgentConfigApi, type AgentConfigError } from './api';
-import { getDesktopCapabilities, isTauriDesktop, subscribeDesktopCapabilities } from '../shell/desktopBridge';
+import { getDesktopCapabilities, isTauriDesktop, pickDesktopExecutable, subscribeDesktopCapabilities } from '../shell/desktopBridge';
 import { ErrorNotice } from './ErrorNotice';
 import { INSTALL_METHOD, currentPlatform, diagnosticLabel, isCustomAgent } from './labels';
 import type { AgentEntry, AgentUpdateInfo, AgentUpdateRunResult, AgentUpdatesView, AppliedView, Catalog, ConfigRuntime, Detections, DiscoveryItem, ExecutablePickerResult, InstallGuide, ScanView } from './types';
@@ -575,6 +575,17 @@ function AgentDetection({ api, agent, detection, platform, connected, busy, chec
     if (pickerInFlight.current) return;
     pickerInFlight.current = true;
     try {
+      if (isTauriDesktop()) {
+        const path = await pickDesktopExecutable('选择 Agent 可执行文件 — PrismLab');
+        if (!mounted.current || pickerRequestRef.current !== expectedId) return;
+        pickerRequestRef.current = null;
+        setPickerRequestId(null);
+        if (path) {
+          setDraft(path);
+          setPathError('');
+        }
+        return;
+      }
       const result = start
         ? await api.startExecutablePicker({ request_id: expectedId })
         : await api.executablePicker(expectedId);
@@ -594,7 +605,7 @@ function AgentDetection({ api, agent, detection, platform, connected, busy, chec
     }
   }
   useEffect(() => {
-    if (!pickerRequestId || !connected) return;
+    if (!pickerRequestId || !connected || isTauriDesktop()) return;
     const timer = window.setInterval(() => { void readPicker(false, pickerRequestId); }, 500);
     return () => window.clearInterval(timer);
   }, [pickerRequestId, connected]);

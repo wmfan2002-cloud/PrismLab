@@ -81,11 +81,30 @@ impl Default for KeepAwakeController {
 
 impl KeepAwakeController {
     pub fn new() -> Self {
-        Self::with_config(
-            cfg!(windows),
-            AUTO_RELEASE_GRACE,
-            Arc::new(set_thread_execution_state),
-        )
+        #[cfg(windows)]
+        {
+            Self::with_config(
+                true,
+                AUTO_RELEASE_GRACE,
+                Arc::new(set_thread_execution_state),
+            )
+        }
+        #[cfg(target_os = "macos")]
+        {
+            Self::with_config(
+                true,
+                AUTO_RELEASE_GRACE,
+                Arc::new(macos_caffeinate_assertion()),
+            )
+        }
+        #[cfg(all(not(windows), not(target_os = "macos")))]
+        {
+            Self::with_config(
+                false,
+                AUTO_RELEASE_GRACE,
+                Arc::new(set_thread_execution_state),
+            )
+        }
     }
 
     fn with_config(available: bool, grace: Duration, apply: ApplyFn) -> Self {
@@ -360,7 +379,51 @@ fn set_thread_execution_state(active: bool) -> bool {
     unsafe { SetThreadExecutionState(flags) }.0 != 0
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn macos_caffeinate_assertion() -> impl Fn(bool) -> bool + Send + Sync + 'static {
+    use std::process::{Child, Command, Stdio};
+
+    let assertion = Arc::new(Mutex::new(None::<Child>));
+    move |active| {
+        let Ok(mut current) = assertion.lock() else {
+            return false;
+        };
+        if active {
+            if let Some(child) = current.as_mut() {
+                match child.try_wait() {
+                    Ok(None) => return true,
+                    Ok(Some(_)) | Err(_) => {
+                        current.take();
+                    }
+                }
+            }
+            let parent = std::process::id().to_string();
+            let Ok(mut child) = Command::new("/usr/bin/caffeinate")
+                .args(["-i", "-w", &parent])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+            else {
+                return false;
+            };
+            match child.try_wait() {
+                Ok(None) => {
+                    *current = Some(child);
+                    true
+                }
+                Ok(Some(_)) | Err(_) => false,
+            }
+        } else if let Some(mut child) = current.take() {
+            let _ = child.kill();
+            child.wait().is_ok()
+        } else {
+            true
+        }
+    }
+}
+
+#[cfg(all(not(windows), not(target_os = "macos")))]
 fn set_thread_execution_state(_active: bool) -> bool {
     false
 }

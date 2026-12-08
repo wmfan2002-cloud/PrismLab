@@ -12,7 +12,7 @@
 
 [![Release](https://img.shields.io/github/v/release/wmfan2002-cloud/PrismLab?color=3b82f6&label=release&style=flat-square)](https://github.com/wmfan2002-cloud/PrismLab/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](./LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20x64-6366f1?style=flat-square)](https://github.com/wmfan2002-cloud/PrismLab/releases/latest)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20x64%20%7C%20macOS%20ARM64%20%2B%20Intel-6366f1?style=flat-square)](https://github.com/wmfan2002-cloud/PrismLab/releases/latest)
 [![Built with](https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202%20%2B%20React-f97316?style=flat-square)](https://tauri.app/)
 [![Website](https://img.shields.io/badge/website-prismlab.wmxs.tech-0ea5e9?style=flat-square)](https://prismlab.wmxs.tech/)
 
@@ -58,7 +58,7 @@ PrismLab drives the coding agents already installed on your machine through nati
 - **On-Demand Skills & MCP Resource Library**: Curated skills and approved MCP servers load selectively per task instead of bloating every session's context window.
 - **Progressive Reasoning Spectrum & Customizable Visuals**: Luminous 5-stage effort slider (`off` → `low` → `medium` → `high` → `xhigh` → `max` / `ultracode`), 4 light/dark themes, and opt-in visual FX (Composer Skins, Activity Trails, Sidebar Beams, 3D Progress Orb).
 - **Task Center, Automations & Team Presets**: Track plans, active runs, token/cost guardrails, reusable team templates, and scheduled checks from a single view.
-- **Built-In Update Checker**: Quiet background update checks via `https://prismlab.wmxs.tech/updates/latest.json` with in-app SHA-256 verified installer downloads and full version changelog viewing.
+- **Built-In Update Checker**: Quiet background checks against the latest GitHub Release, with in-app SHA-256 verified downloads and full version changelog viewing.
 
 ---
 
@@ -89,7 +89,14 @@ Download the latest standalone installer (**v0.2.12** — statically linked, no 
   prismlab # starts the local workbench in the current directory (or pass --port / workspace path)
   ```
 
-> **macOS (Apple Silicon & Intel `.dmg`)** is currently in progress.
+### macOS Desktop App (Apple Silicon & Intel)
+
+The macOS release workflow builds unsigned `.dmg` packages for both architectures and publishes them in the same GitHub Release as the Windows installer when a `v<version>` tag is pushed:
+
+- **Apple Silicon (M1 and newer):** `PrismLab_<version>_aarch64.dmg`
+- **Intel:** `PrismLab_<version>_x86_64.dmg`
+
+Open the DMG and drag PrismLab into **Applications**. These builds are distributed outside the App Store, are not signed with an Apple Developer ID, and are not notarized. If Gatekeeper blocks the first launch, Control-click PrismLab in Applications, choose **Open**, and confirm the prompt. `SHA256SUMS.txt` is attached to the release for verification.
 
 ### Get Started in 3 Steps
 
@@ -137,6 +144,18 @@ Generate update manifests (`latest.json`, `changelog.json`, `SHA256SUMS.txt`):
 npm --prefix desktop run manifest -- --changelog-file ../CHANGELOG.md
 ```
 
+### Build macOS `.dmg`
+
+On a Mac, install the Web and desktop dependencies and build for that Mac's native architecture:
+
+```bash
+npm --prefix web ci
+npm --prefix desktop ci
+npm --prefix desktop run bundle:macos
+```
+
+The tag release workflow builds Apple Silicon and Intel packages on matching GitHub-hosted runners. Developer ID signing and Apple notarization are not configured.
+
 ---
 
 ## Architecture
@@ -158,7 +177,7 @@ npm --prefix desktop run manifest -- --changelog-file ../CHANGELOG.md
 
 - [ ] **Multi-Language (i18n) Support** — Full UI internationalization starting with **English** and **Simplified Chinese**, plus an extensible locale pack architecture for community translations.
 - [x] **Linux Desktop & CLI Releases** — Native x86_64 `.deb`, `.AppImage`, and standalone CLI server tarball (`.tar.gz`, GLIBC 2.34+) shipped alongside Windows x64.
-- [ ] **macOS Desktop Installers** — Native `.dmg` (Apple Silicon & Intel) release pipeline currently in progress.
+- [x] **macOS Desktop Builds** — Unsigned Apple Silicon and Intel `.dmg` packages are built and published alongside Windows on version-tag releases.
 - [ ] **Deeper ACP / MCP Ecosystem & Workflow Packs** — Expanded domain templates for scientific research, literature review, experiment ledgers, and engineering reviews.
 - [ ] **Optional Remote Workspace & Compute Bridges** — Connect local PrismLab teams to remote GPU/Linux servers cleanly.
 - [ ] **Mobile Companion** — Monitor running multi-agent sessions and approve actions on the go.

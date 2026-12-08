@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { lstat, mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -34,6 +34,8 @@ export function parseArguments(argv) {
     outputDir: undefined,
     artifactsDir: undefined,
     mergeManifest: undefined,
+    macosAarch64: undefined,
+    macosX86_64: undefined,
     notes: undefined,
     notesFile: undefined,
   };
@@ -45,6 +47,8 @@ export function parseArguments(argv) {
     '--output-dir',
     '--artifacts-dir',
     '--merge-manifest',
+    '--macos-aarch64',
+    '--macos-x86_64',
     '--notes-file',
     '--notes',
   ];
@@ -71,11 +75,16 @@ export function parseArguments(argv) {
     if (flag === '--output-dir') options.outputDir = value;
     if (flag === '--artifacts-dir') options.artifactsDir = value;
     if (flag === '--merge-manifest') options.mergeManifest = value;
+    if (flag === '--macos-aarch64') options.macosAarch64 = value;
+    if (flag === '--macos-x86_64') options.macosX86_64 = value;
     if (flag === '--notes-file') options.notesFile = value;
     if (flag === '--notes') options.notes = value;
   }
   if (options.notes !== undefined && options.notesFile !== undefined) {
     throw new Error('Use either --notes or --notes-file, not both.');
+  }
+  if (Boolean(options.macosAarch64) !== Boolean(options.macosX86_64)) {
+    throw new Error('Provide both --macos-aarch64 and --macos-x86_64 so the release has both Mac architectures.');
   }
   return options;
 }
@@ -90,6 +99,8 @@ Options:
   --changelog-file PATH    Parse CHANGELOG.md into changelog.json and current version notes
   --artifacts-dir PATH     Scan directory for Windows/Linux release artifacts matching version
   --merge-manifest PATH    Preserve other platforms from an existing latest.json for this version
+  --macos-aarch64 PATH     Include the Apple Silicon DMG (provide both macOS options)
+  --macos-x86_64 PATH      Include the Intel DMG (provide both macOS options)
   --output-dir PATH        Write latest.json, changelog.json, and SHA256SUMS.txt here
   --notes TEXT             Release notes for this version
   --notes-file PATH        Read release notes from a UTF-8 file
@@ -467,12 +478,49 @@ export async function generateUpdateManifest(
     tauriRoots,
   });
 
+  const primaryArtifact = selectPrimaryArtifact(discovered);
+  const targetDir = options.outputDir
+    ? resolve(options.outputDir)
+    : (options.artifactsDir ? resolve(options.artifactsDir) : dirname(primaryArtifact.path));
+  await mkdir(targetDir, { recursive: true });
+  await assertRegularDirectory(targetDir, 'Output directory');
+
+  const artifactsToHash = [...discovered];
+  for (const [platform, source, architecture] of [
+    ['macos-aarch64', options.macosAarch64, 'aarch64'],
+    ['macos-x86_64', options.macosX86_64, 'x86_64'],
+  ]) {
+    if (!source) continue;
+    const sourcePath = resolve(source);
+    await assertRegularFile(sourcePath, 'macOS artifact');
+    const filename = `PrismLab_${version}_${architecture}.dmg`;
+    const targetPath = join(targetDir, filename);
+    if (resolve(sourcePath) !== resolve(targetPath)) {
+      try {
+        const destinationStat = await lstat(targetPath);
+        if (destinationStat.isSymbolicLink() || !destinationStat.isFile()) {
+          throw new Error(`Refusing to overwrite symlink or non-regular file at ${targetPath}`);
+        }
+      } catch (error) {
+        if (error?.code !== 'ENOENT') throw error;
+      }
+      await copyFile(sourcePath, targetPath);
+    }
+    artifactsToHash.push({
+      platform,
+      format: 'dmg',
+      priority: 0,
+      filename,
+      path: targetPath,
+    });
+  }
+
   const mergedPlatforms = options.mergeManifest
     ? await loadMergeManifest(options.mergeManifest, version)
     : {};
 
   const hashedArtifacts = [];
-  for (const artifact of discovered) {
+  for (const artifact of artifactsToHash) {
     const sha256 = await sha256File(artifact.path);
     hashedArtifacts.push({
       ...artifact,
@@ -546,12 +594,6 @@ export async function generateUpdateManifest(
   if (Buffer.byteLength(contents, 'utf8') > 256 * 1024) {
     throw new Error('Generated manifest exceeds the 256 KiB update-manifest limit.');
   }
-
-  const primaryArtifact = selectPrimaryArtifact(hashedArtifacts);
-  const targetDir = options.outputDir
-    ? resolve(options.outputDir)
-    : (options.artifactsDir ? resolve(options.artifactsDir) : dirname(primaryArtifact.path));
-  await mkdir(targetDir, { recursive: true });
 
   const manifestOutput = join(targetDir, 'latest.json');
   await writeFileAtomicSafe(manifestOutput, contents);

@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [Unreleased]
+
+### Added
+- **macOS Desktop Support**: Added native Apple Silicon and Intel desktop builds with macOS file pickers, notification activation, keep-awake behavior, login-terminal handoff, and process resource reporting.
+- **Combined Desktop Releases**: Tag releases now build Windows x64 and both macOS DMGs together, publish one GitHub Release with checksums, and supply the in-app updater manifest.
+
+### Fixed
+- **macOS PDF Helper Limits**: Replaced ineffective Darwin address-space limits with parent-monitored process-group RSS enforcement while retaining the helper's CPU limit.
+
+---
+
 ## [0.2.12] - 2026-12-08 - Reliable Model Switching, Grok Build Isolation & Interactive Chat Cards
 
 ### Added

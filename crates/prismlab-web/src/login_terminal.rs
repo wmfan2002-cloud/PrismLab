@@ -412,8 +412,8 @@ fn plan_view(
             preview.instruction = Some(plan.instruction.into());
             preview.source_url = Some(plan.source_url.into());
             preview.checked_at = Some(plan.checked_at.into());
-            preview.supported = cfg!(windows);
-            if !cfg!(windows) {
+            preview.supported = cfg!(any(windows, target_os = "macos"));
+            if !preview.supported {
                 preview.code = Some("login_terminal_platform_unavailable".into());
                 preview.detail =
                     Some("此系统的登录终端入口尚未接入，请复制命令在原生终端中完成登录。".into());
@@ -661,7 +661,7 @@ fn dispatch_expired() -> ApiError {
     ApiError {
         status: StatusCode::SERVICE_UNAVAILABLE,
         code: "login_terminal_dispatch_busy",
-        message: "Windows 登录终端启动任务未在整调用期限内开始，打开请求没有送出。",
+        message: "登录终端启动任务未在整调用期限内开始，打开请求没有送出。",
     }
 }
 
@@ -885,11 +885,158 @@ try {{
     Ok(())
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn shell_quote(raw: &std::ffi::OsStr) -> Result<String, ApiError> {
+    let value = raw.to_str().ok_or_else(ApiError::invalid)?;
+    Ok(format!("'{}'", value.replace('\'', "'\\''")))
+}
+
+#[cfg(target_os = "macos")]
+fn launch(_runtime_id: &str, plan: &NativeLoginTerminalPlan) -> Result<(), ApiError> {
+    use base64::Engine;
+    use prismlab_runtime::process::{CaptureError, ProcessSpec, capture_output};
+
+    const APPLESCRIPT: &str = r#"on run argv
+    tell application id "com.apple.Terminal"
+        activate
+        do script (item 1 of argv)
+    end tell
+    return "PRISMLAB_LOGIN_HANDOFF_V1_REQUESTED"
+end run"#;
+    const HANDOFF_RECEIPT: &str = "PRISMLAB_LOGIN_HANDOFF_V1_REQUESTED";
+
+    let mut script = String::new();
+    for (label, value) in [
+        ("PrismLab 原生登录", plan.instruction),
+        ("命令", plan.command),
+    ] {
+        script.push_str("printf '%s\\n' ");
+        script.push_str(&shell_quote(std::ffi::OsStr::new(&format!(
+            "{label}：{value}"
+        )))?);
+        script.push('\n');
+    }
+    script.push_str("printf '%s\\n' ");
+    script.push_str(&shell_quote(std::ffi::OsStr::new(&format!(
+        "程序：{}",
+        plan.program.display()
+    )))?);
+    script.push('\n');
+    script.push_str("printf '%s\\n' ");
+    script.push_str(&shell_quote(std::ffi::OsStr::new(&format!(
+        "参数：{}",
+        plan.args
+            .iter()
+            .map(|argument| argument.to_string_lossy())
+            .collect::<Vec<_>>()
+            .join(" ")
+    )))?);
+    script.push('\n');
+    script.push_str("printf '%s\\n' ");
+    script.push_str(&shell_quote(std::ffi::OsStr::new(&format!(
+        "工作目录：{}",
+        plan.working_directory.display()
+    )))?);
+    script.push('\n');
+    for source in &plan.configuration_sources {
+        script.push_str("printf '%s\\n' ");
+        script.push_str(&shell_quote(std::ffi::OsStr::new(&format!(
+            "{}：{}",
+            source.label,
+            source.path.display()
+        )))?);
+        script.push('\n');
+    }
+    script.push_str("printf '%s\\n' '按 Enter 执行上述原生命令；Ctrl+C 取消。'\n");
+    script.push_str("IFS= read -r _ || exit 130\n");
+
+    for (name, value) in &plan.environment {
+        let name = name.to_str().ok_or_else(ApiError::invalid)?;
+        if name.is_empty()
+            || !name.bytes().enumerate().all(|(index, byte)| {
+                byte == b'_' || byte.is_ascii_alphabetic() || (index > 0 && byte.is_ascii_digit())
+            })
+        {
+            return Err(ApiError::invalid());
+        }
+        match value {
+            Some(value) => {
+                script.push_str("export ");
+                script.push_str(name);
+                script.push('=');
+                script.push_str(&shell_quote(value)?);
+                script.push('\n');
+            }
+            None => {
+                script.push_str("unset ");
+                script.push_str(name);
+                script.push('\n');
+            }
+        }
+    }
+    script.push_str("cd -- ");
+    script.push_str(&shell_quote(plan.working_directory.as_os_str())?);
+    script.push_str(" || exit 125\n");
+    let command = std::iter::once(plan.program.as_os_str())
+        .chain(plan.args.iter().map(|argument| argument.as_os_str()))
+        .map(shell_quote)
+        .collect::<Result<Vec<_>, _>>()?
+        .join(" ");
+    script.push_str(&command);
+    script.push('\n');
+    script.push_str("status=$?\nprintf '%s\\n' \"原生命令已结束（退出码 $status）。完成登录后，返回 Lab 刷新状态。\"\n");
+
+    // The Terminal command line contains only base64. User-selected native
+    // environment values stay out of process listings and shell interpolation.
+    let encoded_script = base64::engine::general_purpose::STANDARD.encode(script.as_bytes());
+    let terminal_command = format!(
+        "printf %s '{}' | /usr/bin/base64 -D | /bin/sh",
+        encoded_script
+    );
+    let spec = ProcessSpec::new("/usr/bin/osascript", &plan.working_directory)
+        .clear_environment()
+        .env("LC_ALL", "C")
+        .arg("-e")
+        .arg(APPLESCRIPT)
+        .arg(terminal_command);
+    let result = capture_output(spec, Duration::from_secs(10), 4096).map_err(|error| {
+        let message = match error {
+            CaptureError::TimedOut => "macOS 登录终端启动请求超过 10 秒。",
+            CaptureError::OutputLimit => "macOS 登录终端启动回执超过限制。",
+            _ => "无法请求 Terminal 打开登录终端，请检查系统自动化权限。",
+        };
+        ApiError {
+            status: StatusCode::BAD_GATEWAY,
+            code: "login_terminal_launch_failed",
+            message,
+        }
+    })?;
+    if !result.exit.success || result.stdout.as_slice().trim_ascii() != HANDOFF_RECEIPT.as_bytes() {
+        return Err(launch_unconfirmed(
+            "Terminal 没有返回固定的登录终端交接回执，请检查系统自动化权限。",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(all(not(windows), not(target_os = "macos")))]
 fn launch(_runtime_id: &str, _plan: &NativeLoginTerminalPlan) -> Result<(), ApiError> {
     Err(ApiError {
         status: StatusCode::UNPROCESSABLE_ENTITY,
         code: "login_terminal_platform_unavailable",
         message: "此系统的登录终端入口尚未接入，请复制命令在原生终端中完成登录。",
     })
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod macos_tests {
+    use std::ffi::OsStr;
+
+    #[test]
+    fn shell_quote_keeps_unicode_and_embedded_quotes_as_one_argument() {
+        assert_eq!(
+            super::shell_quote(OsStr::new("路径 'quoted' λ")).unwrap(),
+            "'路径 '\\''quoted'\\'' λ'"
+        );
+    }
 }

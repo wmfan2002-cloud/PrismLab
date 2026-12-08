@@ -40,7 +40,7 @@ struct SystemExecutablePicker;
 
 impl ExecutablePickerBackend for SystemExecutablePicker {
     fn supported(&self) -> bool {
-        cfg!(windows)
+        cfg!(any(windows, target_os = "macos"))
     }
 
     fn pick(&self) -> Result<Option<PathBuf>, PickerFailure> {
@@ -52,7 +52,13 @@ impl ExecutablePickerBackend for SystemExecutablePicker {
                 .add_filter("所有文件", &["*"])
                 .pick_file())
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        {
+            Ok(rfd::FileDialog::new()
+                .set_title("选择 Agent 可执行文件 — PrismLab")
+                .pick_file())
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
         Err(PickerFailure::Unavailable)
     }
 }

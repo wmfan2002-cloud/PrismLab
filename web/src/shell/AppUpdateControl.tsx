@@ -817,7 +817,9 @@ function AppUpdateModal({
 
             {downloadOpened && (
               <Notice compact tone="success" role="status">
-                已打开下载页面，下载对应版本后即可安装或替换升级。
+                {view?.install_action === 'open_dmg'
+                  ? '已打开下载页面，下载磁盘映像后将 PrismLab 拖入“应用程序”文件夹即可升级。'
+                  : '已打开下载页面，下载后运行安装包即可升级。'}
               </Notice>
             )}
 

@@ -12,7 +12,7 @@
 
 [![版本](https://img.shields.io/github/v/release/wmfan2002-cloud/PrismLab?color=3b82f6&label=release&style=flat-square)](https://github.com/wmfan2002-cloud/PrismLab/releases)
 [![开源协议: MIT](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](./LICENSE)
-[![支持平台](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20x64-6366f1?style=flat-square)](https://github.com/wmfan2002-cloud/PrismLab/releases/latest)
+[![支持平台](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20x64%20%7C%20macOS%20ARM64%20%2B%20Intel-6366f1?style=flat-square)](https://github.com/wmfan2002-cloud/PrismLab/releases/latest)
 [![技术栈](https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202%20%2B%20React-f97316?style=flat-square)](https://tauri.app/)
 [![官方网站](https://img.shields.io/badge/website-prismlab.wmxs.tech-0ea5e9?style=flat-square)](https://prismlab.wmxs.tech/)
 
@@ -58,7 +58,7 @@ PrismLab 通过原生适配器、ACP 与 MCP 桥接直接驱动你电脑上已�
 - **按需加载的 Skills 与 MCP 资源库**：按任务相关性自动选择并注入核心 Skill 与获准 MCP 工具，避免全量工具撑爆上下文。
 - **渐进光谱思考滑块与可选视觉特效**：5 档发光光谱思考滑块（柔灰 → 冰蓝 → 青蓝 → 靛紫 → 洋红棱镜 → 炽金极光），内置 4 套主题与可选输入框皮肤、工作活跃轨迹、侧栏流光与 3D 进度粒子球。
 - **任务中心、团队预设与自动化**：统一查看全局计划、运行进程资源、Token/费用护栏、可复用团队模板与定时检查任务。
-- **内置在线更新与更新日志**：默认接入 `https://prismlab.wmxs.tech/updates/latest.json`，支持静默检查更新、应用内进度下载 + SHA-256 校验 + 一键安装，以及完整历史版本更新日志查阅。
+- **内置在线更新与更新日志**：默认检查 GitHub 最新 Release，支持静默检查更新、应用内进度下载 + SHA-256 校验 + 打开安装包，以及完整历史版本更新日志查阅。
 
 ---
 
@@ -89,7 +89,14 @@ PrismLab 通过原生适配器、ACP 与 MCP 桥接直接驱动你电脑上已�
   prismlab  # 在当前目录启动本地工作台（自动输出访问链接与 SSH 转发提示）
   ```
 
-> **macOS（Apple Silicon / Intel `.dmg`）** 正在加速推进中。
+### macOS 桌面端（Apple Silicon 与 Intel）
+
+推送 `v<版本号>` 标签时，macOS 发布工作流会分别为两种架构构建未签名的 `.dmg`，并与 Windows 安装包一同发布到同一个 GitHub Release：
+
+- **Apple Silicon（M1 及更新芯片）：** `PrismLab_<version>_aarch64.dmg`
+- **Intel：** `PrismLab_<version>_x86_64.dmg`
+
+打开 DMG 后，将 PrismLab 拖入“应用程序”文件夹。安装包通过 App Store 以外的方式分发，未使用 Apple Developer ID 签名，也未经公证。如果 Gatekeeper 阻止首次启动，请在“应用程序”中按住 Control 键点按 PrismLab，选择“打开”并确认提示。Release 中会附带 `SHA256SUMS.txt` 供校验。
 
 ### 三步开始使用
 
@@ -137,6 +144,18 @@ npm --prefix desktop run bundle
 npm --prefix desktop run manifest -- --changelog-file ../CHANGELOG.md
 ```
 
+### 构建 macOS `.dmg`
+
+在 Mac 上安装 Web 与桌面端依赖，并为当前 Mac 的原生架构打包：
+
+```bash
+npm --prefix web ci
+npm --prefix desktop ci
+npm --prefix desktop run bundle:macos
+```
+
+标签发布工作流会在对应架构的 GitHub runner 上分别构建 Apple Silicon 和 Intel 安装包。目前未配置 Developer ID 签名与 Apple 公证。
+
 ---
 
 ## 项目架构
@@ -158,7 +177,7 @@ npm --prefix desktop run manifest -- --changelog-file ../CHANGELOG.md
 
 - [ ] **多语言国际化（i18n）支持** — 全面支持界面多语言切换，首批覆盖 **English / 简体中文**，并建立可扩展的语言包机制方便社区贡献更多语言。
 - [x] **Linux 桌面与 CLI 正式发行** — 已上线 x86_64 `.deb`、`.AppImage` 与独立 CLI 服务包（`.tar.gz`，GLIBC 2.34+）。
-- [ ] **macOS 桌面安装包** — 正在推进 Apple Silicon / Intel 原生 `.dmg` 发行构建。
+- [x] **macOS 桌面发行构建** — 已配置 Apple Silicon 与 Intel `.dmg` 构建，并在版本标签发布时与 Windows 安装包一同发布。
 - [ ] **更丰富的 ACP / MCP 生态与领域研究模板** — 持续扩展科研调研、文献综述、实验台账与工程审查工作流包。
 - [ ] **可选远程工作区与算力桥接** — 支持本地多 Agent 团队无缝衔接远程 Linux / GPU 服务器执行实验。
 - [ ] **移动端伴侣应用** — 随时查看多 Agent 协作进度并完成关键审批确认。

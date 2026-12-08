@@ -1,5 +1,7 @@
 //! Resource limits for the fixed PDF helper, installed before it reads input.
-//! This bounds resource consumption; it is not an OS security sandbox.
+//! This bounds resource consumption; it is not an OS security sandbox. macOS
+//! has no reliable per-process address-space enforcement, so its parent must
+//! monitor the owned process group's resident memory while the helper runs.
 use std::{fmt, sync::OnceLock};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,6 +66,7 @@ fn install(limits: PdfHelperLimits) -> Result<(), PdfLimitError> {
 }
 
 #[cfg(unix)]
+#[cfg(not(target_os = "macos"))]
 fn install(limits: PdfHelperLimits) -> Result<(), PdfLimitError> {
     use nix::sys::resource::{Resource, setrlimit};
     setrlimit(
@@ -72,6 +75,19 @@ fn install(limits: PdfHelperLimits) -> Result<(), PdfLimitError> {
         limits.memory_bytes as u64,
     )
     .map_err(|_| PdfLimitError::ConfigureFailed)?;
+    setrlimit(
+        Resource::RLIMIT_CPU,
+        u64::from(limits.cpu_seconds),
+        u64::from(limits.cpu_seconds),
+    )
+    .map_err(|_| PdfLimitError::ConfigureFailed)
+}
+
+#[cfg(target_os = "macos")]
+fn install(limits: PdfHelperLimits) -> Result<(), PdfLimitError> {
+    use nix::sys::resource::{Resource, setrlimit};
+    // Darwin accepts RLIMIT_AS but does not enforce it consistently. Enforce
+    // CPU in the helper and let its owner monitor process-group RSS instead.
     setrlimit(
         Resource::RLIMIT_CPU,
         u64::from(limits.cpu_seconds),

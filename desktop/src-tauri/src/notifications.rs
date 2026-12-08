@@ -1,14 +1,20 @@
 //! Direct OS notifications delivered via local Tauri IPC and activated via
 //! `desktop:notification-activated` events.
 
-#[cfg(windows)]
-use std::sync::atomic::Ordering;
 use std::{
     collections::VecDeque,
-    sync::{Arc, atomic::AtomicU64},
+    sync::{
+        Arc,
+        atomic::{AtomicU32, AtomicU64, Ordering},
+    },
 };
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+#[cfg(target_os = "macos")]
+use tauri::Manager;
+
+#[cfg(target_os = "macos")]
+static NEXT_MAC_NOTIFICATION_ID: AtomicU32 = AtomicU32::new(1);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Notice {
@@ -20,8 +26,7 @@ pub struct Notice {
     pub task_id: Option<String>,
 }
 
-#[cfg_attr(not(windows), allow(dead_code))]
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NotificationActivatedPayload {
     pub project_id: String,
@@ -31,7 +36,7 @@ pub struct NotificationActivatedPayload {
     pub task_id: Option<String>,
 }
 
-pub const AVAILABLE: bool = cfg!(windows);
+pub const AVAILABLE: bool = cfg!(any(windows, target_os = "macos"));
 
 impl Notice {
     fn valid_id(&self) -> bool {
@@ -158,7 +163,47 @@ fn show(
     Ok(())
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn show(
+    window: &tauri::WebviewWindow,
+    notice: &Notice,
+    generation: Arc<AtomicU64>,
+    captured: u64,
+    _memory: &mut DeliveryMemory,
+) -> Result<(), ()> {
+    use tauri_plugin_notification::NotificationExt;
+
+    if generation.load(Ordering::SeqCst) != captured
+        || window.label() != "main"
+        || !window
+            .url()
+            .is_ok_and(|url| crate::is_local_tauri_url(&url))
+    {
+        return Err(());
+    }
+
+    let payload = serde_json::json!({
+        "kind": "workbench",
+        "generation": captured,
+        "projectId": notice.project_id,
+        "conversationId": notice.conversation_id,
+        "category": notice.category,
+        "taskId": notice.task_id,
+    });
+    let id = (NEXT_MAC_NOTIFICATION_ID.fetch_add(1, Ordering::Relaxed) & i32::MAX as u32) as i32;
+    window
+        .app_handle()
+        .notification()
+        .builder()
+        .id(id)
+        .title("PrismLab")
+        .body(notice.body.clone())
+        .extra("prismlab", payload)
+        .show()
+        .map_err(|_| ())
+}
+
+#[cfg(all(not(windows), not(target_os = "macos")))]
 fn show(
     _window: &tauri::WebviewWindow,
     _notice: &Notice,
@@ -167,4 +212,74 @@ fn show(
     _memory: &mut DeliveryMemory,
 ) -> Result<(), ()> {
     Err(())
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn install_mac_action_handler(
+    app: &tauri::AppHandle,
+    generation: Arc<AtomicU64>,
+) -> Result<(), String> {
+    use tauri::{Emitter, Manager};
+    use tauri_plugin_notification::NotificationExt;
+
+    let handle = app.clone();
+    app.notification()
+        .on_action(move |action| {
+            if action.action_id() != "tap" {
+                return;
+            }
+            let Some(extra) = action
+                .notification()
+                .and_then(|notification| notification.extra().get("prismlab"))
+            else {
+                return;
+            };
+            let kind = extra.get("kind").and_then(serde_json::Value::as_str);
+            let Some(window) = handle.get_webview_window("main") else {
+                return;
+            };
+            if window.label() != "main"
+                || !window
+                    .url()
+                    .is_ok_and(|url| crate::is_local_tauri_url(&url))
+            {
+                return;
+            }
+
+            if kind == Some("tray_hint") {
+                crate::tray::show_main_window(&window);
+                return;
+            }
+            if kind != Some("workbench")
+                || extra.get("generation").and_then(serde_json::Value::as_u64)
+                    != Some(generation.load(Ordering::SeqCst))
+            {
+                return;
+            }
+            let Some(payload) = serde_json::from_value::<NotificationActivatedPayload>(
+                serde_json::json!({
+                    "projectId": extra.get("projectId").and_then(serde_json::Value::as_str),
+                    "conversationId": extra.get("conversationId").and_then(serde_json::Value::as_str),
+                    "category": extra.get("category").and_then(serde_json::Value::as_str),
+                    "taskId": extra.get("taskId").and_then(serde_json::Value::as_str),
+                }),
+            )
+            .ok()
+            else {
+                return;
+            };
+            if !crate::config::valid_id(&payload.project_id, 128)
+                || !crate::config::valid_id(&payload.conversation_id, 128)
+                || !matches!(payload.category.as_str(), "attention" | "failures" | "completion")
+                || payload
+                    .task_id
+                    .as_deref()
+                    .is_some_and(|id| !crate::config::valid_id(id, 128))
+            {
+                return;
+            }
+            crate::tray::show_main_window(&window);
+            let _ = window.emit("desktop:notification-activated", payload);
+        })
+        .map_err(|_| "无法注册 macOS 通知点击处理器。".to_owned())
 }

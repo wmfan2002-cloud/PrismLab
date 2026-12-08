@@ -24,7 +24,7 @@ import { displayPath } from '../chat/labels';
 import type { LoginStatus, RuntimeOption } from '../chat/types';
 import { Button, EmptyState, Field, IconButton, Modal, ModalFooter, Notice, StatusChip, publishToast } from '../ui';
 import { asConfigError, isExecutablePickerUnsupportedError, type AgentConfigApi, type AgentConfigError } from './api';
-import { getDesktopCapabilities, isTauriDesktop, subscribeDesktopCapabilities } from '../shell/desktopBridge';
+import { getDesktopCapabilities, isTauriDesktop, pickDesktopExecutable, subscribeDesktopCapabilities } from '../shell/desktopBridge';
 import AgentInstallGuides, { type InstallPlatform as Platform } from './AgentInstallGuides';
 import { AgentLiveConfig } from './AgentLiveConfig';
 import { AntigravityAuth } from './AntigravityAuth';
@@ -676,6 +676,17 @@ function AgentExecutableSection({
     if (pickerInFlight.current) return;
     pickerInFlight.current = true;
     try {
+      if (isTauriDesktop()) {
+        const path = await pickDesktopExecutable('选择 Agent 可执行文件 — PrismLab');
+        if (!mounted.current || pickerRequestRef.current !== expectedId) return;
+        pickerRequestRef.current = null;
+        setPickerRequestId(null);
+        if (path) {
+          setDraft(path);
+          setPathError('');
+        }
+        return;
+      }
       const result = start
         ? await api.startExecutablePicker({ request_id: expectedId })
         : await api.executablePicker(expectedId);
@@ -696,7 +707,7 @@ function AgentExecutableSection({
   }
 
   useEffect(() => {
-    if (!pickerRequestId || !connected) return;
+    if (!pickerRequestId || !connected || isTauriDesktop()) return;
     const timer = window.setInterval(() => { void readPicker(false, pickerRequestId); }, 500);
     return () => window.clearInterval(timer);
   }, [pickerRequestId, connected]);

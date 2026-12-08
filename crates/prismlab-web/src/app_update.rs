@@ -27,12 +27,14 @@ use serde_json::json;
 
 use crate::error::ApiError;
 
-const DEFAULT_MANIFEST_URL: &str = "https://prismlab.wmxs.tech/updates/latest.json";
-const DEFAULT_CHANGELOG_URL: &str = "https://prismlab.wmxs.tech/updates/changelog.json";
+const DEFAULT_MANIFEST_URL: &str =
+    "https://github.com/wmfan2002-cloud/PrismLab/releases/latest/download/latest.json";
+const DEFAULT_CHANGELOG_URL: &str =
+    "https://github.com/wmfan2002-cloud/PrismLab/releases/latest/download/changelog.json";
 const DEFAULT_RELEASE_PAGE_URL: &str = "https://github.com/wmfan2002-cloud/PrismLab/releases";
 const LOCAL_MANIFEST_SOURCE: &str = "file://local-manifest";
 const MANIFEST_LIMIT: usize = 256 * 1024;
-const INSTALLER_LIMIT: u64 = 256 * 1024 * 1024;
+const INSTALLER_LIMIT: u64 = 1024 * 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
 const MAX_CHANGELOG_ENTRIES: usize = 24;
@@ -67,6 +69,15 @@ enum DownloadPhase {
     Ready,
     Installing,
     Error,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum InstallAction {
+    #[cfg_attr(not(windows), allow(dead_code))]
+    RunInstaller,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    OpenDmg,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -108,6 +119,7 @@ struct AppUpdateView {
     download_url: Option<String>,
     download_sha256: Option<String>,
     can_in_app_install: bool,
+    install_action: Option<InstallAction>,
     release_page_url: Option<String>,
     changelog_url: Option<String>,
     changelog: Vec<ChangelogEntry>,
@@ -232,6 +244,7 @@ fn initial_view() -> AppUpdateView {
         download_url: None,
         download_sha256: None,
         can_in_app_install: false,
+        install_action: None,
         release_page_url: Some(DEFAULT_RELEASE_PAGE_URL.to_owned()),
         changelog_url: Some(DEFAULT_CHANGELOG_URL.to_owned()),
         changelog,
@@ -381,8 +394,8 @@ fn current_platform_key() -> Option<&'static str> {
         ("windows", "x86_64") => Some("windows-x86_64"),
         ("linux", "x86_64") => Some("linux-x86_64"),
         ("linux", "aarch64") => Some("linux-aarch64"),
-        ("macos", "aarch64") => Some("darwin-aarch64"),
-        ("macos", "x86_64") => Some("darwin-x86_64"),
+        ("macos", "aarch64") => Some("macos-aarch64"),
+        ("macos", "x86_64") => Some("macos-x86_64"),
         _ if cfg!(windows) => Some("windows-x86_64"),
         _ => None,
     }
@@ -472,7 +485,12 @@ fn manifest_view_for_platform(
     view.release_date = manifest.pub_date.clone();
     view.download_url = download_url.clone();
     view.download_sha256 = download_sha256.clone();
-    view.can_in_app_install = cfg!(windows) && download_url.is_some() && download_sha256.is_some();
+    let install_action = (platform_key == current_platform_key())
+        .then(current_install_action)
+        .flatten()
+        .filter(|_| download_url.is_some() && download_sha256.is_some());
+    view.can_in_app_install = install_action.is_some();
+    view.install_action = install_action;
     view.release_page_url = release_page_url.clone();
     view.changelog_url = changelog_url;
 
@@ -503,11 +521,11 @@ fn manifest_view_for_platform(
 async fn start_download(
     axum::extract::State(state): axum::extract::State<AppUpdateState>,
 ) -> Result<Json<AppUpdateView>, ApiError> {
-    if !cfg!(windows) {
+    if current_install_action().is_none() {
         return Err(ApiError {
             status: StatusCode::CONFLICT,
             code: "app_update_in_app_unsupported",
-            message: "当前平台暂不支持应用内安装，请使用浏览器下载更新。",
+            message: "当前平台暂不支持打开应用更新包，请使用浏览器下载更新。",
         });
     }
 
@@ -569,7 +587,7 @@ async fn start_download(
             return Ok(Json(view.clone()));
         }
 
-        let file_name = format!("PrismLab_{version}_x64-setup.exe");
+        let file_name = update_file_name(&version);
         view.download = AppUpdateDownloadState {
             phase: DownloadPhase::Downloading,
             version: Some(version.clone()),
@@ -720,7 +738,7 @@ fn stream_download_and_verify(
             "--max-time",
             "600",
             "--max-filesize",
-            "268435456",
+            "1073741824",
             "--dump-header",
         ])
         .arg(headers_path)
@@ -758,7 +776,7 @@ fn stream_download_and_verify(
         downloaded = downloaded.saturating_add(read as u64);
         if downloaded > INSTALLER_LIMIT {
             stop_child(&mut child);
-            return Err("安装包体积超出安全上限（256 MiB）。".to_owned());
+            return Err("安装包体积超出安全上限（1 GiB）。".to_owned());
         }
         part_file.write_all(&buffer[..read]).map_err(|_| {
             stop_child(&mut child);
@@ -821,13 +839,11 @@ fn stream_download_and_verify(
 async fn install_update(
     axum::extract::State(state): axum::extract::State<AppUpdateState>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
-    if !cfg!(windows) {
-        return Err(ApiError {
-            status: StatusCode::CONFLICT,
-            code: "app_update_in_app_unsupported",
-            message: "当前平台暂不支持应用内安装，请使用浏览器下载更新。",
-        });
-    }
+    let action = current_install_action().ok_or(ApiError {
+        status: StatusCode::CONFLICT,
+        code: "app_update_in_app_unsupported",
+        message: "当前平台暂不支持打开应用更新包，请使用浏览器下载更新。",
+    })?;
 
     let verified = state
         .verified_installer
@@ -841,35 +857,45 @@ async fn install_update(
         })?;
 
     let launch_item = verified.clone();
-    let launched = tokio::task::spawn_blocking(move || verify_and_launch_installer(&launch_item))
-        .await
-        .map_err(|_| ApiError::storage())?
-        .map_err(|message| ApiError {
-            status: StatusCode::CONFLICT,
-            code: "app_update_install_failed",
-            message,
-        })?;
+    let launched =
+        tokio::task::spawn_blocking(move || verify_and_open_update_package(&launch_item))
+            .await
+            .map_err(|_| ApiError::storage())?
+            .map_err(|message| ApiError {
+                status: StatusCode::CONFLICT,
+                code: "app_update_install_failed",
+                message,
+            })?;
 
     if let Ok(mut view) = state.view.lock() {
         view.download.phase = DownloadPhase::Installing;
         view.download.error = None;
     }
 
-    let reaper_state = state.clone();
-    let reaper_version = verified.version.clone();
-    let reaper_sha256 = verified.sha256.clone();
-    let _ = thread::Builder::new()
-        .name("prismlab-update-installer-reaper".to_owned())
-        .spawn(move || {
-            reap_and_cleanup_installer(
-                launched,
-                reaper_state,
-                &reaper_version,
-                &reaper_sha256,
-                REAPER_CLEANUP_RETRY_ATTEMPTS,
-                REAPER_CLEANUP_RETRY_DELAY,
-            );
-        });
+    if action == InstallAction::RunInstaller {
+        let reaper_state = state.clone();
+        let reaper_version = verified.version.clone();
+        let reaper_sha256 = verified.sha256.clone();
+        let _ = thread::Builder::new()
+            .name("prismlab-update-installer-reaper".to_owned())
+            .spawn(move || {
+                reap_and_cleanup_installer(
+                    launched,
+                    reaper_state,
+                    &reaper_version,
+                    &reaper_sha256,
+                    REAPER_CLEANUP_RETRY_ATTEMPTS,
+                    REAPER_CLEANUP_RETRY_DELAY,
+                );
+            });
+    } else {
+        let _ = thread::Builder::new()
+            .name("prismlab-update-package-reaper".to_owned())
+            .spawn(move || {
+                let mut launched = launched;
+                let _ = launched.child.wait();
+            });
+    }
 
     Ok(Json(json!({
         "launched": true,
@@ -884,7 +910,7 @@ struct LaunchedInstaller {
     canonical_file: PathBuf,
 }
 
-fn verify_and_launch_installer(
+fn verify_and_open_update_package(
     item: &VerifiedInstaller,
 ) -> Result<LaunchedInstaller, &'static str> {
     let dir = ensure_updates_directory().map_err(|_| "更新目录不可用，请重新下载。")?;
@@ -899,6 +925,12 @@ fn verify_and_launch_installer(
     if !canonical_file.starts_with(&canonical_dir) {
         return Err("安装包路径不在私有更新目录内，已拒绝执行。");
     }
+    let expected_name = update_file_name(&item.version);
+    if item.file_name != expected_name
+        || canonical_file.file_name().and_then(|name| name.to_str()) != Some(expected_name.as_str())
+    {
+        return Err("更新包名称与当前平台不匹配，已拒绝打开。");
+    }
     let actual_hash =
         sha256_file(&canonical_file).map_err(|_| "无法重新校验安装包完整性，请重新下载。")?;
     if actual_hash != item.sha256 {
@@ -906,19 +938,76 @@ fn verify_and_launch_installer(
         return Err("安装包完整性校验失败，已拒绝执行，请重新下载。");
     }
 
+    #[cfg(windows)]
     let mut command = Command::new(&canonical_file);
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut command = Command::new("/usr/bin/open");
+        command.arg(&canonical_file);
+        command
+    };
+    #[cfg(all(not(windows), not(target_os = "macos")))]
+    let mut command = {
+        let mut command = Command::new("xdg-open");
+        command.arg(&canonical_file);
+        command
+    };
     command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     let child = command
         .spawn()
-        .map_err(|_| "无法启动安装程序，请尝试在浏览器中手动下载安装。")?;
+        .map_err(|_| "无法打开更新包，请尝试在浏览器中手动下载安装。")?;
     Ok(LaunchedInstaller {
         child,
         canonical_dir,
         canonical_file,
     })
+}
+
+fn current_install_action() -> Option<InstallAction> {
+    #[cfg(windows)]
+    {
+        Some(InstallAction::RunInstaller)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        match current_platform_key() {
+            Some("macos-aarch64" | "macos-x86_64") => Some(InstallAction::OpenDmg),
+            _ => None,
+        }
+    }
+    #[cfg(all(not(windows), not(target_os = "macos")))]
+    {
+        None
+    }
+}
+
+fn update_file_name(version: &str) -> String {
+    #[cfg(windows)]
+    {
+        format!("PrismLab_{version}_x64-setup.exe")
+    }
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    {
+        format!("PrismLab_{version}_aarch64.dmg")
+    }
+    #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+    {
+        format!("PrismLab_{version}_x86_64.dmg")
+    }
+    #[cfg(all(
+        target_os = "macos",
+        not(any(target_arch = "aarch64", target_arch = "x86_64"))
+    ))]
+    {
+        format!("PrismLab_{version}_unsupported.dmg")
+    }
+    #[cfg(all(not(windows), not(target_os = "macos")))]
+    {
+        format!("PrismLab_{version}_unsupported")
+    }
 }
 
 fn reap_and_cleanup_installer(
@@ -1127,6 +1216,19 @@ fn default_updates_root() -> PathBuf {
             let path = PathBuf::from(local_app_data);
             if path.is_absolute() {
                 return path.join("PrismLab").join("updates");
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(home) = std::env::var_os("HOME") {
+            let path = PathBuf::from(home);
+            if path.is_absolute() {
+                return path
+                    .join("Library")
+                    .join("Caches")
+                    .join("org.prismlab.desktop")
+                    .join("updates");
             }
         }
     }
@@ -1524,9 +1626,9 @@ pub(crate) fn open_in_system_browser(url: &str) -> std::io::Result<()> {
 mod tests {
     use super::{
         DEFAULT_MANIFEST_URL, DEFAULT_RELEASE_PAGE_URL, UpdateStatus, compare_versions,
-        current_platform_key, derive_sibling_changelog_url, initial_view, is_placeholder_url,
-        manifest_view, manifest_view_for_platform, parse_changelog_bytes, safe_web_url,
-        sanitize_version_for_filename, unconfigured_view,
+        current_install_action, current_platform_key, derive_sibling_changelog_url, initial_view,
+        is_placeholder_url, manifest_view, manifest_view_for_platform, parse_changelog_bytes,
+        safe_web_url, sanitize_version_for_filename, unconfigured_view,
     };
 
     #[test]
@@ -1569,13 +1671,8 @@ mod tests {
 
     #[test]
     fn parses_available_and_up_to_date_manifests_with_sha256_and_changelog() {
-        let available = br###"{"version":"9.9.9","pub_date":"2026-11-26T00:00:00Z","notes":"## Fixes","platforms":{"windows-x86_64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_x64-setup.exe","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"linux-x86_64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_linux_x86_64-cli.tar.gz","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"linux-aarch64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_linux_aarch64-cli.tar.gz","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"darwin-aarch64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_darwin_aarch64-cli.tar.gz","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"darwin-x86_64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_darwin_x86_64-cli.tar.gz","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}}}"###;
-        let view = manifest_view(
-            available,
-            "https://prismlab.wmxs.tech/updates/latest.json",
-            true,
-            7,
-        );
+        let available = br###"{"version":"9.9.9","pub_date":"2026-11-26T00:00:00Z","notes":"## Fixes","platforms":{"windows-x86_64":{"url":"https://github.com/wmfan2002-cloud/PrismLab/releases/download/v9.9.9/PrismLab_9.9.9_x64-setup.exe","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"linux-x86_64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_linux_x86_64-cli.tar.gz","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"linux-aarch64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_linux_aarch64-cli.tar.gz","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"macos-aarch64":{"url":"https://github.com/wmfan2002-cloud/PrismLab/releases/download/v9.9.9/PrismLab_9.9.9_aarch64.dmg","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"macos-x86_64":{"url":"https://github.com/wmfan2002-cloud/PrismLab/releases/download/v9.9.9/PrismLab_9.9.9_x86_64.dmg","sha256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}}}"###;
+        let view = manifest_view(available, DEFAULT_MANIFEST_URL, true, 7);
         assert_eq!(view.status, UpdateStatus::Available);
         assert_eq!(view.latest_version.as_deref(), Some("9.9.9"));
         assert_eq!(view.release_notes.as_deref(), Some("## Fixes"));
@@ -1584,10 +1681,12 @@ mod tests {
             view.download_sha256.as_deref(),
             Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
         );
-        assert_eq!(view.can_in_app_install, cfg!(windows));
+        assert_eq!(view.can_in_app_install, current_install_action().is_some());
         assert_eq!(
             view.changelog_url.as_deref(),
-            Some("https://prismlab.wmxs.tech/updates/changelog.json")
+            Some(
+                "https://github.com/wmfan2002-cloud/PrismLab/releases/latest/download/changelog.json"
+            )
         );
 
         let current =
@@ -1609,6 +1708,10 @@ mod tests {
         assert_eq!(current_platform_key(), Some("linux-x86_64"));
         #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
         assert_eq!(current_platform_key(), Some("linux-aarch64"));
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        assert_eq!(current_platform_key(), Some("macos-aarch64"));
+        #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+        assert_eq!(current_platform_key(), Some("macos-x86_64"));
 
         let multi = br###"{
             "version":"9.9.9",
@@ -1616,7 +1719,9 @@ mod tests {
             "platforms":{
                 "windows-x86_64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_x64-setup.exe","sha256":"1111111111111111111111111111111111111111111111111111111111111111"},
                 "linux-x86_64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_linux_x86_64-cli.tar.gz","sha256":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"},
-                "linux-aarch64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_linux_aarch64-cli.tar.gz","sha256":"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"}
+                "linux-aarch64":{"url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_linux_aarch64-cli.tar.gz","sha256":"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"},
+                "macos-aarch64":{"url":"https://github.com/wmfan2002-cloud/PrismLab/releases/download/v9.9.9/PrismLab_9.9.9_aarch64.dmg","sha256":"DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"},
+                "macos-x86_64":{"url":"https://github.com/wmfan2002-cloud/PrismLab/releases/download/v9.9.9/PrismLab_9.9.9_x86_64.dmg","sha256":"EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"}
             }
         }"###;
 
@@ -1656,6 +1761,38 @@ mod tests {
             Some("cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc")
         );
 
+        let mac_arm64 = manifest_view_for_platform(
+            multi,
+            "https://prismlab.wmxs.tech/updates/latest.json",
+            true,
+            12,
+            Some("macos-aarch64"),
+        );
+        assert_eq!(
+            mac_arm64.download_url.as_deref(),
+            Some(
+                "https://github.com/wmfan2002-cloud/PrismLab/releases/download/v9.9.9/PrismLab_9.9.9_aarch64.dmg"
+            )
+        );
+        assert_eq!(
+            mac_arm64.download_sha256.as_deref(),
+            Some("dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd")
+        );
+
+        let mac_intel = manifest_view_for_platform(
+            multi,
+            "https://prismlab.wmxs.tech/updates/latest.json",
+            true,
+            13,
+            Some("macos-x86_64"),
+        );
+        assert_eq!(
+            mac_intel.download_url.as_deref(),
+            Some(
+                "https://github.com/wmfan2002-cloud/PrismLab/releases/download/v9.9.9/PrismLab_9.9.9_x86_64.dmg"
+            )
+        );
+
         let windows_only = br###"{
             "version":"9.9.9",
             "download_url":"https://prismlab.wmxs.tech/releases/PrismLab_9.9.9_x64-setup.exe",
@@ -1666,7 +1803,8 @@ mod tests {
         for target in [
             Some("linux-x86_64"),
             Some("linux-aarch64"),
-            Some("darwin-aarch64"),
+            Some("macos-aarch64"),
+            Some("macos-x86_64"),
             None,
         ] {
             let view = manifest_view_for_platform(

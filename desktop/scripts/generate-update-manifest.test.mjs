@@ -98,6 +98,73 @@ test('Windows-only default Tauri bundle scan remains 100% backward compatible', 
   }
 });
 
+test('generates a checksummed manifest containing Windows and both macOS architectures', async () => {
+  const root = makeTempDir('prismlab-manifest-macos-');
+  try {
+    const tauriTarget = join(root, 'target');
+    const nsisDir = join(tauriTarget, 'release', 'bundle', 'nsis');
+    const outputDir = join(root, 'release-assets');
+    const armPath = join(root, 'PrismLab-arm.dmg');
+    const intelPath = join(root, 'PrismLab-intel.dmg');
+    const windowsBytes = 'fake-windows-installer';
+    const armBytes = 'fake-apple-silicon-dmg';
+    const intelBytes = 'fake-intel-dmg';
+    mkdirSync(nsisDir, { recursive: true });
+    writeFileSync(join(nsisDir, `PrismLab_${VERSION}_x64-setup.exe`), windowsBytes);
+    writeFileSync(armPath, armBytes);
+    writeFileSync(intelPath, intelBytes);
+
+    const result = await generateUpdateManifest(
+      [
+        '--output-dir', outputDir,
+        '--macos-aarch64', armPath,
+        '--macos-x86_64', intelPath,
+      ],
+      {
+        versionOverride: VERSION,
+        tauriRoots: [tauriTarget],
+        defaultChangelogPath: join(root, 'missing-changelog.md'),
+      },
+    );
+
+    assert.deepEqual(Object.keys(result.manifest.platforms), [
+      'windows-x86_64',
+      'macos-aarch64',
+      'macos-x86_64',
+    ]);
+    assert.equal(
+      result.manifest.platforms['macos-aarch64'].url,
+      `https://prismlab.wmxs.tech/releases/PrismLab_${VERSION}_aarch64.dmg`,
+    );
+    assert.equal(
+      result.manifest.platforms['macos-aarch64'].sha256,
+      sha256Of(armBytes),
+    );
+    assert.equal(
+      result.manifest.platforms['macos-x86_64'].sha256,
+      sha256Of(intelBytes),
+    );
+    assert.equal(
+      readFileSync(join(outputDir, `PrismLab_${VERSION}_aarch64.dmg`), 'utf8'),
+      armBytes,
+    );
+    assert.equal(
+      readFileSync(join(outputDir, `PrismLab_${VERSION}_x86_64.dmg`), 'utf8'),
+      intelBytes,
+    );
+    assert.match(
+      readFileSync(result.checksumOutput, 'utf8'),
+      new RegExp(`${sha256Of(armBytes)}  PrismLab_${VERSION}_aarch64\\.dmg`),
+    );
+    assert.match(
+      readFileSync(result.checksumOutput, 'utf8'),
+      new RegExp(`${sha256Of(intelBytes)}  PrismLab_${VERSION}_x86_64\\.dmg`),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('Linux-only default Tauri bundle scan prefers AppImage and records secondary deb + SHA256SUMS', async () => {
   const root = makeTempDir('prismlab-manifest-linux-');
   try {
@@ -442,6 +509,8 @@ test('parses CLI options, classifies artifacts, and prints help cleanly', () => 
       outputDir: undefined,
       artifactsDir: './dist',
       mergeManifest: './old.json',
+      macosAarch64: undefined,
+      macosX86_64: undefined,
       notes: undefined,
       notesFile: undefined,
     },
@@ -449,6 +518,7 @@ test('parses CLI options, classifies artifacts, and prints help cleanly', () => 
   assert.throws(() => parseArguments(['--unknown']));
   assert.throws(() => parseArguments(['--artifacts-dir']));
   assert.throws(() => parseArguments(['--notes', 'a', '--notes-file', 'b']));
+  assert.throws(() => parseArguments(['--macos-aarch64', './arm.dmg']));
 
   assert.equal(classifyArtifactFilename(`PrismLab_${VERSION}_x64-setup.exe`, VERSION)?.platform, 'windows-x86_64');
   assert.equal(classifyArtifactFilename(`PrismLab_${VERSION}_amd64.AppImage`, VERSION)?.format, 'appimage');

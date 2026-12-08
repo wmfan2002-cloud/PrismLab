@@ -368,6 +368,7 @@ export type AppUpdateDownloadState = {
   file_name?: string | null;
   error?: string | null;
 };
+export type AppUpdateInstallAction = 'run_installer' | 'open_dmg';
 export type AppUpdateChangelogEntry = {
   version: string;
   date?: string | null;
@@ -384,6 +385,7 @@ export type AppUpdateView = {
   download_url?: string | null;
   download_sha256?: string | null;
   can_in_app_install?: boolean;
+  install_action?: AppUpdateInstallAction | null;
   release_page_url?: string | null;
   changelog_url?: string | null;
   changelog?: AppUpdateChangelogEntry[];

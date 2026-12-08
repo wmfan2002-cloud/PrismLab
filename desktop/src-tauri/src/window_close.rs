@@ -857,7 +857,7 @@ pub fn establishes_workbench(already_retained: bool, navigation_accepted: bool) 
     already_retained || navigation_accepted
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 fn fallback(window: &tauri::WebviewWindow, request: &CloseRequest) -> CloseDecision {
     use rfd::{MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
     let description = if request.ownership == Ownership::Owned {
@@ -887,7 +887,7 @@ fn fallback(window: &tauri::WebviewWindow, request: &CloseRequest) -> CloseDecis
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(all(not(windows), not(target_os = "macos")))]
 fn fallback(_window: &tauri::WebviewWindow, _request: &CloseRequest) -> CloseDecision {
     CloseDecision {
         action: CloseAction::Quit,

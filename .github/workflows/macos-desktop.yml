@@ -1,0 +1,90 @@
+name: macOS desktop builds
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-desktop-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    name: macOS DMG (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            os: macos-15
+          - arch: x86_64
+            os: macos-15-intel
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: '1.90.0'
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Prepare fixed Rust toolchain
+        run: |
+          rustup toolchain install 1.90.0 --profile minimal
+          rustup target add --toolchain 1.90.0 ${{ matrix.arch == 'aarch64' && 'aarch64-apple-darwin' || 'x86_64-apple-darwin' }}
+        shell: bash
+      - name: Prepare fixed Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.20.0'
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            desktop/package-lock.json
+      - name: Fetch locked Rust dependencies
+        run: |
+          cargo fetch --locked
+          cargo fetch --manifest-path desktop/src-tauri/Cargo.toml --locked
+        shell: bash
+      - name: Install locked Web dependencies
+        run: npm --prefix web ci
+        shell: bash
+      - name: Install locked desktop dependencies
+        run: npm --prefix desktop ci
+        shell: bash
+      - name: Build unsigned macOS DMG
+        run: npm --prefix desktop run bundle:macos
+        shell: bash
+      - name: Verify DMG structure
+        run: |
+          set -euo pipefail
+          dmg=$(find desktop/src-tauri/target/release/bundle/dmg -maxdepth 1 -name '*.dmg' -print -quit)
+          test -n "$dmg"
+          hdiutil verify "$dmg"
+          mountpoint="$RUNNER_TEMP/prismlab-dmg"
+          mkdir -p "$mountpoint"
+          hdiutil attach "$dmg" -readonly -nobrowse -mountpoint "$mountpoint"
+          trap 'hdiutil detach "$mountpoint" -quiet || true' EXIT
+          app="$mountpoint/PrismLab.app"
+          test -d "$app"
+          test -x "$app/Contents/MacOS/PrismLab"
+          if [ "${{ matrix.arch }}" = aarch64 ]; then native_arch=arm64; else native_arch=x86_64; fi
+          lipo -verify_arch "$native_arch" "$app/Contents/MacOS/PrismLab"
+          version=$(node -p "require('./desktop/package.json').version")
+          mkdir -p "$RUNNER_TEMP/prismlab-release-assets"
+          cp "$dmg" "$RUNNER_TEMP/prismlab-release-assets/PrismLab_${version}_${{ matrix.arch }}.dmg"
+        shell: bash
+      - name: Upload architecture-specific DMG artifact
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: PrismLab-macOS-${{ matrix.arch }}
+          path: ${{ runner.temp }}/prismlab-release-assets/*.dmg
+          if-no-files-found: error
+          retention-days: 14

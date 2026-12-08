@@ -2,7 +2,7 @@
 //! bundled React workbench on `http://tauri.localhost` / `tauri://localhost`
 //! with the native PrismLab desktop shell.
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 use std::thread;
 use std::{
     fmt,
@@ -243,6 +243,7 @@ pub struct NotificationResult {
 #[cfg_attr(not(windows), allow(dead_code))]
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(not(windows), allow(dead_code))]
 pub struct SnapRect {
     pub x: f64,
     pub y: f64,
@@ -278,7 +279,7 @@ pub struct DesktopShellState {
     #[cfg(windows)]
     snap_layouts: Option<crate::snap_layouts::SnapLayouts>,
     smoke_loaded_sent: AtomicBool,
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     picker_open: AtomicBool,
 }
 
@@ -341,7 +342,7 @@ impl DesktopShellState {
             #[cfg(windows)]
             snap_layouts: init.snap_layouts,
             smoke_loaded_sent: AtomicBool::new(false),
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "macos"))]
             picker_open: AtomicBool::new(false),
         }
     }
@@ -459,7 +460,7 @@ pub fn desktop_bootstrap_state(
             notices: crate::notifications::AVAILABLE,
             close: true,
             snap_layouts,
-            pickers: cfg!(windows),
+            pickers: cfg!(any(windows, target_os = "macos")),
         },
         platform: PLATFORM,
         version: env!("CARGO_PKG_VERSION"),
@@ -761,12 +762,12 @@ pub fn desktop_set_snap_maximize_rect(
     Ok(())
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 struct PickerGuard {
     state: Arc<DesktopShellState>,
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 impl PickerGuard {
     fn try_acquire(state: &Arc<DesktopShellState>) -> Option<Self> {
         if state.picker_open.swap(true, Ordering::SeqCst) {
@@ -778,14 +779,14 @@ impl PickerGuard {
     }
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 impl Drop for PickerGuard {
     fn drop(&mut self) {
         self.state.picker_open.store(false, Ordering::SeqCst);
     }
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 fn sanitize_dialog_title(title: Option<String>) -> Option<String> {
     title.and_then(|value| {
         let trimmed = value.trim();
@@ -804,12 +805,12 @@ pub async fn desktop_pick_directory(
     title: Option<String>,
 ) -> Result<PickPathResponse> {
     verify_local_main_window(&window)?;
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = (state, title);
         Err("当前平台暂不支持原生目录选择器。".into())
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
         let Some(guard) = PickerGuard::try_acquire(state.inner()) else {
             return Ok(PickPathResponse { path: None });
@@ -843,12 +844,12 @@ pub async fn desktop_pick_executable(
     title: Option<String>,
 ) -> Result<PickPathResponse> {
     verify_local_main_window(&window)?;
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = (state, title);
         Err("当前平台暂不支持原生文件选择器。".into())
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
         let Some(guard) = PickerGuard::try_acquire(state.inner()) else {
             return Ok(PickPathResponse { path: None });
@@ -861,7 +862,8 @@ pub async fn desktop_pick_executable(
                 if let Some(title) = clean_title {
                     dialog = dialog.set_title(title);
                 }
-                dialog = dialog
+                #[cfg(windows)]
+                let dialog = dialog
                     .add_filter("可执行程序", &["exe", "cmd", "bat", "com", "ps1"])
                     .add_filter("所有文件", &["*"]);
                 dialog.pick_file().map(|p| p.to_string_lossy().into_owned())

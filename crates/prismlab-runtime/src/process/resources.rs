@@ -10,17 +10,18 @@ use std::{
     },
 };
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 use std::sync::Mutex;
 
 use serde::Serialize;
 
+#[cfg(target_os = "macos")]
+mod macos_ps;
 #[cfg(windows)]
 mod windows_job;
 #[cfg(windows)]
 mod windows_reader;
 
-#[cfg(windows)]
 const MAX_PROCESS_ROWS: usize = 128;
 
 struct ResourceOwner {
@@ -30,6 +31,8 @@ struct ResourceOwner {
     job: Option<Arc<win32job::Job>>,
     #[cfg(windows)]
     history: Mutex<windows_reader::History>,
+    #[cfg(target_os = "macos")]
+    history: Mutex<macos_ps::History>,
 }
 
 /// A read capability issued only by a live ManagedProcess. It contains no
@@ -59,6 +62,8 @@ impl OwnedProcessView {
                 job: None,
                 #[cfg(windows)]
                 history: Mutex::new(windows_reader::History::default()),
+                #[cfg(target_os = "macos")]
+                history: Mutex::new(macos_ps::History::default()),
             }),
         }
     }
@@ -85,8 +90,8 @@ impl OwnedProcessView {
     }
 
     /// Call only on the background/evidence worker after releasing the actor.
-    /// Windows combines exact owned Job membership with successful .NET
-    /// reads of precise creation identity and CPU/working-set counters.
+    /// Windows combines exact owned Job membership with .NET process counters.
+    /// macOS reads members of the dedicated process group created for this owner.
     pub fn sample(&self) -> ProcessResourceReading {
         if !self.is_live() {
             return ProcessResourceReading::empty(ProcessResourceState::Ended);
@@ -98,7 +103,14 @@ impl OwnedProcessView {
             };
             windows_reader::sample(self, &mut history)
         };
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        let reading = {
+            let Ok(mut history) = self.owner.history.lock() else {
+                return ProcessResourceReading::empty(ProcessResourceState::Unavailable);
+            };
+            macos_ps::sample(self, &mut history)
+        };
+        #[cfg(all(not(windows), not(target_os = "macos")))]
         let reading = ProcessResourceReading::empty(ProcessResourceState::Unavailable);
         // A close raced with the read: do not return it as a current sample.
         if self.is_live() {
@@ -163,6 +175,8 @@ impl ProcessResourceReading {
         Self {
             source: if cfg!(windows) {
                 "windows_job_dotnet"
+            } else if cfg!(target_os = "macos") {
+                "macos_process_group_ps"
             } else {
                 "unavailable"
             },

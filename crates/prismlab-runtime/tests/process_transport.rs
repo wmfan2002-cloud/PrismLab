@@ -601,7 +601,7 @@ fn observing_leader_exit_keeps_ownership_of_descendants_that_still_hold_the_pipe
     assert!(report.stdout_closed && report.stderr_closed && report.writer_closed);
 }
 
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "macos")))]
 #[test]
 fn unix_leader_observation_preserves_wait_ownership_until_explicit_shutdown_reaps_it() {
     use nix::{
@@ -636,6 +636,77 @@ fn unix_leader_observation_preserves_wait_ownership_until_explicit_shutdown_reap
         Err(Errno::ECHILD),
         "explicit shutdown must reap the owned leader after terminating its group"
     );
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn macos_leader_observation_reaps_via_the_owned_process_group_wrapper() {
+    use nix::{
+        errno::Errno,
+        sys::wait::{WaitPidFlag, waitpid},
+        unistd::Pid,
+    };
+
+    let mut process = spawn("exit-leaving-descendant");
+    let pid = Pid::from_raw(i32::try_from(process.id()).unwrap());
+    let frames = [next_stdout(&mut process), next_stdout(&mut process)];
+    assert!(frames.iter().any(|value| value["event"] == "descendant"));
+    assert!(frames.iter().any(|value| value["event"] == "idle"));
+    assert!(wait_exit(&mut process).success);
+    assert_eq!(
+        waitpid(pid, Some(WaitPidFlag::WNOHANG)),
+        Err(Errno::ECHILD),
+        "Darwin's safe process-group wait must reap the leader exactly once"
+    );
+
+    let report = process.shutdown(DEADLINE);
+    assert!(!report.timed_out);
+    assert!(report.termination_error.is_none());
+    assert!(report.wait_error.is_none());
+    assert!(report.leader_exit.unwrap().success);
+    assert!(report.stdout_closed && report.stderr_closed && report.writer_closed);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn macos_resource_sampling_reports_only_the_owned_group() {
+    let mut process = ManagedProcess::spawn(
+        ProcessSpec::new("/bin/sleep", workspace()).arg("5"),
+        ProcessLimits::default(),
+    )
+    .unwrap();
+    let owned = process.owned_process();
+    let deadline = Instant::now() + Duration::from_secs(3);
+    let first = loop {
+        let reading = owned.sample();
+        if reading.memory_bytes.is_some() {
+            break reading;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "owned macOS process was not observed"
+        );
+        thread::sleep(Duration::from_millis(100));
+    };
+    assert_eq!(first.source, "macos_process_group_ps");
+    assert_eq!(first.process_count, 1);
+    assert_eq!(first.uncertain_process_count, 0);
+    assert!(first.processes[0].root);
+
+    thread::sleep(Duration::from_millis(650));
+    let second = owned.sample();
+    assert_eq!(
+        second.state,
+        prismlab_runtime::process::ProcessResourceState::Observed
+    );
+    assert!(second.cpu_percent.is_some());
+    assert!(second.sample_interval_ms.unwrap_or_default() >= 500);
+    assert!(second.memory_bytes.is_some());
+
+    let report = process.shutdown(DEADLINE);
+    assert!(report.leader_exit.is_some());
+    assert!(report.termination_error.is_none());
+    assert!(report.wait_error.is_none());
 }
 
 #[test]

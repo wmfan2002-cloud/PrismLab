@@ -17,6 +17,8 @@ use prismlab_application::{
 };
 use prismlab_collaboration::MaterialBytes;
 use prismlab_runtime::process::{ManagedProcess, ProcessLimits, ProcessSpec, TransportEvent};
+#[cfg(target_os = "macos")]
+use prismlab_runtime::process::{PdfHelperLimits, ProcessResourceReading, ProcessResourceState};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Semaphore;
 
@@ -37,6 +39,8 @@ const MAX_INPUT_FRAME: usize = 24 * 1024 * 1024;
 const WALL_LIMIT: Duration = Duration::from_secs(15);
 const CLEANUP_LIMIT: Duration = Duration::from_secs(2);
 const POLL: Duration = Duration::from_millis(10);
+#[cfg(target_os = "macos")]
+const MACOS_MEMORY_SAMPLE_INTERVAL: Duration = Duration::from_millis(250);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -54,6 +58,7 @@ pub enum PdfEvidenceError {
     ExtractionFailed,
     PageLimit,
     OutputLimit,
+    MemoryLimit,
     LimitsUnavailable,
     TimedOut,
     Cancelled,
@@ -80,6 +85,7 @@ impl PdfEvidenceError {
             Self::ExtractionFailed => "pdf_extraction_failed",
             Self::PageLimit => "pdf_page_limit",
             Self::OutputLimit => "pdf_output_limit",
+            Self::MemoryLimit => "pdf_memory_limit",
             Self::LimitsUnavailable => "pdf_limits_unavailable",
             Self::TimedOut => "pdf_timeout",
             Self::Cancelled => "pdf_cancelled",
@@ -463,12 +469,26 @@ fn receive_result(
     let mut result = None;
     let mut output_bytes = 0usize;
     let mut stdout_closed = false;
+    #[cfg(target_os = "macos")]
+    let owned_process = process.owned_process();
+    #[cfg(target_os = "macos")]
+    let mut last_memory_sample = None;
     loop {
         if cancel.is_cancelled() {
             return Err(PdfEvidenceError::Cancelled);
         }
         if started.elapsed() >= wall {
             return Err(PdfEvidenceError::TimedOut);
+        }
+        #[cfg(target_os = "macos")]
+        if ready
+            && last_memory_sample.is_none_or(|sampled_at: Instant| {
+                sampled_at.elapsed() >= MACOS_MEMORY_SAMPLE_INTERVAL
+            })
+        {
+            let reading = owned_process.sample();
+            last_memory_sample = Some(Instant::now());
+            check_macos_memory_limit(&reading, PdfHelperLimits::default().memory_bytes)?;
         }
         match process.recv_timeout(POLL) {
             Ok(TransportEvent::Stdout(value)) => {
@@ -543,6 +563,20 @@ fn receive_result(
             return Err(PdfEvidenceError::HelperExited);
         }
     }
+}
+
+#[cfg(target_os = "macos")]
+fn check_macos_memory_limit(reading: &ProcessResourceReading, limit_bytes: usize) -> Result<()> {
+    if reading.state == ProcessResourceState::Ended {
+        return Ok(());
+    }
+    let Some(memory_bytes) = reading.memory_bytes else {
+        return Err(PdfEvidenceError::LimitsUnavailable);
+    };
+    if memory_bytes > limit_bytes as u64 {
+        return Err(PdfEvidenceError::MemoryLimit);
+    }
+    Ok(())
 }
 
 /// Used only by the binary's early main branch; no service/config state exists.

@@ -141,6 +141,8 @@ fn spawn(options: &Options, assets: &Assets, ready: &Path) -> Result<Child> {
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    #[cfg(target_os = "macos")]
+    command.env("PATH", macos_process_path());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -149,6 +151,109 @@ fn spawn(options: &Options, assets: &Assets, ready: &Path) -> Result<Child> {
     command
         .spawn()
         .map_err(|_| "无法启动已打包的本地服务；请检查程序与桥接程序是否完整。".into())
+}
+
+/// Finder-launched apps inherit a short launchd PATH, unlike interactive shells.
+/// Preserve it and append the standard macOS package-manager directories so
+/// native agents and their `/usr/bin/env` shebangs resolve the same installations.
+#[cfg(target_os = "macos")]
+fn macos_process_path() -> std::ffi::OsString {
+    use std::{collections::BTreeSet, env, path::PathBuf};
+
+    let mut paths = env::split_paths(&env::var_os("PATH").unwrap_or_default())
+        .filter(|path| path.is_absolute())
+        .collect::<Vec<_>>();
+    let mut seen = paths.iter().cloned().collect::<BTreeSet<_>>();
+    let mut append = |path: PathBuf| {
+        if path.is_absolute() && path.is_dir() && seen.insert(path.clone()) {
+            paths.push(path);
+        }
+    };
+    let home = env::var_os("HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute());
+
+    for path in [
+        "/opt/homebrew/bin",
+        "/opt/homebrew/sbin",
+        "/usr/local/bin",
+        "/usr/local/sbin",
+        "/usr/bin",
+        "/bin",
+        "/usr/sbin",
+        "/sbin",
+    ] {
+        append(PathBuf::from(path));
+    }
+    if let Some(home) = home.as_ref() {
+        for relative in [
+            ".local/bin",
+            ".cargo/bin",
+            ".bun/bin",
+            ".volta/bin",
+            ".yarn/bin",
+            ".asdf/shims",
+            ".local/share/mise/shims",
+            ".mise/shims",
+            "Library/pnpm",
+            "Library/npm/bin",
+        ] {
+            append(home.join(relative));
+        }
+        let nvm = env::var_os("NVM_DIR")
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+            .unwrap_or_else(|| home.join(".nvm"));
+        append(nvm.join("current/bin"));
+        if let Ok(versions) = std::fs::read_dir(nvm.join("versions/node")) {
+            for version in versions.flatten().take(64) {
+                append(version.path().join("bin"));
+            }
+        }
+        for root in [
+            env::var_os("FNM_DIR").map(PathBuf::from),
+            Some(home.join(".local/share/fnm")),
+            Some(home.join("Library/Application Support/fnm")),
+        ]
+        .into_iter()
+        .flatten()
+        .filter(|path| path.is_absolute())
+        {
+            for child in [root.join("node-versions"), root.join("aliases/default")] {
+                if let Ok(versions) = std::fs::read_dir(child) {
+                    for version in versions.flatten().take(64) {
+                        append(version.path().join("installation/bin"));
+                    }
+                }
+            }
+        }
+    }
+    for name in [
+        "PNPM_HOME",
+        "BUN_INSTALL",
+        "VOLTA_HOME",
+        "CARGO_HOME",
+        "UV_TOOL_BIN_DIR",
+        "PIPX_BIN_DIR",
+    ] {
+        if let Some(root) = env::var_os(name).map(PathBuf::from) {
+            append(
+                if matches!(name, "BUN_INSTALL" | "VOLTA_HOME" | "CARGO_HOME") {
+                    root.join("bin")
+                } else {
+                    root
+                },
+            );
+        }
+    }
+    if let Some(prefix) = env::var_os("NPM_CONFIG_PREFIX").map(PathBuf::from) {
+        append(prefix.join("bin"));
+    }
+    if let Some(global) = env::var_os("YARN_GLOBAL_FOLDER").map(PathBuf::from) {
+        append(global.join("global/node_modules/.bin"));
+        append(global.join("bin"));
+    }
+    env::join_paths(paths).unwrap_or_default()
 }
 
 fn stop_child(child: &mut Child, deadline: Instant) -> bool {

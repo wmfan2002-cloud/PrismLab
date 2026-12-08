@@ -39,11 +39,11 @@ struct SystemPicker;
 
 impl PickerBackend for SystemPicker {
     fn supported(&self) -> bool {
-        cfg!(windows)
+        cfg!(any(windows, target_os = "macos"))
     }
 
     fn pick(&self) -> Result<Option<PathBuf>, PickerFailure> {
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         {
             // rfd exposes cancellation as None. It also folds native dialog
             // errors into None; our observable failures cover worker startup,
@@ -52,7 +52,7 @@ impl PickerBackend for SystemPicker {
                 .set_title("选择目录 — PrismLab")
                 .pick_folder())
         }
-        #[cfg(not(windows))]
+        #[cfg(not(any(windows, target_os = "macos")))]
         Err(PickerFailure::Unavailable)
     }
 }
