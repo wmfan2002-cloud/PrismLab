@@ -161,6 +161,12 @@ npm --prefix web run build
 
 ---
 
+## 社区
+
+- [LINUX DO](https://linux.do/)：欢迎在社区交流使用体验、反馈问题与提出改进建议。
+
+---
+
 ## 开源协议
 
 PrismLab 基于 [MIT 协议](./LICENSE) 开源。

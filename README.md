@@ -161,6 +161,12 @@ npm --prefix web run build
 
 ---
 
+## Community
+
+- [LINUX DO](https://linux.do/): Welcome to share your experience, report issues, and suggest improvements.
+
+---
+
 ## License
 
 PrismLab is open-source software licensed under the [MIT License](./LICENSE).
