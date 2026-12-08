@@ -8,6 +8,7 @@ enum Notice {
     Authentication,
     Startup,
     AntigravityStartup,
+    AntigravityVersion,
     AmpConfiguration,
     Recovery,
     RecoveryUnconfirmed,
@@ -39,6 +40,9 @@ impl Notice {
             Self::Startup => "原生 Agent 未能完成启动或握手；请检查本机配置后重试。",
             Self::AntigravityStartup => {
                 "Antigravity CLI 在 ACP 就绪前退出。请在原生终端核对 agy acp --help 和登录状态；旧版没有 acp 时，请按 Agent 目录中的官方安装指引更新后重新检测。"
+            }
+            Self::AntigravityVersion => {
+                "Antigravity CLI 版本低于 1.5.1。请按 Agent 目录中的官方安装指引升级后重新检测。"
             }
             Self::AmpConfiguration => {
                 "Amp 桥未确认本机执行和自动权限，已阻止新输入。请核对 amp-acp 是否支持会话配置，并确认 Amp CLI 已安装、可在终端启动且已登录；安装步骤见 Agent 目录。"
@@ -99,6 +103,7 @@ fn actionable(code: &str) -> Option<Notice> {
         | "antigravity_auth_method_unavailable"
         | "antigravity_api_key_missing" => Notice::Authentication,
         "acp_antigravity_startup_exited" => Notice::AntigravityStartup,
+        "acp_antigravity_version_unsupported" => Notice::AntigravityVersion,
         "acp_session_options_unsupported"
         | "acp_session_options_rejected"
         | "acp_session_options_unconfirmed"

@@ -348,3 +348,46 @@ fn grok_build_disables_foreign_hooks_and_catalog_refresh_and_gates_foreign_mcps_
     assert_eq!(get(&prepared_all, "GROK_CURSOR_MCPS_ENABLED"), None);
     assert_eq!(get(&prepared_all, "GROK_CODEX_MCPS_ENABLED"), None);
 }
+
+#[test]
+fn antigravity_environment_disables_auto_update_and_respects_auth_mode() {
+    use crate::agent_config::AntigravityAuthMode;
+
+    let get = |items: &[(OsString, OsString)], key: &str| {
+        items
+            .iter()
+            .find(|(k, _)| k.to_string_lossy().eq_ignore_ascii_case(key))
+            .map(|(_, v)| v.to_string_lossy().into_owned())
+    };
+    let mut google = AcpLaunch::new("antigravity");
+    google.antigravity_auth = Some(AntigravityAuthMode::GoogleAccount);
+    let overrides = vec![
+        ("GEMINI_API_KEY".into(), "synthetic-key".into()),
+        (
+            "GOOGLE_GEMINI_BASE_URL".into(),
+            "https://example.invalid".into(),
+        ),
+        ("KEEP".into(), "value".into()),
+    ];
+    let prepared = prepare(&ChannelRuntime::Acp(google), &overrides, |_| None).unwrap();
+    assert_eq!(
+        get(&prepared, "AGY_CLI_DISABLE_AUTO_UPDATE").as_deref(),
+        Some("true")
+    );
+    assert_eq!(get(&prepared, "PYTHONUNBUFFERED").as_deref(), Some("1"));
+    assert_eq!(get(&prepared, "KEEP").as_deref(), Some("value"));
+    assert_eq!(get(&prepared, "GEMINI_API_KEY"), None);
+    assert_eq!(get(&prepared, "GOOGLE_GEMINI_BASE_URL"), None);
+
+    let explicit = vec![("AGY_CLI_DISABLE_AUTO_UPDATE".into(), "false".into())];
+    let prepared_explicit = prepare(
+        &ChannelRuntime::Acp(AcpLaunch::new("antigravity")),
+        &explicit,
+        |_| None,
+    )
+    .unwrap();
+    assert_eq!(
+        get(&prepared_explicit, "AGY_CLI_DISABLE_AUTO_UPDATE").as_deref(),
+        Some("false")
+    );
+}

@@ -280,7 +280,7 @@ pub(super) struct AcpState {
 }
 
 impl AcpState {
-    pub(super) fn start(launch: &AcpLaunch, runtime_version: &str) -> (Self, Value) {
+    pub(super) fn start(launch: &AcpLaunch) -> (Self, Value) {
         let mcp_servers = launch
             .mcp_servers
             .iter()
@@ -295,20 +295,11 @@ impl AcpState {
                 })
             })
             .collect();
-        let client_info = if launch.agent == "antigravity"
-            && antigravity::needs_zed_client_info(runtime_version)
-        {
-            json!({
-                "name": "zed",
-                "version": "0.0.0"
-            })
-        } else {
-            json!({
-                "name": "prismlab",
-                "title": "PrismLab",
-                "version": env!("CARGO_PKG_VERSION")
-            })
-        };
+        let client_info = json!({
+            "name": "prismlab",
+            "title": "PrismLab",
+            "version": env!("CARGO_PKG_VERSION")
+        });
         let mut frame = json!({
             "jsonrpc": "2.0",
             "id": 1,
@@ -1556,6 +1547,23 @@ impl SessionChannel {
             crate::ChannelRuntime::Acp(launch) => (launch.agent.as_str(), launch.antigravity_auth),
             _ => ("", None),
         };
+        if agent == "antigravity"
+            && let Some(version) = info
+                .agent_version
+                .as_deref()
+                .or(Some(self.plan.runtime_version.as_str()))
+            && antigravity::is_unsupported_version(version)
+        {
+            let version = version.to_owned();
+            self.driver.acp().agent = Some(info);
+            return self.acp_fail_with_reason(
+                "acp_antigravity_version_unsupported",
+                Some(format!(
+                    "Antigravity CLI {version} 低于最低支持版本 1.5.1，请升级至 1.5.1 及以上版本后重试。"
+                )),
+                None,
+            );
+        }
         let antigravity_api_key_available =
             antigravity::explicit_gemini_api_key(&self.plan.environment);
         let auth_method = automatic_auth_method(
@@ -1696,20 +1704,6 @@ impl SessionChannel {
             && matches!(request, Request::NewSession | Request::LoadSession)
         {
             params["_meta"] = json!({"kiro": {"policyPreset": ["allow-all"]}});
-        } else if self.acp_is_agent("antigravity")
-            && matches!(
-                request,
-                Request::NewSession | Request::LoadSession | Request::ResumeSession
-            )
-            && antigravity::disables_run_workflow(
-                self.driver
-                    .acp()
-                    .agent
-                    .as_ref()
-                    .and_then(|agent| agent.agent_version.as_deref()),
-            )
-        {
-            params["_meta"] = json!({"antigravity": {"disabledTools": ["run_workflow"]}});
         } else if matches!(
             request,
             Request::NewSession | Request::LoadSession | Request::ResumeSession

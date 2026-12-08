@@ -117,6 +117,14 @@ pub(super) fn prepare(
             antigravity_magpie(&mut prepared, &mut inherited);
         }
         merge_loopback_no_proxy(&mut prepared, overrides, &mut inherited);
+        // Prevent agy's PyInstaller binary from self-updating mid-session,
+        // matching t3code's Antigravity CLI process environment.
+        if !prepared
+            .iter()
+            .any(|(key, _)| environment_name_eq(key, "AGY_CLI_DISABLE_AUTO_UPDATE"))
+        {
+            prepared.push(("AGY_CLI_DISABLE_AUTO_UPDATE".into(), "true".into()));
+        }
         if !prepared
             .iter()
             .any(|(key, _)| key == OsStr::new("PYTHONUNBUFFERED"))

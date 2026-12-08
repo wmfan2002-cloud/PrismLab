@@ -176,6 +176,11 @@ impl Peer {
                 },
                 "agentInfo": if self.behavior.starts_with("hermes-") {
                     json!({"name":"hermes-agent","version":"0.15.1"})
+                } else if self.antigravity {
+                    json!({
+                        "name": "Antigravity ACP Server",
+                        "version": if self.behavior == "antigravity-legacy" { "1.4.5" } else { "1.5.22" }
+                    })
                 } else { json!({"name":"fixture-acp","version":"1.2.3"}) },
                 "_meta": {"agentVersion": SECRET}
             }),

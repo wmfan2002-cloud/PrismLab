@@ -326,3 +326,46 @@ fn grok_build_automatic_auth_supports_env_cached_token_and_byok_config() {
         None
     );
 }
+
+#[test]
+fn antigravity_initialize_uses_standard_prismlab_identity_without_meta() {
+    let launch = crate::AcpLaunch::new("antigravity");
+    let (_, frame) = super::AcpState::start(&launch);
+    assert_eq!(frame["method"], "initialize");
+    assert_eq!(frame["params"]["clientInfo"]["name"], "prismlab");
+    assert_eq!(frame["params"]["clientInfo"]["title"], "PrismLab");
+    assert!(frame["params"].get("_meta").is_none());
+}
+
+#[test]
+fn antigravity_minimum_supported_version_rejects_pre_1_5_1() {
+    assert_eq!(
+        super::antigravity::parse_semver("agy_acp_server_1.4.5"),
+        Some((1, 4, 5))
+    );
+    assert_eq!(
+        super::antigravity::parse_semver("agy 1.5.22 (stable)"),
+        Some((1, 5, 22))
+    );
+    for unsupported in ["1.4.3", "1.4.5", "v1.4.5", "agy_acp_server_1.4.5", "1.5.0"] {
+        assert!(
+            super::antigravity::is_unsupported_version(unsupported),
+            "{unsupported}"
+        );
+    }
+    for supported in [
+        "1.5.1",
+        "1.5.14",
+        "1.5.22",
+        "v1.5.1-rc.1",
+        "agy 1.5.22",
+        "agy_acp_server_1.5.1",
+        "unknown",
+        "",
+    ] {
+        assert!(
+            !super::antigravity::is_unsupported_version(supported),
+            "{supported}"
+        );
+    }
+}

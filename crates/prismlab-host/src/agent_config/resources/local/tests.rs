@@ -682,3 +682,25 @@ fn local_resources_merge_linked_roots_and_stop_directory_cycles() {
     assert_eq!(inventory.items[0].sources.len(), 2);
     assert!(inventory.items[0].importable);
 }
+
+#[test]
+fn local_resources_discover_antigravity_cli_skills() {
+    let fixture = Fixture::new();
+    fixture.write(
+        ".gemini/antigravity-cli/skills/research-cli/SKILL.md",
+        "---\nname: research-cli\ndescription: CLI skill\n---\nFollow CLI steps.\n",
+    );
+    let inventory = fixture.inventory();
+    let skill = inventory
+        .items
+        .iter()
+        .find(|item| item.kind == "skill" && item.name == "research-cli")
+        .expect("should discover skills under ~/.gemini/antigravity-cli/skills");
+    assert_eq!(skill.description, "CLI skill");
+    assert!(
+        skill
+            .sources
+            .iter()
+            .any(|source| source.agent_id == "antigravity")
+    );
+}

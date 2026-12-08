@@ -110,3 +110,18 @@ fn amp_setup_failures_explain_the_missing_configuration_and_do_not_duplicate() {
         assert!(diagnostics.observe(None, code).is_none());
     }
 }
+
+#[test]
+fn antigravity_unsupported_version_diagnostic_guides_upgrade_without_leaking_code() {
+    let mut diagnostics = ChannelDiagnostics::default();
+    let message = diagnostics
+        .observe(None, "acp_antigravity_version_unsupported")
+        .unwrap();
+    assert!(message.contains("1.5.1") && message.contains("升级"));
+    assert!(!message.contains("acp_antigravity_version_unsupported"));
+    assert!(
+        diagnostics
+            .observe(None, "acp_antigravity_version_unsupported")
+            .is_none()
+    );
+}

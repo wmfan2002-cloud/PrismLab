@@ -301,7 +301,7 @@ fn handshake_budget_is_optional_bounded_and_round_trips_without_migrating_old_en
         if let Some(control) = &entry.control {
             let configured = match entry.id.as_str() {
                 "opencode" => Some(120),
-                "dsh" | "kilocode" => Some(90),
+                "antigravity" | "dsh" | "kilocode" => Some(90),
                 "grok-build" => Some(60),
                 _ => None,
             };

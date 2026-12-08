@@ -226,6 +226,7 @@ fn targets(catalog: &AgentCatalog, environment: &DiscoveryEnvironment) -> Vec<Ta
                     roots.clear();
                     roots.push(home.join(".gemini/config"));
                     roots.push(home.join(".gemini/antigravity"));
+                    roots.push(home.join(".gemini/antigravity-cli"));
                 }
                 _ => {}
             }

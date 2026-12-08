@@ -1,7 +1,7 @@
-//! Antigravity ACP protocol specifics (modeled after `repo/t3code`'s
-//! `AntigravityAcpSupport.ts` and `AntigravityProtocol.ts`): version-gated
-//! `clientInfo` / `disabledTools`, auth error classification, native
-//! `interaction_*` multiple-choice questions, and tool payload normalization.
+//! Antigravity ACP protocol specifics (aligned with `repo/t3code`'s
+//! `AntigravityAcpSupport.ts` and `AntigravityProtocol.ts`): minimum version
+//! check (`>= 1.5.1`), auth error classification, native `interaction_*`
+//! multiple-choice questions, and tool payload normalization.
 
 use std::{collections::BTreeSet, ffi::OsString};
 
@@ -14,6 +14,7 @@ const OPTION_LABEL_MAX: usize = 1024;
 const DATA_IMAGE_MAX_BYTES: usize = 2048;
 const REQUEST_CANCELLED: i64 = -32800;
 const INTERNAL_ERROR: i64 = -32603;
+pub(super) const MIN_SUPPORTED_VERSION: (u64, u64, u64) = (1, 5, 1);
 
 pub(super) struct PendingQuestion {
     pub id: Value,
@@ -23,10 +24,13 @@ pub(super) struct PendingQuestion {
 }
 
 /// Extracts the first `major.minor.patch` numeric triple from version strings
-/// such as `"1.5.14"`, `"v1.4.5-rc.1"`, or `"agy 1.5.14"`.
+/// such as `"1.5.14"`, `"v1.4.5-rc.1"`, `"agy_acp_server_1.4.5"`, or `"agy 1.5.14"`.
 pub(super) fn parse_semver(raw: &str) -> Option<(u64, u64, u64)> {
     for token in raw.split(|ch: char| ch.is_whitespace() || matches!(ch, '/' | '(' | ')' | ',')) {
-        let candidate = token.trim_start_matches(['v', 'V']);
+        let candidate = token
+            .strip_prefix("agy_acp_server_")
+            .unwrap_or(token)
+            .trim_start_matches(['v', 'V']);
         let core = candidate.split(['-', '+']).next().unwrap_or_default();
         let mut parts = core.split('.');
         let (Some(major), Some(minor), Some(patch), None) =
@@ -45,19 +49,11 @@ pub(super) fn parse_semver(raw: &str) -> Option<(u64, u64, u64)> {
     None
 }
 
-/// Antigravity ACP < 1.5.1 gates non-Gemini models on `clientInfo.name == "zed"`.
-/// Newer versions (>= 1.5.1) unlock models for any client name, so PrismLab
-/// identifies itself normally there.
-pub(super) fn needs_zed_client_info(runtime_version: &str) -> bool {
-    parse_semver(runtime_version).is_some_and(|version| version < (1, 5, 1))
-}
-
-/// Antigravity ACP 1.4.2..=1.4.5 can overwrite workspace `skills/system/run-workflow/SKILL.md`
-/// unless `run_workflow` is disabled in session `_meta.antigravity.disabledTools`.
-pub(super) fn disables_run_workflow(agent_version: Option<&str>) -> bool {
-    agent_version
-        .and_then(parse_semver)
-        .is_some_and(|version| ((1, 4, 2)..=(1, 4, 5)).contains(&version))
+/// Antigravity ACP >= 1.5.1 serves every ACP client without editor allowlists.
+/// Matching `repo/t3code`, PrismLab always sends unmodified standard ACP
+/// `clientInfo` and rejects older runtimes instead of spoofing another client.
+pub(super) fn is_unsupported_version(version: &str) -> bool {
+    parse_semver(version).is_some_and(|version| version < MIN_SUPPORTED_VERSION)
 }
 
 /// Antigravity 1.5.x returns `-32800` ("Sign-in was cancelled.") or `-32603`

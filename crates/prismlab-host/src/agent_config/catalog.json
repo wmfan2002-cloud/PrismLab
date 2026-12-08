@@ -816,6 +816,7 @@
       ],
       "control": {
         "driver": "acp",
+        "handshake_timeout_secs": 90,
         "command": [
           "{exe}",
           "acp"

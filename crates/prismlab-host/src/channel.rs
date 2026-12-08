@@ -331,7 +331,7 @@ impl SessionChannel {
                 (Driver::Claude(Box::new(state)), frame)
             }
             ChannelRuntime::Acp(launch) => {
-                let (state, frame) = acp::AcpState::start(launch, &plan.runtime_version);
+                let (state, frame) = acp::AcpState::start(launch);
                 (Driver::Acp(Box::new(state)), frame)
             }
             ChannelRuntime::PiRpc(launch) => {

@@ -1212,7 +1212,11 @@ async fn antigravity_confirms_the_model_and_reinjects_tools_on_exact_restoration
             .as_str()
             .unwrap()
             .to_owned();
+        let initialize = recorded(&fixture, "acp-initialize.json").unwrap();
+        assert_eq!(initialize["clientInfo"]["name"], "prismlab");
+        assert!(initialize.get("_meta").is_none());
         let initial = recorded(&fixture, "acp-session.json").unwrap();
+        assert!(initial.get("_meta").is_none());
         assert!(initial.get("additionalDirectories").is_none());
         assert_eq!(
             recorded(&fixture, "antigravity-launch.json").unwrap()["args"],
@@ -1262,6 +1266,7 @@ async fn antigravity_confirms_the_model_and_reinjects_tools_on_exact_restoration
         let loaded = recorded(&fixture, "acp-load.json").unwrap();
         assert_eq!(loaded["sessionId"], "acp-session-1");
         assert_eq!(loaded["cwd"], initial["cwd"]);
+        assert!(loaded.get("_meta").is_none());
         assert!(loaded.get("additionalDirectories").is_none());
         assert_ne!(
             session_bridge_token(&loaded),
@@ -1329,6 +1334,7 @@ async fn antigravity_confirms_the_model_and_reinjects_tools_on_exact_restoration
 async fn antigravity_unsupported_entry_auth_model_and_restore_failures_stay_actionable() {
     for (behavior, restored, reason) in [
         ("legacy-cli", false, "agy acp --help"),
+        ("antigravity-legacy", false, "1.5.1"),
         ("auth", false, "需要登录"),
         ("select-model-wrong", false, "未确认所选模型"),
         ("no-load", true, "未提供 ACP 登记会话加载入口"),
@@ -1385,7 +1391,10 @@ async fn antigravity_unsupported_entry_auth_model_and_restore_failures_stay_acti
                 .lines()
                 .filter(|method| *method == "session/new")
                 .count(),
-            usize::from(!matches!(behavior, "legacy-cli" | "auth")),
+            usize::from(!matches!(
+                behavior,
+                "legacy-cli" | "antigravity-legacy" | "auth"
+            )),
             "{behavior}"
         );
         assert_eq!(
@@ -1401,7 +1410,7 @@ async fn antigravity_unsupported_entry_auth_model_and_restore_failures_stay_acti
                 .lines()
                 .filter(|method| *method == "authenticate")
                 .count(),
-            if behavior == "legacy-cli" {
+            if matches!(behavior, "legacy-cli" | "antigravity-legacy") {
                 0
             } else if restored {
                 2
