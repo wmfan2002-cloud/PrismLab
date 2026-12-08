@@ -1,0 +1,212 @@
+/* Inline clickable PrismLab contract entity chips (tasks, runs, agents, approvals, statuses). */
+
+.lab-contract-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: min(300px, 100%);
+  min-width: 0;
+  min-height: 22px;
+  margin: 0 2px;
+  padding: 1px 7px 1px 5px;
+  border: var(--border-hairline, 1px) solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--lh-caption);
+  vertical-align: baseline;
+  text-decoration: none;
+  box-shadow: var(--shadow-xs);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+:root[data-theme='dark'] .lab-contract-chip {
+  background: var(--color-surface-raised);
+  border-color: var(--color-line-strong);
+}
+
+:root[data-light='off'] .lab-contract-chip {
+  box-shadow: none;
+}
+
+.lab-contract-chip.is-interactive {
+  cursor: pointer;
+}
+
+.lab-contract-chip.is-static {
+  cursor: default;
+}
+
+.lab-contract-chip.is-task,
+.lab-contract-chip.is-run {
+  border-color: color-mix(in oklab, var(--color-accent) 28%, var(--color-line-strong));
+  background: color-mix(in oklab, var(--color-accent-soft) 55%, var(--color-surface));
+}
+
+:root[data-theme='dark'] .lab-contract-chip.is-task,
+:root[data-theme='dark'] .lab-contract-chip.is-run {
+  background: color-mix(in oklab, var(--color-accent-soft) 38%, var(--color-surface-raised));
+}
+
+.lab-contract-chip.is-status {
+  gap: 5px;
+  padding: 1px 8px 1px 6px;
+  border-radius: var(--radius-full);
+  box-shadow: none;
+  cursor: default;
+}
+
+.lab-contract-chip.is-status[data-tone='neutral'] {
+  border-color: var(--color-line);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-secondary);
+}
+
+.lab-contract-chip.is-status[data-tone='running'] {
+  border-color: color-mix(in oklab, var(--color-running-ink) 32%, transparent);
+  background: color-mix(in oklab, var(--color-running-soft, var(--color-accent-soft)) 75%, transparent);
+  color: var(--color-running-ink);
+}
+
+.lab-contract-chip.is-status[data-tone='accent'] {
+  border-color: color-mix(in oklab, var(--color-accent) 30%, transparent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+
+.lab-contract-chip.is-status[data-tone='success'] {
+  border-color: color-mix(in oklab, var(--color-success-ink) 28%, transparent);
+  background: var(--color-success-soft);
+  color: var(--color-success-ink);
+}
+
+.lab-contract-chip.is-status[data-tone='warning'] {
+  border-color: color-mix(in oklab, var(--color-warning-ink) 30%, transparent);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+}
+
+.lab-contract-chip.is-status[data-tone='danger'] {
+  border-color: color-mix(in oklab, var(--color-danger-ink) 30%, transparent);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+}
+
+.lab-contract-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.lab-contract-icon {
+  flex: 0 0 auto;
+  color: var(--color-accent-ink);
+}
+
+.lab-contract-chip.is-record .lab-contract-icon {
+  color: var(--color-ink-muted);
+}
+
+.lab-contract-avatar {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.lab-contract-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lab-contract-badge {
+  flex: 0 0 auto;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-badge, 10.5px);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.lab-contract-badge[data-tone='running'] {
+  background: color-mix(in oklab, var(--color-running-soft, var(--color-accent-soft)) 80%, transparent);
+  color: var(--color-running-ink);
+}
+
+.lab-contract-badge[data-tone='accent'] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+
+.lab-contract-badge[data-tone='success'] {
+  background: var(--color-success-soft);
+  color: var(--color-success-ink);
+}
+
+.lab-contract-badge[data-tone='warning'] {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+}
+
+.lab-contract-badge[data-tone='danger'] {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+}
+
+.lab-contract-code {
+  flex: 0 0 auto;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-badge, 10.5px);
+  font-weight: var(--weight-regular);
+}
+
+button.lab-contract-chip.is-interactive:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+button.lab-contract-chip.is-interactive:active {
+  background: var(--color-surface-press);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.lab-contract-chip.is-interactive:hover {
+    border-color: color-mix(in oklab, var(--color-accent) 48%, var(--color-line-strong));
+    background: var(--color-raised-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-contract-chip {
+    transition: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .lab-contract-chip {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .lab-contract-chip {
+    border: 1px solid ButtonText;
+    box-shadow: none;
+  }
+
+  button.lab-contract-chip.is-interactive:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

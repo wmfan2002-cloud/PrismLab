@@ -8,6 +8,7 @@ import SummaryReportView from '../SummaryReportView';
 import type { AgentInstance, ProjectSnapshot, QuestionRecord, SummaryReport, WorkerCard } from '../types';
 import { questionMessage, questionMessageIndex } from '../questionMessages';
 import QuestionMessageView from '../QuestionMessageView';
+import QuestionPromptCard, { questionPromptMessage, type QuestionPromptState } from '../QuestionPromptCard';
 import { buildTranscript, runKey, scopeFeed, type FeedState, type RunEntry, type TranscriptEntry } from '../feed/feedStore';
 import { scopeKey } from '../feed/useProjectFeed';
 import type { FeedMessage, FeedScope, RunActivity, TurnView } from '../feed/types';
@@ -115,6 +116,7 @@ function Entries({ feed, scope, precomputedTranscript, instances, workers = NONE
     workers,
     instances,
     questions,
+    questionHistory,
     answerMessages,
     onOpenTask,
     onOpenQuestion,
@@ -127,6 +129,7 @@ function Entries({ feed, scope, precomputedTranscript, instances, workers = NONE
     workers,
     instances,
     questions,
+    questionHistory,
     answerMessages,
     onOpenTask,
     onOpenQuestion,
@@ -147,14 +150,17 @@ function Entries({ feed, scope, precomputedTranscript, instances, workers = NONE
     // A zero-height anchor keeps the record reachable from the directory and from find-in-conversation.
     if (ctx.isMainScope && record.task_id && record.run_id && !messageRetirement(record) && ctx.runs[runKey(record.task_id, record.run_id)] && assignmentMessage(record)) return <span className="transcript-anchor" data-transcript-anchor={`message:${record.id}`}/>;
     if (parseRoutineLabLifecycle(record)) return <LabLifecycleRow messages={[record]} instances={ctx.instances}/>;
-    const view = <MessageView message={record} instances={ctx.instances} taskLabel={label} onOpenTask={openTask} onOpenOutputs={record.task_id && record.run_id && ctx.onOpenOutputs ? () => ctx.onOpenOutputs!(record.task_id!, record.run_id!) : undefined} loadWorkspaceImage={ctx.loadWorkspaceImage}/>;
-    const question = record.kind === 'question' && ctx.onOpenQuestion ? ctx.questions.find(item => item.id === record.id) : undefined;
-    const open = question && question.answer === null && !question.closed_reason;
-    const status = question && nativeQuestionStatus(question);
+    const questionRecord: QuestionPromptState | undefined = record.kind === 'question'
+      ? (ctx.questions.find(item => item.id === record.id) ?? ctx.questionHistory.find(item => item.id === record.id))
+      : undefined;
+    const question = ctx.onOpenQuestion ? questionRecord : undefined;
+    const open = questionRecord && questionRecord.answer === null && !questionRecord.closed_reason;
+    const status = questionRecord && nativeQuestionStatus(questionRecord);
     // An executor's question goes to the coordinator: one line here, with the option to answer for it.
     if (record.kind === 'question' && record.author === 'executor' && record.task_id) {
       const asker = ctx.instances.find(item => item.instance_id === record.instance_id); const name = asker?.label ?? '执行者';
-      const text = question?.question ?? (record.display_text ?? record.text).replace(/^提问：/, '');
+      const parsedPrompt = questionPromptMessage(record);
+      const text = questionRecord?.question ?? parsedPrompt?.question ?? (record.display_text ?? record.text).replace(/^提问：/, '');
       const answerable = question && (open || question.native) ? () => ctx.onOpenQuestion!(question.id) : undefined;
       const delivery = isDeliveryAlert(record) ? messageDeliveryLabel(record) : undefined;
       return <TaskLine icon={CircleHelp} label={`${name}的提问：${text}`} runtime={asker?.runtime} name={name} text={text} wrap anchorKey={`message:${record.id}`} tone={open ? 'attention' : undefined}
@@ -162,12 +168,30 @@ function Entries({ feed, scope, precomputedTranscript, instances, workers = NONE
         onMain={openTask ?? answerable ?? (() => undefined)} chevron={!!openTask}
         secondary={answerable ? { label: open ? '代答' : '查看答复状态', onClick: answerable, always: !!open } : undefined}/>;
     }
+    if (record.kind === 'question') {
+      const parsedPrompt = questionPromptMessage(record);
+      const fallbackPrompt = !parsedPrompt && questionRecord ? {
+        questionId: questionRecord.id,
+        question: questionRecord.question,
+        options: questionRecord.options ?? [],
+        allowCustom: questionRecord.allow_custom ?? true,
+        dependentWork: 'dependent_work' in questionRecord && typeof questionRecord.dependent_work === 'string'
+          ? questionRecord.dependent_work
+          : null,
+        hasStructuredFields: true,
+      } : null;
+      const resolvedPrompt = parsedPrompt ?? fallbackPrompt;
+      if (resolvedPrompt) {
+        return <QuestionPromptCard message={record} prompt={resolvedPrompt} instances={ctx.instances} questionRecord={questionRecord} taskLabel={label} onOpenTask={openTask} onOpenQuestion={ctx.onOpenQuestion}/>;
+      }
+    }
+    const view = <MessageView message={record} instances={ctx.instances} taskLabel={label} onOpenTask={openTask} onOpenOutputs={record.task_id && record.run_id && ctx.onOpenOutputs ? () => ctx.onOpenOutputs!(record.task_id!, record.run_id!) : undefined} loadWorkspaceImage={ctx.loadWorkspaceImage}/>;
     return question && (open || question.native) ? <div className="transcript-question">{view}{status && <p className="choice-help" role="status">{status}</p>}<button type="button" className="button secondary small" onClick={() => ctx.onOpenQuestion!(question.id)}>{open ? question.task_id ? '代答这个问题' : '回答这个问题' : '查看答复状态'}</button></div> : view;
   }, []);
   // Dynamic wrapper used only for turns that embed routed `message` items so question/run state stays live.
   const dynamicDefaultMessage = useCallback(
     (record: FeedMessage) => stableDefaultMessage(record),
-    [stableDefaultMessage, workers, instances, questions, answerMessages, onOpenTask, onOpenQuestion, onOpenOutputs, loadWorkspaceImage, isMainScope, feed.runs],
+    [stableDefaultMessage, workers, instances, questions, questionHistory, answerMessages, onOpenTask, onOpenQuestion, onOpenOutputs, loadWorkspaceImage, isMainScope, feed.runs],
   );
   const summary = useCallback((report: SummaryReport) => <SummaryReportView report={report} instances={instances} workers={workers} questions={questions} paused={false} disabled={false} onOpenQuestion={id => onOpenQuestion?.(id)} onOpenTask={id => onOpenTask?.(id)}/>, [instances, workers, questions, onOpenQuestion, onOpenTask]);
   const renderRecord = renderMessage ?? dynamicDefaultMessage;

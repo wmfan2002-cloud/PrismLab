@@ -10,11 +10,20 @@ import MarkdownLink from './MarkdownLink';
 import MarkdownCodeBlock, { remarkCodeSource } from './MarkdownCodeBlock';
 import MarkdownTableBlock from './MarkdownTableBlock';
 import ConversationRefChip from './ConversationRefChip';
+import LabContractChip from './LabContractChip';
 import {
   normalizeConversationId,
   parseConversationUri,
   splitTextWithConversationIds,
 } from './conversationRefs';
+import {
+  buildLabContractUri,
+  classifyLabContractToken,
+  mayContainLabContract,
+  parseLabContractUri,
+  splitTextWithLabContracts,
+  statusMeta,
+} from './labContractRefs';
 
 const SKIP_MD_NODES = new Set([
   'code',
@@ -91,9 +100,83 @@ function remarkConversationRefs() {
   };
 }
 
+/**
+ * Upgrades standalone PrismLab contract IDs (`task-*`, `run-*`, `auto-<runtime>`,
+ * `instance-*`, `approval-*`, `question-*`, `sub-*`, `mat-*`, `call-turn-*`) and
+ * labelled contract statuses in prose or single-token inline code into
+ * `prismlab://contract/<kind>/<id>` links without touching fenced code, math, or URLs.
+ */
+function remarkLabContractRefs() {
+  return (tree: Root) => {
+    function visit(node: Nodes) {
+      if (SKIP_MD_NODES.has(node.type) || !('children' in node) || !Array.isArray(node.children)) {
+        return;
+      }
+      let mutated = false;
+      const nextChildren: Nodes[] = [];
+      let prevEndedWithStatusLabel = false;
+
+      for (const child of node.children) {
+        if (child.type === 'inlineCode') {
+          const rawCode = child.value.trim();
+          const ref = classifyLabContractToken(rawCode)
+            ?? (prevEndedWithStatusLabel && statusMeta(rawCode)
+              ? { kind: 'status' as const, id: rawCode.toLowerCase() }
+              : null);
+          prevEndedWithStatusLabel = false;
+          if (ref) {
+            mutated = true;
+            nextChildren.push({
+              type: 'link',
+              url: buildLabContractUri(ref),
+              children: [{ type: 'text', value: rawCode }],
+            });
+            continue;
+          }
+          nextChildren.push(child);
+          continue;
+        }
+        if (child.type === 'text') {
+          prevEndedWithStatusLabel = /(?:状态|当前状态|任务状态|运行状态|status)\s*[:：]\s*$/i.test(child.value);
+          if (mayContainLabContract(child.value)) {
+            const segments = splitTextWithLabContracts(child.value);
+            if (segments.some(segment => segment.kind === 'contract')) {
+              mutated = true;
+              for (const segment of segments) {
+                if (segment.kind === 'text') {
+                  nextChildren.push({ type: 'text', value: segment.value });
+                } else {
+                  nextChildren.push({
+                    type: 'link',
+                    url: buildLabContractUri(segment.ref),
+                    children: [{ type: 'text', value: segment.raw }],
+                  });
+                }
+              }
+              continue;
+            }
+          }
+          nextChildren.push(child);
+          continue;
+        }
+        prevEndedWithStatusLabel = false;
+        visit(child);
+        nextChildren.push(child);
+      }
+
+      if (mutated) {
+        (node as { children: Nodes[] }).children = nextChildren;
+      }
+    }
+    visit(tree);
+  };
+}
+
 function richMarkdownUrl(value: string) {
   const conversationId = parseConversationUri(value);
   if (conversationId) return `prismlab://conversation/${conversationId}`;
+  const contract = parseLabContractUri(value);
+  if (contract) return buildLabContractUri(contract);
   return markdownUrl(value);
 }
 
@@ -101,6 +184,10 @@ function RichMarkdownLink({ href, children }: { href?: string; children?: ReactN
   const conversationId = href ? parseConversationUri(href) : null;
   if (conversationId) {
     return <ConversationRefChip conversationId={conversationId} inline />;
+  }
+  const contract = href ? parseLabContractUri(href) : null;
+  if (contract) {
+    return <LabContractChip kind={contract.kind} id={contract.id} />;
   }
   return <MarkdownLink href={href}>{children}</MarkdownLink>;
 }
@@ -118,6 +205,7 @@ const REMARK_PLUGINS: ComponentProps<typeof ReactMarkdown>['remarkPlugins'] = [
   remarkLatexMath,
   remarkCodeSource,
   remarkConversationRefs,
+  remarkLabContractRefs,
 ];
 const REHYPE_PLUGINS: ComponentProps<typeof ReactMarkdown>['rehypePlugins'] = [
   [rehypeKatex, MATH_OPTIONS],

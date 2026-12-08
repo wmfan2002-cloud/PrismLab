@@ -1901,9 +1901,23 @@ fn display_message(message: &ChatMessage) -> Option<String> {
     }
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
+    struct QuestionOptionText {
+        #[serde(rename = "label")]
+        _label: String,
+        #[serde(default, rename = "description")]
+        _description: Option<String>,
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct QuestionText {
         question_id: String,
         question: String,
+        #[serde(default, rename = "options")]
+        _options: Vec<QuestionOptionText>,
+        #[serde(default, rename = "allow_custom")]
+        _allow_custom: Option<bool>,
+        #[serde(default, rename = "dependent_work")]
+        _dependent_work: Option<String>,
         // The native dialog's structured choices travel to the coordinator;
         // the display keeps the original readable question title.
         #[serde(default, rename = "input")]
@@ -2176,6 +2190,30 @@ mod projection_tests {
             display_message(&question).as_deref(),
             Some("提问：用哪个数据集？")
         );
+        let structured_question = message(
+            MessageAuthor::Coordinator,
+            MessageKind::Question,
+            json!({
+                "question_id": "message",
+                "question": "该子任务如何继续处理？",
+                "options": [
+                    {"label": "等待额度恢复后重试", "description": "保留原任务"},
+                    {"label": "改用其他执行器"}
+                ],
+                "allow_custom": true,
+                "dependent_work": null
+            }),
+        );
+        assert_eq!(
+            display_message(&structured_question).as_deref(),
+            Some("提问：该子任务如何继续处理？")
+        );
+        let invalid_question = message(
+            MessageAuthor::Coordinator,
+            MessageKind::Question,
+            json!({"question_id":"message","question":"未知字段","unexpected":true}),
+        );
+        assert!(display_message(&invalid_question).is_none());
         let pending = message(
             MessageAuthor::Executor,
             MessageKind::Submission,

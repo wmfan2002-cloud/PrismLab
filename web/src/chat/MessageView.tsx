@@ -7,6 +7,7 @@ import AssignmentMessage, { assignmentMessage } from './AssignmentMessage';
 import MaterialCommentMessage, { materialCommentMessage } from './MaterialCommentMessage';
 import ModelSwitchDivider, { parseModelSwitchMessage } from './ModelSwitchDivider';
 import ResourceRoutingMessage, { resourceRoutingMessage } from './ResourceRoutingMessage';
+import QuestionPromptCard, { questionPromptMessage } from './QuestionPromptCard';
 import type { AgentInstance, Message } from './types';
 import { MessageEvidence, MessageFiles, type EnrichedFileReference } from '../evidence/EvidenceReferences';
 import { hasInlineCitations, MessageInlineCitationText } from '../evidence/MessageEvidence';
@@ -180,6 +181,10 @@ export default function MessageView({ message, instances, taskLabel, onOpenTask,
   if (submission) return <SubmissionMessage submission={submission} author={instance} messageId={message.id} anchorKey={`message:${message.id}`} onOpenTask={onOpenTask} onOpenOutputs={message.task_id && message.run_id ? onOpenOutputs : undefined}/>;
   const resourceRouting = resourceRoutingMessage(message);
   if (resourceRouting) return <ResourceRoutingMessage messageId={message.id} value={resourceRouting} recipientLabel={recipient?.label} taskLabel={taskLabel} onOpenTask={onOpenTask}/>;
+  const questionPrompt = questionPromptMessage(message);
+  if (questionPrompt && (questionPrompt.hasStructuredFields || !projected)) {
+    return <QuestionPromptCard message={message} prompt={questionPrompt} instances={instances} taskLabel={taskLabel} onOpenTask={onOpenTask}/>;
+  }
   const comment = materialCommentMessage(message);
   const ordinaryText = !comment && message.kind === 'text' && message.author !== 'lab';
   const quietDelivery = Boolean(delivery) && !deliveryAlert;

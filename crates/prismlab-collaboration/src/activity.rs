@@ -906,8 +906,41 @@ impl ActivityEntry {
                 }
                 continue;
             }
+            let stripped = tool.strip_prefix("mcp__prismlab__").unwrap_or(tool);
             let text = match value {
                 Value::String(text) if matches!(*key, "command" | "cmd") => command_text(text),
+                Value::Array(items) if stripped == "lab_question" && *key == "options" => {
+                    let formatted = items
+                        .iter()
+                        .take(32)
+                        .filter_map(|item| {
+                            let label = item.get("label").and_then(Value::as_str)?;
+                            let label = safe_text(label, FIELD_MAX);
+                            match item
+                                .get("description")
+                                .and_then(Value::as_str)
+                                .filter(|desc| !desc.trim().is_empty())
+                            {
+                                Some(desc) => {
+                                    Some(format!("{label}（{}）", safe_text(desc, FIELD_MAX)))
+                                }
+                                None => Some(label),
+                            }
+                        })
+                        .collect::<Vec<_>>();
+                    if formatted.len() == items.len() && !formatted.is_empty() {
+                        clip(&formatted.join("；"), FIELD_MAX)
+                    } else {
+                        clip(&safe_value(value, 0), FIELD_MAX)
+                    }
+                }
+                Value::Bool(flag) if stripped == "lab_question" && *key == "allow_custom" => {
+                    if *flag {
+                        "是".into()
+                    } else {
+                        "否".into()
+                    }
+                }
                 _ => clip(&safe_value(value, 0), FIELD_MAX),
             };
             push(field(&label(tool, key), text), &mut input);

@@ -118,6 +118,7 @@
 @import './chat/agent-request-tray.css' layer(components);
 @import './chat/steering-chip.css' layer(components);
 @import './chat/conversation-refs.css' layer(components);
+@import './chat/lab-contract-chip.css' layer(components);
 @import './panes/panes.css' layer(components);
 @import './shell/integrated-titlebar.css' layer(components);
 @import './shell/DesktopBootGate.css' layer(components);
