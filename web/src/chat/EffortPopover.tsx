@@ -44,6 +44,7 @@ export type EffortPopoverProps = {
   onSaved: (instance: AgentInstance) => void;
   onOpenModelPicker: () => void;
   onFailure: (error: ApiError) => void;
+  trackSettingsCommit?: <T>(task: () => Promise<T>) => Promise<T>;
 };
 
 /**
@@ -66,7 +67,10 @@ export default function EffortPopover({
   onSaved,
   onOpenModelPicker,
   onFailure,
+  trackSettingsCommit,
 }: EffortPopoverProps) {
+  const runTrackedCommit = <T,>(task: () => Promise<T>): Promise<T> =>
+    trackSettingsCommit ? trackSettingsCommit(task) : task();
   const preferences = useModelPreferences();
   const command = useCommand(onFailure);
   const [optimisticEffort, setOptimisticEffort] = useState<string | null | undefined>(undefined);
@@ -161,7 +165,7 @@ export default function EffortPopover({
     };
 
     command.execute(
-      () => api.saveInstance(projectId, instance.instance_id, body),
+      () => runTrackedCommit(() => api.saveInstance(projectId, instance.instance_id, body)),
       saved => {
         preferences.remember(combo);
         setOptimisticEffort(undefined);
@@ -185,7 +189,7 @@ export default function EffortPopover({
     };
 
     command.execute(
-      () => api.saveInstance(projectId, instance.instance_id, body),
+      () => runTrackedCommit(() => api.saveInstance(projectId, instance.instance_id, body)),
       saved => {
         setOptimisticControls(null);
         onSaved(saved);

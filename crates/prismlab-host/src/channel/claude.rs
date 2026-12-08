@@ -98,6 +98,9 @@ pub(super) struct ClaudeState {
     thinking: BTreeMap<String, ThinkingMessage>,
     /// `model` of the `system/init` frame, or updated by live `set_model`.
     model: Option<String>,
+    /// True once a live `set_model` succeeded, so a delayed `system/init` frame
+    /// does not overwrite the live-selected model.
+    live_model_applied: bool,
     /// Initial `--effort` or live `apply_flag_settings` effort level.
     reasoning_effort: Option<String>,
     /// Queued live updates submitted during an active turn; flushed before next user input.
@@ -256,6 +259,7 @@ impl ClaudeState {
                 tools: BTreeMap::new(),
                 thinking: BTreeMap::new(),
                 model: None,
+                live_model_applied: false,
                 reasoning_effort: initial_effort,
                 pending_model: None,
                 pending_effort: None,
@@ -746,6 +750,117 @@ impl SessionChannel {
         Ok(outcome)
     }
 
+    pub(super) fn claude_live_settings_pending(&self) -> bool {
+        let state = match &self.driver {
+            Driver::Claude(state) => state,
+            _ => return false,
+        };
+        state
+            .live_controls
+            .values()
+            .any(|kind| !matches!(kind, LiveControlKind::PermissionMode))
+            || (self.is_ready()
+                && state.control_ready
+                && self.active.is_none()
+                && !self.compacting
+                && (state.pending_model.is_some()
+                    || state.pending_effort.is_some()
+                    || !state.pending_flags.is_empty()))
+    }
+
+    pub(super) fn claude_fail_pending_live_settings(&mut self) {
+        let state = self.driver.claude();
+        let mut categories = BTreeSet::new();
+        let timed_out: Vec<String> = state
+            .live_controls
+            .iter()
+            .filter_map(|(id, kind)| {
+                (!matches!(kind, LiveControlKind::PermissionMode)).then_some(id.clone())
+            })
+            .collect();
+        for id in timed_out {
+            if let Some(kind) = state.live_controls.remove(&id) {
+                match kind {
+                    LiveControlKind::Model(_) => {
+                        categories.insert("model".to_owned());
+                    }
+                    LiveControlKind::Effort(_) => {
+                        categories.insert("reasoning_effort".to_owned());
+                    }
+                    LiveControlKind::Flag("fastMode") => {
+                        categories.insert("fast_mode".to_owned());
+                    }
+                    LiveControlKind::Flag(_) => {
+                        categories.insert("ultracode".to_owned());
+                    }
+                    LiveControlKind::PermissionMode => {}
+                }
+            }
+        }
+        if state.pending_model.take().is_some() {
+            categories.insert("model".to_owned());
+        }
+        if state.pending_effort.take().is_some() {
+            categories.insert("reasoning_effort".to_owned());
+        }
+        for (key, _) in std::mem::take(&mut state.pending_flags) {
+            if key == "fastMode" {
+                categories.insert("fast_mode".to_owned());
+            } else {
+                categories.insert("ultracode".to_owned());
+            }
+        }
+        if !categories.is_empty() {
+            self.diagnostic("claude_live_setting_timeout");
+            self.output.push_back(ChannelEvent::LiveSettingRejected {
+                categories: categories.into_iter().collect(),
+                reason: Some("live_setting_ack_timeout".into()),
+            });
+        }
+    }
+
+    pub(super) fn claude_flush_pending_settings(&mut self) {
+        if !self.is_ready()
+            || !self.driver.claude().control_ready
+            || self.active.is_some()
+            || self.compacting
+        {
+            return;
+        }
+        if let Some(target) = self.driver.claude().pending_model.take()
+            && self.claude_send_set_model(target).is_err()
+        {
+            self.diagnostic("claude_live_setting_write_failed");
+            self.output.push_back(ChannelEvent::LiveSettingRejected {
+                categories: vec!["model".to_owned()],
+                reason: Some("claude_live_setting_write_failed".into()),
+            });
+        }
+        if let Some(level) = self.driver.claude().pending_effort.take()
+            && self.claude_send_apply_effort(level).is_err()
+        {
+            self.diagnostic("claude_live_setting_write_failed");
+            self.output.push_back(ChannelEvent::LiveSettingRejected {
+                categories: vec!["reasoning_effort".to_owned()],
+                reason: Some("claude_live_setting_write_failed".into()),
+            });
+        }
+        let flags = std::mem::take(&mut self.driver.claude().pending_flags);
+        for (key, value) in flags {
+            if self.claude_send_apply_flag(key, value).is_err() {
+                self.diagnostic("claude_live_setting_write_failed");
+                self.output.push_back(ChannelEvent::LiveSettingRejected {
+                    categories: vec![if key == "fastMode" {
+                        "fast_mode".to_owned()
+                    } else {
+                        "ultracode".to_owned()
+                    }],
+                    reason: Some("claude_live_setting_write_failed".into()),
+                });
+            }
+        }
+    }
+
     fn claude_send_apply_flag(
         &mut self,
         key: &'static str,
@@ -1095,6 +1210,7 @@ impl SessionChannel {
                     match kind {
                         LiveControlKind::Model(model) => {
                             state.model = model;
+                            state.live_model_applied = true;
                             if let Some(report) = state.native_model() {
                                 self.output
                                     .push_back(ChannelEvent::RuntimeModelUpdated(report));
@@ -1182,7 +1298,9 @@ impl SessionChannel {
                 merged.extend(parse_claude_command_rows(&frame["skills"], &skills));
                 let commands = crate::sanitize_native_commands(merged);
                 let state = self.driver.claude();
-                state.model = super::native_identifier(&frame["model"]);
+                if !state.live_model_applied {
+                    state.model = super::native_identifier(&frame["model"]);
+                }
                 state.init_seen = true;
                 if !commands.is_empty() && state.native_commands != commands {
                     state.native_commands = commands.clone();

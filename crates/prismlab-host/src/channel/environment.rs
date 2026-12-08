@@ -64,6 +64,44 @@ pub(super) fn prepare(
             prepared.push((name.into(), value.into()));
         }
     }
+    if let ChannelRuntime::Acp(acp) = runtime
+        && acp.agent == "grok-build"
+    {
+        // Grok Build's harness compatibility layer auto-imports Claude/Cursor
+        // hooks (which run synchronously without `async` support and wait on
+        // folder trust) and polls remote model catalogs for ~75s when running
+        // BYOK custom models without `auth.json`. Disable both process-locally,
+        // and opt out of foreign Claude/Cursor/Codex MCP auto-import when Lab
+        // on-demand MCP loading is active so broken external MCP servers cannot
+        // starve `prismlab-bridge` or stall `search_tool`.
+        for (name, value) in [
+            ("GROK_CLAUDE_HOOKS_ENABLED", "0"),
+            ("GROK_CURSOR_HOOKS_ENABLED", "0"),
+            ("GROK_CODEX_HOOKS_ENABLED", "0"),
+            ("GROK_MODEL_LIST_REFRESH", "0"),
+        ] {
+            if !prepared
+                .iter()
+                .any(|(key, _)| environment_name_eq(key, name))
+            {
+                prepared.push((name.into(), value.into()));
+            }
+        }
+        if acp.grok_disable_foreign_mcp {
+            for (name, value) in [
+                ("GROK_CLAUDE_MCPS_ENABLED", "0"),
+                ("GROK_CURSOR_MCPS_ENABLED", "0"),
+                ("GROK_CODEX_MCPS_ENABLED", "0"),
+            ] {
+                if !prepared
+                    .iter()
+                    .any(|(key, _)| environment_name_eq(key, name))
+                {
+                    prepared.push((name.into(), value.into()));
+                }
+            }
+        }
+    }
     if matches!(runtime, ChannelRuntime::Acp(acp) if acp.agent == "antigravity") {
         let google_account = matches!(
             runtime,

@@ -567,6 +567,11 @@ pub(crate) struct ActiveChannel {
     pub(crate) side_question_source_native_session_id: Option<String>,
     question_writes: BTreeMap<u64, String>,
     pub(crate) pending: BTreeMap<String, PendingFrame>,
+    /// Runtime setting categories (`model`, `reasoning_effort`, `service_tier`,
+    /// `fast_mode`, `ultracode`) that failed live apply or were rejected on
+    /// this live process and still need reconciliation/recycling before the
+    /// next turn.
+    pub(crate) settings_drift: BTreeSet<String>,
     retained: std::collections::VecDeque<ChannelEvent>,
     diagnostics: crate::diagnostics::ChannelDiagnostics,
 }
@@ -616,6 +621,7 @@ impl ActiveChannel {
             side_question_source_native_session_id: None,
             question_writes: BTreeMap::new(),
             pending: BTreeMap::new(),
+            settings_drift: BTreeSet::new(),
             retained: std::collections::VecDeque::new(),
             diagnostics: crate::diagnostics::ChannelDiagnostics::default(),
         }
@@ -1993,8 +1999,26 @@ impl ProjectController {
         };
         let mut restart_needed: BTreeMap<String, Vec<lifecycle::RestartTarget>> = BTreeMap::new();
         let mut applied_categories: BTreeSet<String> = BTreeSet::new();
-        let mut applied_sessions: Vec<String> = Vec::new();
+        let mut recycle_warmups: Vec<String> = Vec::new();
         for target in coordinator_targets {
+            let unconfirmed_summary_only = self.channels.get(&target.session_id).and_then(|a| {
+                (!a.closed
+                    && !a.failed
+                    && !a.stopping()
+                    && a.turn.is_none()
+                    && !a.confirmed
+                    && a.context.resume_native.is_none())
+                .then_some(a.context.summary_only)
+            });
+            let is_unconfirmed_warmup = match unconfirmed_summary_only {
+                Some(summary_only) => {
+                    let mode = self.state()?.mode;
+                    self.coordinator_batch(instance_id, mode, Some(summary_only))?
+                        .1
+                        .is_empty()
+                }
+                None => false,
+            };
             let result = self
                 .channels
                 .get_mut(&target.session_id)
@@ -2002,10 +2026,9 @@ impl ProjectController {
                 .map(|active| active.channel.apply_runtime_settings(&update));
             match result {
                 Some(Ok(outcome)) => {
-                    if outcome.applied_any_live() {
-                        applied_sessions.push(target.session_id.clone());
-                    }
-                    for (name, changed, status) in [
+                    let mut session_applied = BTreeSet::new();
+                    let mut session_restart = BTreeSet::new();
+                    for (name, changed_flag, status) in [
                         (
                             "service_tier",
                             update.service_tier_changed,
@@ -2020,7 +2043,7 @@ impl ProjectController {
                             outcome.reasoning_effort,
                         ),
                     ] {
-                        if !changed {
+                        if !changed_flag {
                             continue;
                         }
                         if matches!(
@@ -2030,30 +2053,73 @@ impl ProjectController {
                                     | prismlab_host::LiveSettingStatus::NextTurn
                             )
                         ) {
+                            session_applied.insert(name.to_owned());
                             applied_categories.insert(name.into());
                         } else if status.is_none() {
+                            session_restart.insert(name.to_owned());
+                        }
+                    }
+                    for category in outcome.restart_categories() {
+                        session_restart.insert(category);
+                    }
+                    if let Some(active) = self
+                        .channels
+                        .get_mut(&target.session_id)
+                        .filter(|active| !active.closed)
+                    {
+                        if !session_applied.is_empty() {
+                            apply_confirmed_runtime_fields(
+                                &mut active.context.instance,
+                                saved_instance,
+                                &session_applied,
+                            );
+                            for cat in &session_applied {
+                                active.settings_drift.remove(cat);
+                            }
+                        }
+                        for cat in &session_restart {
+                            active.settings_drift.insert(cat.clone());
+                        }
+                    }
+                    if !session_restart.is_empty() && is_unconfirmed_warmup {
+                        recycle_warmups.push(target.session_id.clone());
+                    } else {
+                        for category in session_restart {
                             restart_needed
-                                .entry(name.into())
+                                .entry(category)
                                 .or_default()
                                 .push(target.clone());
                         }
                     }
-                    for category in outcome.restart_categories() {
-                        restart_needed
-                            .entry(category)
-                            .or_default()
-                            .push(target.clone());
-                    }
                 }
                 Some(Err(_)) | None => {
-                    for category in changed {
-                        restart_needed
-                            .entry(category.clone())
-                            .or_default()
-                            .push(target.clone());
+                    if let Some(active) = self
+                        .channels
+                        .get_mut(&target.session_id)
+                        .filter(|active| !active.closed)
+                    {
+                        for category in changed {
+                            active.settings_drift.insert(category.clone());
+                        }
+                    }
+                    if is_unconfirmed_warmup {
+                        recycle_warmups.push(target.session_id.clone());
+                    } else {
+                        for category in changed {
+                            restart_needed
+                                .entry(category.clone())
+                                .or_default()
+                                .push(target.clone());
+                        }
                     }
                 }
             }
+        }
+        // An unconfirmed 0-turn background warmup started with an older model
+        // must be recycled immediately instead of sitting around with stale
+        // launch args or producing passive restart markers.
+        for session_id in recycle_warmups {
+            let _ = self.close_channel(&session_id);
         }
         let has_stale_marker = self
             .state()?
@@ -2090,13 +2156,91 @@ impl ProjectController {
                 },
             )?;
         }
-        for session_id in applied_sessions {
-            if let Some(active) = self.channels.get_mut(&session_id)
+        Ok(())
+    }
+
+    /// Reconciles any runtime settings drift accumulated on a coordinator
+    /// channel (for instance, while the process was booting or after a live
+    /// setting rejection) as soon as it becomes ready. Returns `true` if any
+    /// runtime setting drift still remains on this channel.
+    fn reconcile_coordinator_settings_if_drifted(&mut self, session: &str) -> Result<bool, E> {
+        let Some((instance_id, target)) = self.channels.get(session).and_then(|active| {
+            (active.role == MessageAuthor::Coordinator
+                && active.side_question_id.is_none()
                 && !active.closed
-            {
-                active.context.instance = saved_instance.clone();
-            }
+                && !active.failed
+                && !active.stopping()
+                && active.ready)
+                .then(|| {
+                    (
+                        active.context.instance.instance_id.clone(),
+                        lifecycle::RestartTarget {
+                            session_id: session.to_owned(),
+                            attempt_id: active.context.attempt_id.clone(),
+                            role: active.role,
+                        },
+                    )
+                })
+        }) else {
+            return Ok(false);
+        };
+        let Some(saved_instance) = self.state()?.instances.get(&instance_id).cloned() else {
+            return Ok(false);
+        };
+        let drifted = self
+            .channels
+            .get(session)
+            .map(|active| runtime_settings_drift_categories(active, &saved_instance))
+            .unwrap_or_default();
+        if drifted.is_empty() {
+            return Ok(false);
         }
+        let command = fresh_id("reconcile-settings-")?;
+        self.apply_instance_settings_to_coordinators(
+            &command,
+            &instance_id,
+            &drifted,
+            &saved_instance,
+            &[target],
+        )?;
+        let still_drifted = self
+            .channels
+            .get(session)
+            .filter(|active| !active.closed && !active.failed)
+            .is_some_and(|active| {
+                !runtime_settings_drift_categories(active, &saved_instance).is_empty()
+            });
+        Ok(still_drifted)
+    }
+
+    fn clear_session_runtime_restart_marker(
+        &mut self,
+        instance_id: &str,
+        session_id: &str,
+    ) -> Result<(), E> {
+        let should_clear = self
+            .state()?
+            .restart_markers
+            .get(instance_id)
+            .is_some_and(|marker| {
+                !marker.native_config && marker.targets.iter().any(|t| t.session_id == session_id)
+            });
+        if !should_clear {
+            return Ok(());
+        }
+        let command = fresh_id("clear-recycled-restart-")?;
+        self.conversation
+            .decide(&command, None, &(instance_id, session_id), |state| {
+                if let Some(marker) = state.restart_markers.get_mut(instance_id)
+                    && !marker.native_config
+                {
+                    marker.targets.retain(|t| t.session_id != session_id);
+                    if marker.targets.is_empty() {
+                        state.restart_markers.remove(instance_id);
+                    }
+                }
+                Ok(())
+            })?;
         Ok(())
     }
 
@@ -3764,6 +3908,58 @@ impl ProjectController {
             return Ok(());
         }
         let session = if let Some(session) = coordinator.session_id {
+            let instance_snapshot = instance.clone();
+            let restart_deferred = state
+                .restarts
+                .get(&instance_snapshot.instance_id)
+                .is_some_and(|request| request.state == RestartState::Deferred);
+            if !restart_deferred {
+                let has_runtime_marker = state
+                    .restart_markers
+                    .get(&instance_snapshot.instance_id)
+                    .is_some_and(|marker| {
+                        !marker.native_config
+                            && marker.targets.iter().any(|t| t.session_id == session)
+                    });
+                let (live_idle, is_ready, initial_drift) = self
+                    .channels
+                    .get(&session)
+                    .map(|c| {
+                        let idle = !c.closed && !c.failed && !c.stopping() && c.turn.is_none();
+                        let drift = idle
+                            && (has_runtime_marker
+                                || !runtime_settings_drift_categories(c, &instance_snapshot)
+                                    .is_empty());
+                        (idle, c.ready, drift)
+                    })
+                    .unwrap_or((false, false, false));
+                if live_idle && initial_drift {
+                    if is_ready {
+                        let _ = self.reconcile_coordinator_settings_if_drifted(&session)?;
+                    }
+                    let still_drifted = self
+                        .channels
+                        .get(&session)
+                        .filter(|c| !c.closed && !c.failed && !c.stopping() && c.turn.is_none())
+                        .map(|c| {
+                            let drift = !runtime_settings_drift_categories(c, &instance_snapshot)
+                                .is_empty();
+                            let can_recycle =
+                                !c.confirmed || self.factory.exact_resume(&instance_snapshot);
+                            (drift, can_recycle)
+                        });
+                    if matches!(still_drifted, Some((true, true))) {
+                        let closure = self.close_channel(&session)?;
+                        self.clear_session_runtime_restart_marker(
+                            &instance_snapshot.instance_id,
+                            &session,
+                        )?;
+                        if closure == Closure::Stopping || !self.execution_permitted()? {
+                            return Ok(());
+                        }
+                    }
+                }
+            }
             let switch = self.channels.get(&session).is_some_and(|c| {
                 !c.closed && !c.failed && !c.stopping() && c.context.summary_only != summary_only
             });
@@ -5292,6 +5488,7 @@ impl ProjectController {
                 self.channels.get_mut(session).ok_or(E::NotFound)?.ready = true;
                 self.ensure_new_coordinator_reground(session)?;
                 self.restart_input_ready(session)?;
+                let _ = self.reconcile_coordinator_settings_if_drifted(session)?;
             }
             ChannelEvent::McpStartupStatus {
                 native_session,
@@ -5409,6 +5606,7 @@ impl ProjectController {
                     self.ensure_new_coordinator_reground(session)?;
                 }
                 self.observe_native_menu(session)?;
+                let _ = self.reconcile_coordinator_settings_if_drifted(session)?;
                 self.resume_retry_ready(session, &context.attempt_id)?;
                 if self.state()?.session_startup_failures.contains_key(session) {
                     self.conversation.decide(
@@ -6298,6 +6496,11 @@ impl ProjectController {
                 }
             }
             ChannelEvent::LiveSettingRejected { categories, reason } => {
+                if let Some(active) = self.channels.get_mut(session).filter(|c| !c.closed) {
+                    for category in &categories {
+                        active.settings_drift.insert(category.clone());
+                    }
+                }
                 if let Some((instance_id, target)) = self.channels.get(session).and_then(|c| {
                     (!c.closed).then(|| {
                         (
@@ -10190,6 +10393,54 @@ fn turn_prompt(
     )
 }
 
+fn runtime_settings_drift_categories(
+    active: &ActiveChannel,
+    desired: &AgentInstance,
+) -> Vec<String> {
+    let mut categories = active.settings_drift.clone();
+    if active.context.instance.model != desired.model {
+        categories.insert("model".into());
+    }
+    if active.context.instance.reasoning_effort != desired.reasoning_effort {
+        categories.insert("reasoning_effort".into());
+    }
+    if active.context.instance.service_tier != desired.service_tier {
+        categories.insert("service_tier".into());
+    }
+    if active.context.instance.fast_mode != desired.fast_mode {
+        categories.insert("fast_mode".into());
+    }
+    if active.context.instance.ultracode != desired.ultracode {
+        categories.insert("ultracode".into());
+    }
+    categories.into_iter().collect()
+}
+
+fn apply_confirmed_runtime_fields(
+    target: &mut AgentInstance,
+    saved: &AgentInstance,
+    applied: &BTreeSet<String>,
+) {
+    target.version = saved.version;
+    target.label = saved.label.clone();
+    target.role_description = saved.role_description.clone();
+    if applied.contains("model") {
+        target.model = saved.model.clone();
+    }
+    if applied.contains("reasoning_effort") {
+        target.reasoning_effort = saved.reasoning_effort.clone();
+    }
+    if applied.contains("service_tier") {
+        target.service_tier = saved.service_tier.clone();
+    }
+    if applied.contains("fast_mode") {
+        target.fast_mode = saved.fast_mode;
+    }
+    if applied.contains("ultracode") {
+        target.ultracode = saved.ultracode;
+    }
+}
+
 #[cfg(test)]
 mod close_release_tests {
     use super::*;
@@ -11271,6 +11522,437 @@ mod close_release_tests {
             .unwrap();
         assert!(marker.categories.contains("model"));
         assert!(marker.categories.contains("reasoning_effort"));
+
+        drop(owner);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn model_change_during_unconfirmed_warmup_recycles_and_runs_turn_with_new_model() {
+        use std::sync::{Arc, Mutex};
+
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        let launched_models: Arc<Mutex<Vec<Option<String>>>> = Arc::new(Mutex::new(Vec::new()));
+        let sent_on_models: Arc<Mutex<Vec<Option<String>>>> = Arc::new(Mutex::new(Vec::new()));
+
+        struct WarmupChannel {
+            model: Option<String>,
+            ready_emitted: bool,
+            sent_on_models: Arc<Mutex<Vec<Option<String>>>>,
+        }
+
+        impl NativeChannel for WarmupChannel {
+            fn ready(&self) -> bool {
+                self.ready_emitted
+            }
+            fn send_turn(&mut self, _id: &str, _text: &str) -> Result<u64, E> {
+                self.sent_on_models.lock().unwrap().push(self.model.clone());
+                Ok(1)
+            }
+            fn interrupt(&mut self, _id: &str) -> Result<u64, E> {
+                Ok(2)
+            }
+            fn permission(
+                &mut self,
+                _id: &str,
+                _decision: ChannelPermissionDecision,
+            ) -> Result<u64, E> {
+                Ok(3)
+            }
+            fn apply_runtime_settings(
+                &mut self,
+                _update: &prismlab_host::RuntimeSettingsUpdate,
+            ) -> Result<prismlab_host::LiveSettingsOutcome, E> {
+                // Simulate Pi/ACP warming up (`NotReady` -> `InvalidTransition`).
+                Err(E::InvalidTransition)
+            }
+            fn poll(&mut self, _limit: usize) -> Result<Vec<ChannelEvent>, E> {
+                if self.ready_emitted {
+                    Ok(Vec::new())
+                } else {
+                    self.ready_emitted = true;
+                    Ok(vec![
+                        ChannelEvent::InputReady,
+                        ChannelEvent::Ready {
+                            native_session: prismlab_domain::NativeSessionId::new(format!(
+                                "native-{}",
+                                self.model.as_deref().unwrap_or("default")
+                            ))
+                            .unwrap(),
+                            resumed: false,
+                        },
+                    ])
+                }
+            }
+            fn shutdown(&mut self) -> Result<ChannelShutdown, E> {
+                Ok(ChannelShutdown {
+                    events: Vec::new(),
+                    leader_exit: None,
+                    termination_error: None,
+                    wait_error: None,
+                    complete: true,
+                    timed_out: false,
+                    batch_limit_reached: false,
+                })
+            }
+        }
+
+        struct WarmupFactory {
+            launched: Arc<Mutex<Vec<Option<String>>>>,
+            sent: Arc<Mutex<Vec<Option<String>>>>,
+        }
+
+        impl ChannelFactory for WarmupFactory {
+            fn availability(&self, _: &AgentInstance) -> Availability {
+                Availability {
+                    availability: "available",
+                    detail: None,
+                }
+            }
+            fn exact_resume(&self, _: &AgentInstance) -> bool {
+                true
+            }
+            fn start(&mut self, context: &ChannelContext) -> Result<Box<dyn NativeChannel>, E> {
+                self.launched
+                    .lock()
+                    .unwrap()
+                    .push(context.instance.model.clone());
+                Ok(Box::new(WarmupChannel {
+                    model: context.instance.model.clone(),
+                    ready_emitted: false,
+                    sent_on_models: self.sent.clone(),
+                }))
+            }
+        }
+
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let root = std::env::temp_dir().join(format!(
+            "prismlab-warmup-model-switch-{}-{n}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("work")).unwrap();
+        std::fs::create_dir_all(root.join("private")).unwrap();
+
+        let mut owner = ProjectController::open(
+            WorkspaceLease::acquire(
+                &root.join("work"),
+                &root.join("private"),
+                prismlab_domain::ProjectId::new("project").unwrap(),
+            )
+            .unwrap(),
+            "Test".into(),
+            "user-token".into(),
+            Box::new(WarmupFactory {
+                launched: launched_models.clone(),
+                sent: sent_on_models.clone(),
+            }),
+            "http://127.0.0.1:1/api/bridge/v1".into(),
+        )
+        .unwrap();
+
+        owner
+            .put_instance(
+                "put-1",
+                0,
+                AgentInstance {
+                    reasoning_effort: None,
+                    service_tier: None,
+                    fast_mode: None,
+                    ultracode: None,
+                    reasoning_native_reset: false,
+                    instance_id: "pi-main".into(),
+                    version: 0,
+                    label: "Pi".into(),
+                    runtime: AgentRuntime::Catalog("pi".into()),
+                    model: Some("provider/old-model".into()),
+                    role_description: None,
+                    profile: None,
+                },
+            )
+            .unwrap();
+        owner
+            .select_coordinator("sel-1", 1, "pi-main", vec![], ControlMode::Automatic)
+            .unwrap();
+        // Background warmup starts Pi with `provider/old-model` (unconfirmed).
+        owner.autostart_coordinator().unwrap();
+        assert_eq!(
+            *launched_models.lock().unwrap(),
+            vec![Some("provider/old-model".to_owned())]
+        );
+
+        // User switches model BEFORE warmup finishes and before sending a message.
+        owner
+            .put_instance(
+                "put-2",
+                1,
+                AgentInstance {
+                    reasoning_effort: None,
+                    service_tier: None,
+                    fast_mode: None,
+                    ultracode: None,
+                    reasoning_native_reset: false,
+                    instance_id: "pi-main".into(),
+                    version: 1,
+                    label: "Pi".into(),
+                    runtime: AgentRuntime::Catalog("pi".into()),
+                    model: Some("provider/new-model".into()),
+                    role_description: None,
+                    profile: None,
+                },
+            )
+            .unwrap();
+        // Unconfirmed warmup was recycled immediately; no stale restart banner left behind.
+        assert!(
+            !owner
+                .state()
+                .unwrap()
+                .restart_markers
+                .contains_key("pi-main")
+        );
+
+        // Sending the first message launches fresh with `provider/new-model`.
+        let version = owner.state().unwrap().version;
+        owner.send("msg-1", version, "hello on new model").unwrap();
+        owner.tick().unwrap();
+        owner.tick().unwrap();
+
+        assert_eq!(
+            *launched_models.lock().unwrap(),
+            vec![
+                Some("provider/old-model".to_owned()),
+                Some("provider/new-model".to_owned()),
+            ]
+        );
+        assert_eq!(
+            *sent_on_models.lock().unwrap(),
+            vec![Some("provider/new-model".to_owned())]
+        );
+
+        drop(owner);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn model_change_requiring_restart_silently_recycles_idle_exact_resume_coordinator_before_next_turn()
+     {
+        use std::sync::{Arc, Mutex};
+
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        let sent_on_models: Arc<Mutex<Vec<Option<String>>>> = Arc::new(Mutex::new(Vec::new()));
+
+        struct RestartRequiredChannel {
+            model: Option<String>,
+            ready_emitted: bool,
+            events: Vec<ChannelEvent>,
+            sent_on_models: Arc<Mutex<Vec<Option<String>>>>,
+        }
+
+        impl NativeChannel for RestartRequiredChannel {
+            fn ready(&self) -> bool {
+                self.ready_emitted
+            }
+            fn send_turn(&mut self, turn_key: &str, text: &str) -> Result<u64, E> {
+                self.sent_on_models.lock().unwrap().push(self.model.clone());
+                self.events.push(ChannelEvent::WriteCompleted {
+                    write_id: 1,
+                    turn_key: Some(turn_key.to_owned()),
+                    outcome: WriteOutcome::Written { bytes: text.len() },
+                });
+                self.events.push(ChannelEvent::InputAccepted {
+                    turn_key: turn_key.to_owned(),
+                    native_turn: None,
+                });
+                self.events.push(ChannelEvent::TurnStarted {
+                    turn_key: turn_key.to_owned(),
+                    native_turn: None,
+                });
+                self.events.push(ChannelEvent::FinalResult {
+                    turn_key: turn_key.to_owned(),
+                    outcome: ChannelTurnOutcome::Completed,
+                    result: Some("ok".into()),
+                });
+                self.events.push(ChannelEvent::TurnEnded {
+                    turn_key: turn_key.to_owned(),
+                    outcome: ChannelTurnOutcome::Completed,
+                    usage: None,
+                });
+                Ok(1)
+            }
+            fn interrupt(&mut self, _id: &str) -> Result<u64, E> {
+                Ok(2)
+            }
+            fn permission(
+                &mut self,
+                _id: &str,
+                _decision: ChannelPermissionDecision,
+            ) -> Result<u64, E> {
+                Ok(3)
+            }
+            fn apply_runtime_settings(
+                &mut self,
+                _update: &prismlab_host::RuntimeSettingsUpdate,
+            ) -> Result<prismlab_host::LiveSettingsOutcome, E> {
+                Ok(prismlab_host::LiveSettingsOutcome {
+                    model: Some(prismlab_host::LiveSettingStatus::RequiresRestart),
+                    ..Default::default()
+                })
+            }
+            fn poll(&mut self, _limit: usize) -> Result<Vec<ChannelEvent>, E> {
+                if !self.ready_emitted {
+                    self.ready_emitted = true;
+                    return Ok(vec![
+                        ChannelEvent::InputReady,
+                        ChannelEvent::Ready {
+                            native_session: prismlab_domain::NativeSessionId::new(
+                                "native-pi-session",
+                            )
+                            .unwrap(),
+                            resumed: false,
+                        },
+                    ]);
+                }
+                Ok(std::mem::take(&mut self.events))
+            }
+            fn shutdown(&mut self) -> Result<ChannelShutdown, E> {
+                Ok(ChannelShutdown {
+                    events: Vec::new(),
+                    leader_exit: None,
+                    termination_error: None,
+                    wait_error: None,
+                    complete: true,
+                    timed_out: false,
+                    batch_limit_reached: false,
+                })
+            }
+        }
+
+        struct ExactResumeFactory {
+            sent: Arc<Mutex<Vec<Option<String>>>>,
+        }
+
+        impl ChannelFactory for ExactResumeFactory {
+            fn availability(&self, _: &AgentInstance) -> Availability {
+                Availability {
+                    availability: "available",
+                    detail: None,
+                }
+            }
+            fn exact_resume(&self, _: &AgentInstance) -> bool {
+                true
+            }
+            fn start(&mut self, context: &ChannelContext) -> Result<Box<dyn NativeChannel>, E> {
+                Ok(Box::new(RestartRequiredChannel {
+                    model: context.instance.model.clone(),
+                    ready_emitted: false,
+                    events: Vec::new(),
+                    sent_on_models: self.sent.clone(),
+                }))
+            }
+        }
+
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let root = std::env::temp_dir().join(format!(
+            "prismlab-recycle-model-switch-{}-{n}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("work")).unwrap();
+        std::fs::create_dir_all(root.join("private")).unwrap();
+
+        let mut owner = ProjectController::open(
+            WorkspaceLease::acquire(
+                &root.join("work"),
+                &root.join("private"),
+                prismlab_domain::ProjectId::new("project").unwrap(),
+            )
+            .unwrap(),
+            "Test".into(),
+            "user-token".into(),
+            Box::new(ExactResumeFactory {
+                sent: sent_on_models.clone(),
+            }),
+            "http://127.0.0.1:1/api/bridge/v1".into(),
+        )
+        .unwrap();
+
+        owner
+            .put_instance(
+                "put-1",
+                0,
+                AgentInstance {
+                    reasoning_effort: None,
+                    service_tier: None,
+                    fast_mode: None,
+                    ultracode: None,
+                    reasoning_native_reset: false,
+                    instance_id: "pi-main".into(),
+                    version: 0,
+                    label: "Pi".into(),
+                    runtime: AgentRuntime::Catalog("pi".into()),
+                    model: Some("provider/model-a".into()),
+                    role_description: None,
+                    profile: None,
+                },
+            )
+            .unwrap();
+        owner
+            .select_coordinator("sel-1", 1, "pi-main", vec![], ControlMode::Automatic)
+            .unwrap();
+
+        // Turn 1 runs on model-a and finishes cleanly.
+        let version = owner.state().unwrap().version;
+        owner.send("msg-1", version, "first turn").unwrap();
+        for _ in 0..4 {
+            owner.tick().unwrap();
+        }
+        assert_eq!(
+            *sent_on_models.lock().unwrap(),
+            vec![Some("provider/model-a".to_owned())]
+        );
+
+        // User switches model to model-b while channel is idle; channel reports RequiresRestart.
+        owner
+            .put_instance(
+                "put-2",
+                1,
+                AgentInstance {
+                    reasoning_effort: None,
+                    service_tier: None,
+                    fast_mode: None,
+                    ultracode: None,
+                    reasoning_native_reset: false,
+                    instance_id: "pi-main".into(),
+                    version: 1,
+                    label: "Pi".into(),
+                    runtime: AgentRuntime::Catalog("pi".into()),
+                    model: Some("provider/model-b".into()),
+                    role_description: None,
+                    profile: None,
+                },
+            )
+            .unwrap();
+
+        // Turn 2 must silently recycle and resume on model-b instead of answering on model-a.
+        let version = owner.state().unwrap().version;
+        owner.send("msg-2", version, "second turn").unwrap();
+        for _ in 0..4 {
+            owner.tick().unwrap();
+        }
+        assert_eq!(
+            *sent_on_models.lock().unwrap(),
+            vec![
+                Some("provider/model-a".to_owned()),
+                Some("provider/model-b".to_owned()),
+            ]
+        );
+        assert!(
+            !owner
+                .state()
+                .unwrap()
+                .restart_markers
+                .contains_key("pi-main")
+        );
 
         drop(owner);
         let _ = std::fs::remove_dir_all(root);

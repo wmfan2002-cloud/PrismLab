@@ -109,6 +109,8 @@ export type UnifiedModelPopoverProps = {
   onManageTeam: () => void;
   onRefresh: () => Promise<void>;
   onFailure: (error: ApiError) => void;
+  /** Optional barrier registered by the parent chat so rapid Send waits for in-flight model/agent switches. */
+  trackSettingsCommit?: <T>(task: () => Promise<T>) => Promise<T>;
 };
 
 type PendingOverride = {
@@ -1510,7 +1512,10 @@ export default function UnifiedModelPopover({
   onManageTeam,
   onRefresh,
   onFailure,
+  trackSettingsCommit,
 }: UnifiedModelPopoverProps) {
+  const runTrackedCommit = <T,>(task: () => Promise<T>): Promise<T> =>
+    trackSettingsCommit ? trackSettingsCommit(task) : task();
   const currentId = project.coordinator?.instance_id ?? '';
   const [reviewedInstances, setReviewedInstances] = useState<Record<string, AgentInstance>>({});
   const effectiveInstances = useMemo(
@@ -1651,7 +1656,7 @@ export default function UnifiedModelPopover({
     };
     const effortChanged = effort !== currentEffort;
     command.execute(
-      () => retryOnceOnInstanceConflict(
+      () => runTrackedCommit(() => retryOnceOnInstanceConflict(
         apiRef.current,
         project.project_id,
         target.instance_id,
@@ -1667,7 +1672,7 @@ export default function UnifiedModelPopover({
             ...(effortChanged ? { reasoning_effort: effort } : {}),
           });
         },
-      ),
+      )),
       saved => {
         setPendingTargetKey(null);
         preferences.remember(combo);
@@ -1758,7 +1763,7 @@ export default function UnifiedModelPopover({
     setSavingPostSwitch(true);
 
     command.execute(
-      async () => {
+      () => runTrackedCommit(async () => {
         try {
           if (!enabledInstance) {
             if (target.availability !== 'available') {
@@ -1793,35 +1798,14 @@ export default function UnifiedModelPopover({
             }
             resolvedMode = targetMode;
           }
-          if (!switchedProject) {
-            const fresh = await apiRef.current.project(project.project_id);
-            switchedProject = await retryOnceOnProjectConflict(
-              apiRef.current,
-              project.project_id,
-              () => apiRef.current.selectCoordinator(project.project_id, {
-                command_id: ids.select,
-                expected_version: fresh.version,
-                instance_id: enabledInstance!.instance_id,
-                executor_ids: fresh.executor_ids,
-                mode: resolvedMode!,
-              }),
-              latest => {
-                if (!latest.available_actions.includes('select_coordinator')) return null;
-                return () => apiRef.current.selectCoordinator(project.project_id, {
-                  command_id: newId('command'),
-                  expected_version: latest.version,
-                  instance_id: enabledInstance!.instance_id,
-                  executor_ids: latest.executor_ids,
-                  mode: resolvedMode!,
-                });
-              },
-            );
-          }
+          // Save the requested model/effort BEFORE activating this instance as
+          // coordinator so backend coordinator warmup immediately launches with
+          // the chosen model instead of starting a stale-model process first.
           if (override && !savedModelInstance) {
             const directory = await apiRef.current.instances(project.project_id);
             const latest = directory.items.find(item => item.instance_id === enabledInstance!.instance_id);
             if (!latest) {
-              throw new ApiError('instance_missing', '切换后找不到所选实例，模型没有保存，请刷新后重试。');
+              throw new ApiError('instance_missing', '找不到所选实例，模型没有保存，请刷新后重试。');
             }
             const latestModel = latest.model ?? null;
             const latestEffort = latest.reasoning_effort ?? null;
@@ -1854,6 +1838,30 @@ export default function UnifiedModelPopover({
               savedModelInstance = latest;
             }
           }
+          if (!switchedProject) {
+            const fresh = await apiRef.current.project(project.project_id);
+            switchedProject = await retryOnceOnProjectConflict(
+              apiRef.current,
+              project.project_id,
+              () => apiRef.current.selectCoordinator(project.project_id, {
+                command_id: ids.select,
+                expected_version: fresh.version,
+                instance_id: enabledInstance!.instance_id,
+                executor_ids: fresh.executor_ids,
+                mode: resolvedMode!,
+              }),
+              latest => {
+                if (!latest.available_actions.includes('select_coordinator')) return null;
+                return () => apiRef.current.selectCoordinator(project.project_id, {
+                  command_id: newId('command'),
+                  expected_version: latest.version,
+                  instance_id: enabledInstance!.instance_id,
+                  executor_ids: latest.executor_ids,
+                  mode: resolvedMode!,
+                });
+              },
+            );
+          }
           if (channelOverride && !channelLatestInstance) {
             const directory = await apiRef.current.instances(project.project_id);
             const latest = directory.items.find(item => item.instance_id === enabledInstance!.instance_id);
@@ -1872,7 +1880,7 @@ export default function UnifiedModelPopover({
         } finally {
           if (mountedRef.current) setSavingPostSwitch(false);
         }
-      },
+      }),
       result => {
         if (mountedRef.current) {
           setSavingPostSwitch(false);
@@ -1958,7 +1966,7 @@ export default function UnifiedModelPopover({
       ...(patch.ultracode !== undefined ? { ultracode: patch.ultracode } : {}),
     };
     command.execute(
-      () => retryOnceOnInstanceConflict(
+      () => runTrackedCommit(() => retryOnceOnInstanceConflict(
         apiRef.current,
         project.project_id,
         target.instance_id,
@@ -1976,7 +1984,7 @@ export default function UnifiedModelPopover({
             ...(patch.ultracode !== undefined ? { ultracode: patch.ultracode } : {}),
           });
         },
-      ),
+      )),
       saved => {
         if (mountedRef.current) {
           setReviewedInstances(current => ({ ...current, [saved.instance_id]: saved }));

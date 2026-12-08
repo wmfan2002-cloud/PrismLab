@@ -671,6 +671,11 @@ impl SessionChannel {
             return Err(ChannelError::NeedsReconciliation);
         }
         if !self.is_ready() {
+            // Codex transmits model/effort/serviceTier inline on every `turn/start`,
+            // so explicit overrides can be captured even during thread warmup.
+            if matches!(self.driver, Driver::Codex(_)) {
+                return Ok(self.codex_apply_runtime_settings(update));
+            }
             return Err(ChannelError::NotReady);
         }
         match &self.driver {
@@ -678,6 +683,40 @@ impl SessionChannel {
             Driver::Claude(_) => self.claude_apply_runtime_settings(update),
             Driver::Pi(_) => self.pi_apply_runtime_settings(update),
             Driver::Acp(_) => self.acp_apply_runtime_settings(update),
+        }
+    }
+
+    /// True while a live settings RPC (model, reasoning effort, or flag
+    /// update) is still awaiting protocol acknowledgement or queued for
+    /// immediate idle dispatch.
+    pub fn live_settings_pending(&self) -> bool {
+        match &self.driver {
+            Driver::Pi(_) => self.pi_live_settings_pending(),
+            Driver::Acp(_) => self.acp_live_settings_pending(),
+            Driver::Claude(_) => self.claude_live_settings_pending(),
+            Driver::Codex(_) => false,
+        }
+    }
+
+    /// Dispatches any idle queued live settings updates if the runtime is
+    /// ready and no conflicting settings RPC is in flight.
+    pub fn flush_pending_settings(&mut self) {
+        match &self.driver {
+            Driver::Pi(_) => self.pi_flush_pending_settings(),
+            Driver::Acp(_) => self.acp_flush_pending_settings(),
+            Driver::Claude(_) => self.claude_flush_pending_settings(),
+            Driver::Codex(_) => {}
+        }
+    }
+
+    /// Marks in-flight or queued live settings updates as failed after an ACK
+    /// timeout so callers never proceed on a stale runtime configuration.
+    pub fn fail_pending_live_settings(&mut self) {
+        match &self.driver {
+            Driver::Pi(_) => self.pi_fail_pending_live_settings(),
+            Driver::Acp(_) => self.acp_fail_pending_live_settings(),
+            Driver::Claude(_) => self.claude_fail_pending_live_settings(),
+            Driver::Codex(_) => {}
         }
     }
 
@@ -1342,11 +1381,6 @@ impl SessionChannel {
             Driver::Pi(state) => state.turn_ended(&key),
             Driver::Claude(_) => {}
         }
-        match &self.driver {
-            Driver::Pi(_) => self.pi_flush_pending_settings(),
-            Driver::Acp(_) => self.acp_flush_pending_settings(),
-            _ => {}
-        }
         let resolved: Vec<_> = self
             .permissions
             .iter()
@@ -1379,6 +1413,9 @@ impl SessionChannel {
         if self.active_turn_key() == Some(key.as_str()) {
             self.active = None;
         }
+        // Flush deferred mid-turn model/effort/flag switches AFTER clearing
+        // `self.active`, so flush guards see the channel as idle.
+        self.flush_pending_settings();
         let error = self.failure_event(&key, outcome);
         if defer {
             // Native lifetime cleanup above happens once, now. Only the public

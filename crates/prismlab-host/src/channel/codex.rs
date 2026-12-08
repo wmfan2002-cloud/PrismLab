@@ -691,14 +691,46 @@ impl SessionChannel {
                 None => {
                     let same_model =
                         state.turn_model.is_none() || state.turn_model == state.baseline_model;
-                    if same_model && let Some(baseline) = state.baseline_effort.clone() {
-                        state.turn_effort = Some(baseline);
-                        outcome.reasoning_effort = Some(crate::LiveSettingStatus::NextTurn);
+                    if same_model {
+                        if let Some(baseline) = state.baseline_effort.clone() {
+                            state.turn_effort = Some(baseline);
+                            outcome.reasoning_effort = Some(crate::LiveSettingStatus::NextTurn);
+                        } else {
+                            outcome.reasoning_effort =
+                                Some(crate::LiveSettingStatus::RequiresRestart);
+                        }
                     } else {
-                        outcome.reasoning_effort = Some(crate::LiveSettingStatus::RequiresRestart);
+                        // Switching away from the launch model with default effort:
+                        // omit `effort` on `turn/start` so Codex uses the new model's default.
+                        state.turn_effort = None;
+                        outcome.reasoning_effort = Some(crate::LiveSettingStatus::NextTurn);
                     }
                 }
             }
+        }
+        let updated_report = if self.ready
+            && (matches!(
+                outcome.model,
+                Some(crate::LiveSettingStatus::NextTurn | crate::LiveSettingStatus::AppliedNow)
+            ) || matches!(
+                outcome.reasoning_effort,
+                Some(crate::LiveSettingStatus::NextTurn | crate::LiveSettingStatus::AppliedNow)
+            )) {
+            if let Some(reported) = &mut state.reported {
+                if let Some(model) = &state.turn_model {
+                    reported.model = Some(model.clone());
+                }
+                if update.reasoning_effort_changed {
+                    reported.reasoning_effort = state.turn_effort.clone();
+                }
+            }
+            state.reported.clone()
+        } else {
+            None
+        };
+        if let Some(report) = updated_report {
+            self.output
+                .push_back(ChannelEvent::RuntimeModelUpdated(report));
         }
         outcome
     }

@@ -1744,6 +1744,20 @@ export default function ProjectChat({ api, initialProject, connected: serviceCon
       });
     }
   }
+  const pendingSettingsCommitsRef = useRef<Set<Promise<unknown>>>(new Set());
+  const trackSettingsCommit = useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
+    const promise = Promise.resolve().then(task);
+    pendingSettingsCommitsRef.current.add(promise);
+    void promise.finally(() => {
+      pendingSettingsCommitsRef.current.delete(promise);
+    });
+    return promise;
+  }, []);
+  const waitForPendingSettingsCommits = useCallback(async () => {
+    while (pendingSettingsCommitsRef.current.size > 0) {
+      await Promise.allSettled([...pendingSettingsCommitsRef.current]);
+    }
+  }, []);
   function rememberInstance(instance: AgentInstance) {
     setInstances(current => current.some(item => item.instance_id === instance.instance_id)
       ? current.map(item => item.instance_id === instance.instance_id && BigInt(item.version) <= BigInt(instance.version) ? instance : item)
@@ -2263,11 +2277,13 @@ export default function ProjectChat({ api, initialProject, connected: serviceCon
     command.execute(
       starts
         ? async () => {
+          await waitForPendingSettingsCommits();
           const outboundMessage = await resolveMessage();
           quickStartFn ??= quickStart(apiRef.current, project.project_id, outboundMessage, project);
           return quickStartFn();
         }
         : async () => {
+          await waitForPendingSettingsCommits();
           const outboundMessage = await resolveMessage();
           return retryOnceOnProjectConflict(
             apiRef.current,
@@ -2373,9 +2389,23 @@ export default function ProjectChat({ api, initialProject, connected: serviceCon
     setRetryNotice('');
     if (scrollOnSend) requestScrollToBottom();
     command.execute(async () => {
+      await waitForPendingSettingsCommits();
       try { await queue.prepare(item.id, body); }
       catch { throw new ApiError('queue_draft_not_saved', '这条排队内容尚未保存到本机，还没有发送。请处理草稿保存状态后继续队列。', 422); }
-      return apiRef.current.sendMessage(project.project_id, body);
+      return retryOnceOnProjectConflict(
+        apiRef.current,
+        project.project_id,
+        () => apiRef.current.sendMessage(project.project_id, body),
+        fresh => {
+          if (!fresh.available_actions.includes('send')) return null;
+          return () => apiRef.current.sendMessage(fresh.project_id, {
+            ...body,
+            command_id: newId('command'),
+            expected_version: fresh.version,
+          });
+        },
+        update,
+      );
     }, next => {
       queue.submitted(item.id, body.command_id); queueFlight.current = false; setQueueSending(null); committed(next);
       if (scrollOnSend) requestScrollToBottom();
@@ -2405,9 +2435,23 @@ export default function ProjectChat({ api, initialProject, connected: serviceCon
     setRetryNotice('');
     requestScrollToBottom();
     command.execute(async () => {
+      await waitForPendingSettingsCommits();
       try { await queue.prepare(item.id, body); }
       catch { throw new ApiError('queue_draft_not_saved', '这条排队内容尚未保存到本机，还没有发送。请处理草稿保存状态后继续队列。', 422); }
-      return apiRef.current.sendMessage(project.project_id, body);
+      return retryOnceOnProjectConflict(
+        apiRef.current,
+        project.project_id,
+        () => apiRef.current.sendMessage(project.project_id, body),
+        fresh => {
+          if (!fresh.available_actions.includes('send')) return null;
+          return () => apiRef.current.sendMessage(fresh.project_id, {
+            ...body,
+            command_id: newId('command'),
+            expected_version: fresh.version,
+          });
+        },
+        update,
+      );
     }, next => {
       queue.submitted(item.id, body.command_id); queueFlight.current = false; setQueueSending(null); committed(next);
       requestScrollToBottom();
@@ -4468,7 +4512,7 @@ export default function ProjectChat({ api, initialProject, connected: serviceCon
     {confirmProjectStop && <Modal title={project.conversation_id ? '停止此对话' : '停止整个项目'} onClose={() => setConfirmProjectStop(false)} closeDisabled={controlCommand.locked}><div className="modal-body"><p>{project.conversation_id ? `“${project.conversation_name ?? '当前对话'}”的主控和执行者都会停止，已改动的文件不会回滚。` : '本项目的主控和执行者都会停止，已改动的文件不会回滚。'}</p><CommandNotice command={controlCommand} onReview={refresh} connected={connected}/></div>
       <ModalFooter><Button onClick={() => setConfirmProjectStop(false)} disabled={controlCommand.locked}>继续运行</Button><Button variant="danger" busy={controlCommand.busy} onClick={() => control('stop', { kind: 'project' })} disabled={!connected || controlCommand.locked || controlCommand.conflict}>确认停止</Button></ModalFooter></Modal>}
     {agentPicker && <ChatAgentPicker api={api} project={project} instances={instances} connected={connected} anchor={choiceAnchor.current} executorCount={project.executor_ids.length} readyRuntimes={readyRuntimes} onQuickAddRuntime={selectReadyRuntime} onClose={() => setAgentPicker(false)} onSaved={next => { switchFence.current.advanceGeneration(); setAgentPicker(false); committed(next); }} onCreate={() => { setAgentPicker(false); setStarting({ createNew: true }); }} onConfigure={instanceId => { setAgentPicker(false); setStarting({ instanceId }); }} onManage={() => { setAgentPicker(false); openTeam(); }} onRefresh={refresh} onFailure={onFailure}/>}
-    {modelInstance && <ChatModelPicker key={modelInstance.instance_id} api={api} configApi={configApi} projectId={project.project_id} instance={modelInstance} instances={instances} source={modelInstance.instance_id === coordinatorId ? source : undefined} sessionActive={modelSessionActive} pendingRestart={modelPendingRestart} connected={connected} anchor={choiceAnchor.current} onClose={() => setModelPicker(null)} onConfigureSource={() => { setModelPicker(null); setNativeProfile(modelInstance.instance_id); }} onSaved={modelSaved} onRefresh={refresh} onFailure={onFailure}/>}
+    {modelInstance && <ChatModelPicker key={modelInstance.instance_id} api={api} configApi={configApi} projectId={project.project_id} instance={modelInstance} instances={instances} source={modelInstance.instance_id === coordinatorId ? source : undefined} sessionActive={modelSessionActive} pendingRestart={modelPendingRestart} connected={connected} anchor={choiceAnchor.current} onClose={() => setModelPicker(null)} onConfigureSource={() => { setModelPicker(null); setNativeProfile(modelInstance.instance_id); }} onSaved={modelSaved} onRefresh={refresh} onFailure={onFailure} trackSettingsCommit={trackSettingsCommit}/>}
     {unifiedPicker && <UnifiedModelPopover
       api={api}
       configApi={configApi}
@@ -4495,6 +4539,7 @@ export default function ProjectChat({ api, initialProject, connected: serviceCon
       onManageTeam={() => { setUnifiedPicker(null); openTeam(); }}
       onRefresh={refresh}
       onFailure={onFailure}
+      trackSettingsCommit={trackSettingsCommit}
     />}
     {effortPopover && coordinator && (
       <EffortPopover
@@ -4518,6 +4563,7 @@ export default function ProjectChat({ api, initialProject, connected: serviceCon
           });
         }}
         onFailure={onFailure}
+        trackSettingsCommit={trackSettingsCommit}
       />
     )}
     {installGuideRuntime && <AgentInstallDialog

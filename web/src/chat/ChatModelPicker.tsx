@@ -40,7 +40,7 @@ const NO_MODEL_SELECTION = '暂未接入此 Agent 的模型切换，沿用默认
  * Choosing a row saves it with the opening revision. Search never saves its text; custom IDs require manual entry.
  * Conflicts and uncertain results keep the picker open with the exact request (CommandNotice).
  */
-export default function ChatModelPicker({ api, configApi, projectId, instance, instances, connected, onClose, onSaved, onRefresh, onFailure, anchor, source, onConfigureSource, sessionActive = false, pendingRestart = false }: {
+export default function ChatModelPicker({ api, configApi, projectId, instance, instances, connected, onClose, onSaved, onRefresh, onFailure, anchor, source, onConfigureSource, sessionActive = false, pendingRestart = false, trackSettingsCommit }: {
   api: ApiClient; projectId: string; instance: AgentInstance; instances: AgentInstance[]; connected: boolean;
   onClose: () => void; onSaved: (instance: AgentInstance) => void; onRefresh: () => Promise<void>; onFailure: (error: ApiError) => void;
   anchor?: HTMLElement | null;
@@ -51,7 +51,10 @@ export default function ChatModelPicker({ api, configApi, projectId, instance, i
   sessionActive?: boolean;
   /** True when a prior config change already has a pending restart for this instance. */
   pendingRestart?: boolean;
+  trackSettingsCommit?: <T>(task: () => Promise<T>) => Promise<T>;
 }) {
+  const runTrackedCommit = <T,>(task: () => Promise<T>): Promise<T> =>
+    trackSettingsCommit ? trackSettingsCommit(task) : task();
   // Freeze the opening revision. A poll must not silently authorize overwriting a concurrent instance edit.
   const [base, setBase] = useState(instance);
   const term = modelTerm(base.runtime);
@@ -156,7 +159,7 @@ export default function ChatModelPicker({ api, configApi, projectId, instance, i
       ...(effortChanged ? { reasoning_effort: selectedEffort } : {}),
     };
     command.execute(
-      () => retryOnceOnInstanceConflict(
+      () => runTrackedCommit(() => retryOnceOnInstanceConflict(
         apiRef.current,
         projectId,
         base.instance_id,
@@ -173,7 +176,7 @@ export default function ChatModelPicker({ api, configApi, projectId, instance, i
             ...(effortChanged ? { reasoning_effort: selectedEffort } : {}),
           });
         },
-      ),
+      )),
       value => { setPendingEffort(undefined); preferences.remember(selected); onSaved(value); },
     );
   }

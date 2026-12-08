@@ -417,6 +417,14 @@ pub struct AcpLaunch {
     /// CodeBuddy per-session `mode=bypassPermissions` handshake; enabled only
     /// in Automatic mode so Fine mode never bypasses native approvals.
     pub codebuddy_bypass: bool,
+    /// Grok Build per-session `_meta.yoloMode` override on `session/new`,
+    /// `session/load`, and `session/resume`. `Some(true)` reinforces
+    /// `--always-approve` in Automatic mode; `Some(false)` ensures Fine mode
+    /// asks even when `~/.grok/config.toml` enables `[ui] yolo = true`.
+    pub grok_yolo_mode: Option<bool>,
+    /// Grok Build process-only opt-out of foreign Claude/Cursor/Codex MCP
+    /// auto-import when Lab on-demand MCP loading is enabled.
+    pub grok_disable_foreign_mcp: bool,
     /// Exact native thought-level selector value. No shared guessed enum.
     pub requested_effort: Option<String>,
     /// True when model selection came from launch CLI arguments rather than
@@ -473,6 +481,8 @@ impl AcpLaunch {
             requested_mode: None,
             kiro_policy_preset: false,
             codebuddy_bypass: false,
+            grok_yolo_mode: None,
+            grok_disable_foreign_mcp: false,
             requested_effort: None,
             cli_model_args: false,
             model_binding: None,
@@ -500,6 +510,8 @@ impl fmt::Debug for AcpLaunch {
             .field("mode_requested", &self.requested_mode.is_some())
             .field("kiro_policy_preset", &self.kiro_policy_preset)
             .field("codebuddy_bypass", &self.codebuddy_bypass)
+            .field("grok_yolo_mode", &self.grok_yolo_mode)
+            .field("grok_disable_foreign_mcp", &self.grok_disable_foreign_mcp)
             .field("model_binding", &self.model_binding.is_some())
             .field("resume_method", &self.resume_method)
             .field("permission_patch", &self.permission_patch.is_some())

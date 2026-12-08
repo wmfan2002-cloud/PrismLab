@@ -102,6 +102,9 @@ const PLAN_TOOL: &str = "todowrite";
 // native settings intact and make the discovery path explicit; alwaysLoadTools
 // is a settings-file field, not an ACP McpServer field (Gugu Qwen bundle).
 const QWEN_LAB_TOOL_GUIDANCE: &str = "PrismLab MCP tools may be deferred by Qwen. If a required Lab tool is absent from your tool list, use the native tool_search/ToolSearch to find it on the prismlab server (for example lab_submit), then invoke the discovered tool using its returned name and schema. A written summary does not submit the task.";
+// Grok Build exposes session/new MCP tools through its deferred `search_tool`
+// and `use_tool` catalog using `prismlab__<tool>` qualified names.
+const GROK_LAB_TOOL_GUIDANCE: &str = "PrismLab MCP tools are exposed in Grok Build through deferred MCP discovery. Use `search_tool` (for example query \"prismlab\") to discover Lab tools, then invoke them with `use_tool` using the qualified name `prismlab__<tool_name>` (such as `prismlab__lab_adopt_revision` and `prismlab__lab_submit`). A written summary does not submit the task.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Request {
@@ -698,6 +701,20 @@ impl SessionChannel {
             return Ok(outcome);
         }
 
+        let in_flight = !self.driver.acp().live_requests.is_empty();
+        if in_flight {
+            let state = self.driver.acp();
+            if desired_model.is_some() {
+                state.pending_model = desired_model;
+            }
+            if desired_effort.is_some() {
+                state.pending_effort = desired_effort;
+            } else if update.reasoning_effort_changed && update.reasoning_effort.is_none() {
+                state.pending_effort = None;
+            }
+            return Ok(outcome);
+        }
+
         if let Some((model, config_id, kind)) = desired_model {
             self.driver.acp().pending_model = None;
             if self.acp_send_live_model(model, config_id, kind).is_err() {
@@ -720,10 +737,54 @@ impl SessionChannel {
         Ok(outcome)
     }
 
+    pub(super) fn acp_live_settings_pending(&self) -> bool {
+        let state = match &self.driver {
+            super::Driver::Acp(state) => state,
+            _ => return false,
+        };
+        !state.live_requests.is_empty()
+            || (self.is_ready()
+                && matches!(state.phase, Phase::Ready)
+                && self.active.is_none()
+                && !self.compacting
+                && (state.pending_model.is_some() || state.pending_effort.is_some()))
+    }
+
+    pub(super) fn acp_fail_pending_live_settings(&mut self) {
+        let state = self.driver.acp();
+        let mut categories = BTreeSet::new();
+        for (id, (kind, _)) in std::mem::take(&mut state.live_requests) {
+            state.requests.remove(&id);
+            match kind {
+                LiveAcpKind::Model | LiveAcpKind::LegacyModel => {
+                    categories.insert("model".to_owned());
+                }
+                LiveAcpKind::Reasoning => {
+                    categories.insert("reasoning_effort".to_owned());
+                }
+            }
+        }
+        if state.pending_model.take().is_some() {
+            categories.insert("model".to_owned());
+        }
+        if state.pending_effort.take().is_some() {
+            categories.insert("reasoning_effort".to_owned());
+        }
+        if !categories.is_empty() {
+            self.diagnostic("acp_live_setting_timeout");
+            self.output.push_back(ChannelEvent::LiveSettingRejected {
+                categories: categories.into_iter().collect(),
+                reason: Some("live_setting_ack_timeout".into()),
+            });
+        }
+    }
+
     pub(super) fn acp_flush_pending_settings(&mut self) {
         if !self.is_ready()
             || !matches!(self.driver.acp().phase, Phase::Ready)
             || self.active.is_some()
+            || self.compacting
+            || !self.driver.acp().live_requests.is_empty()
         {
             return;
         }
@@ -818,11 +879,13 @@ impl SessionChannel {
         request_id: i64,
         text: &str,
     ) -> Result<u64, ChannelError> {
-        if let Some((model, config_id, kind)) = self.driver.acp().pending_model.take() {
+        if self.driver.acp().live_requests.is_empty()
+            && let Some((model, config_id, kind)) = self.driver.acp().pending_model.take()
+        {
             self.acp_send_live_model(model, config_id, kind)?;
         }
-        if let Some(effort) = self.driver.acp().pending_effort.take()
-            && self.driver.acp().live_requests.is_empty()
+        if self.driver.acp().live_requests.is_empty()
+            && let Some(effort) = self.driver.acp().pending_effort.take()
         {
             self.acp_send_live_reasoning(effort)?;
         }
@@ -852,6 +915,10 @@ impl SessionChannel {
             if launch.agent == "qwen" && launch.mcp_servers.iter().any(|server| server.name == "prismlab"))
         {
             format!("{QWEN_LAB_TOOL_GUIDANCE}\n\n{text}")
+        } else if matches!(&self.plan.runtime, crate::ChannelRuntime::Acp(launch)
+            if launch.agent == "grok-build" && launch.mcp_servers.iter().any(|server| server.name == "prismlab"))
+        {
+            format!("{GROK_LAB_TOOL_GUIDANCE}\n\n{text}")
         } else {
             text.to_owned()
         };
@@ -1343,6 +1410,7 @@ impl SessionChannel {
                     }
                 },
             }
+            self.acp_flush_pending_settings();
             return;
         }
         let is_antigravity = self.acp_is_agent("antigravity");
@@ -1642,6 +1710,14 @@ impl SessionChannel {
             )
         {
             params["_meta"] = json!({"antigravity": {"disabledTools": ["run_workflow"]}});
+        } else if matches!(
+            request,
+            Request::NewSession | Request::LoadSession | Request::ResumeSession
+        ) && let crate::ChannelRuntime::Acp(launch) = &self.plan.runtime
+            && launch.agent == "grok-build"
+            && let Some(yolo_mode) = launch.grok_yolo_mode
+        {
+            params["_meta"] = json!({"yoloMode": yolo_mode});
         }
         let Ok(id) = self.request_id() else {
             return self.acp_fail("native_request_id_exhausted");
@@ -1970,6 +2046,7 @@ impl SessionChannel {
             return self.acp_fail("acp_model_selection_unconfirmed");
         }
         state.model = Some(option.current.clone());
+        state.requested_model = Some(option.current.clone());
         state.observe_model(result);
         state.model_option = Ok(option);
         // A new model can expose a different thought-level vocabulary.
@@ -2153,6 +2230,7 @@ impl SessionChannel {
             return;
         }
         state.model = Some(option.current.clone());
+        state.requested_model = Some(option.current.clone());
         state.observe_model(result);
         state.model_option = Ok(option);
         state.reasoning_observed = result.get("configOptions").is_some();
@@ -2199,6 +2277,7 @@ impl SessionChannel {
         }
         let chosen = reported.or_else(|| Some(expected.to_owned()));
         state.model = chosen.clone();
+        state.requested_model = chosen.clone();
         if let Some(menu) = &mut state.model_menu {
             menu.current = chosen;
         }

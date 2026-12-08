@@ -310,3 +310,41 @@ fn non_unicode_inherited_opencode_configuration_is_rejected_without_lossy_conver
         Err(ChannelError::OpenCodeConfigurationInvalid)
     );
 }
+
+#[test]
+fn grok_build_disables_foreign_hooks_and_catalog_refresh_and_gates_foreign_mcps_on_demand() {
+    let mut on_demand = AcpLaunch::new("grok-build");
+    on_demand.grok_disable_foreign_mcp = true;
+    let prepared = prepare(&ChannelRuntime::Acp(on_demand), &[], |_| None).unwrap();
+    let get = |items: &[(OsString, OsString)], key: &str| {
+        items
+            .iter()
+            .find(|(k, _)| k == std::ffi::OsStr::new(key))
+            .map(|(_, v)| v.to_string_lossy().into_owned())
+    };
+    for key in [
+        "GROK_CLAUDE_HOOKS_ENABLED",
+        "GROK_CURSOR_HOOKS_ENABLED",
+        "GROK_CODEX_HOOKS_ENABLED",
+        "GROK_MODEL_LIST_REFRESH",
+        "GROK_CLAUDE_MCPS_ENABLED",
+        "GROK_CURSOR_MCPS_ENABLED",
+        "GROK_CODEX_MCPS_ENABLED",
+    ] {
+        assert_eq!(get(&prepared, key).as_deref(), Some("0"), "missing {key}");
+    }
+
+    let all_native = AcpLaunch::new("grok-build");
+    let prepared_all = prepare(&ChannelRuntime::Acp(all_native), &[], |_| None).unwrap();
+    assert_eq!(
+        get(&prepared_all, "GROK_CLAUDE_HOOKS_ENABLED").as_deref(),
+        Some("0")
+    );
+    assert_eq!(
+        get(&prepared_all, "GROK_MODEL_LIST_REFRESH").as_deref(),
+        Some("0")
+    );
+    assert_eq!(get(&prepared_all, "GROK_CLAUDE_MCPS_ENABLED"), None);
+    assert_eq!(get(&prepared_all, "GROK_CURSOR_MCPS_ENABLED"), None);
+    assert_eq!(get(&prepared_all, "GROK_CODEX_MCPS_ENABLED"), None);
+}

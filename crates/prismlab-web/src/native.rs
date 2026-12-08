@@ -552,6 +552,16 @@ impl NativeFactory {
             );
             external_mcp = Some(prismlab_host::NativeToolProjection::Disabled);
         }
+        if let ChannelRuntime::Acp(acp) = &mut launch.runtime
+            && entry.id == "grok-build"
+            && context.frozen_tools.is_none()
+            && self.native_mcp_on_demand()
+        {
+            // Keep Grok Build's Claude/Cursor/Codex compat MCP auto-import off
+            // under on-demand MCP routing so broken external MCP entries cannot
+            // starve the `prismlab` bridge or stall `search_tool`.
+            acp.grok_disable_foreign_mcp = true;
+        }
         if readiness
             && let ChannelRuntime::Acp(acp) = &mut launch.runtime
             && !acp.amp_session_options

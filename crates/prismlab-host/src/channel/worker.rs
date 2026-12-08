@@ -28,6 +28,7 @@ const COMMAND_CAPACITY: usize = 16;
 const POLL_BATCH: usize = 16;
 const POLL_WAIT: Duration = Duration::from_millis(5);
 const CONTROL_MODE_ACK_TIMEOUT: Duration = Duration::from_millis(200);
+const LIVE_SETTINGS_ACK_TIMEOUT: Duration = Duration::from_secs(5);
 
 type Reply = SyncSender<Result<u64, ChannelError>>;
 
@@ -423,7 +424,43 @@ fn run(
                     continue;
                 }
                 Command::Turn(id, text, reply) => {
-                    let _ = reply.send(channel.send_turn(&id, &text));
+                    // Never pipeline a new turn ahead of an unacknowledged
+                    // live model/effort switch (e.g. Pi's non-serialized stdin
+                    // loop running `set_model` checkAuth concurrently with `prompt`).
+                    channel.flush_pending_settings();
+                    let mut settings_failed = false;
+                    if channel.live_settings_pending() {
+                        let deadline = Instant::now() + LIVE_SETTINGS_ACK_TIMEOUT;
+                        while channel.live_settings_pending()
+                            && channel.is_ready()
+                            && Instant::now() < deadline
+                        {
+                            channel.flush_pending_settings();
+                            let remaining = deadline.saturating_duration_since(Instant::now());
+                            for event in channel.poll(POLL_BATCH, POLL_WAIT.min(remaining)) {
+                                if let ChannelEvent::LiveSettingRejected { ref categories, .. } =
+                                    event
+                                    && categories
+                                        .iter()
+                                        .any(|cat| cat == "model" || cat == "reasoning_effort")
+                                {
+                                    settings_failed = true;
+                                }
+                                pending.push_back(event);
+                            }
+                        }
+                        if channel.live_settings_pending() {
+                            channel.fail_pending_live_settings();
+                            pending.extend(channel.poll(POLL_BATCH, Duration::ZERO));
+                            settings_failed = true;
+                        }
+                    }
+                    let result = if settings_failed {
+                        Err(ChannelError::NotReady)
+                    } else {
+                        channel.send_turn(&id, &text)
+                    };
+                    let _ = reply.send(result);
                 }
                 Command::Compact(reply) => {
                     let _ = reply.send(channel.compact());
@@ -447,7 +484,67 @@ fn run(
                     let _ = reply.send(channel.answer_question(&id, answer));
                 }
                 Command::ApplySettings(update, reply) => {
-                    let _ = reply.send(channel.apply_runtime_settings(&update));
+                    let mut result = channel.apply_runtime_settings(&update);
+                    if let Ok(ref mut outcome) = result
+                        && channel.live_settings_pending()
+                    {
+                        let deadline = Instant::now() + LIVE_SETTINGS_ACK_TIMEOUT;
+                        let mut rejected = std::collections::BTreeSet::new();
+                        let mut rejected_reason: Option<String> = None;
+                        while channel.live_settings_pending()
+                            && channel.is_ready()
+                            && Instant::now() < deadline
+                        {
+                            channel.flush_pending_settings();
+                            let remaining = deadline.saturating_duration_since(Instant::now());
+                            for event in channel.poll(POLL_BATCH, POLL_WAIT.min(remaining)) {
+                                if let ChannelEvent::LiveSettingRejected {
+                                    ref categories,
+                                    ref reason,
+                                } = event
+                                {
+                                    rejected.extend(categories.iter().cloned());
+                                    if rejected_reason.is_none() {
+                                        rejected_reason = reason.clone();
+                                    }
+                                }
+                                pending.push_back(event);
+                            }
+                        }
+                        if channel.live_settings_pending() {
+                            channel.fail_pending_live_settings();
+                            for event in channel.poll(POLL_BATCH, Duration::ZERO) {
+                                if let ChannelEvent::LiveSettingRejected {
+                                    ref categories,
+                                    ref reason,
+                                } = event
+                                {
+                                    rejected.extend(categories.iter().cloned());
+                                    if rejected_reason.is_none() {
+                                        rejected_reason = reason.clone();
+                                    }
+                                }
+                                pending.push_back(event);
+                            }
+                        }
+                        if !rejected.is_empty() {
+                            for (name, slot) in [
+                                ("model", &mut outcome.model),
+                                ("reasoning_effort", &mut outcome.reasoning_effort),
+                                ("service_tier", &mut outcome.service_tier),
+                                ("fast_mode", &mut outcome.fast_mode),
+                                ("ultracode", &mut outcome.ultracode),
+                            ] {
+                                if rejected.contains(name) {
+                                    *slot = Some(crate::LiveSettingStatus::RequiresRestart);
+                                }
+                            }
+                            if outcome.reason.is_none() {
+                                outcome.reason = rejected_reason;
+                            }
+                        }
+                    }
+                    let _ = reply.send(result);
                 }
                 Command::UpdateControlMode(mode, reply) => {
                     let mut result = channel.update_control_mode(mode);

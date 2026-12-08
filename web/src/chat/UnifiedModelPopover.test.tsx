@@ -250,14 +250,19 @@ describe('UnifiedModelPopover rail browsing & click-model-to-switch', () => {
     fireEvent.click(customOption);
 
     await waitFor(() => expect(onCoordinatorSaved).toHaveBeenCalledOnce());
-    expect(selectCoordinator).toHaveBeenCalledWith(
-      'project-research',
-      expect.objectContaining({ instance_id: 'claude-one' }),
-    );
     expect(saveInstance).toHaveBeenCalledWith(
       'project-research',
       'claude-one',
       expect.objectContaining({ model: 'claude-custom-x' }),
+    );
+    expect(selectCoordinator).toHaveBeenCalledWith(
+      'project-research',
+      expect.objectContaining({ instance_id: 'claude-one' }),
+    );
+    // Model override must be persisted BEFORE selecting the coordinator so
+    // backend coordinator warmup spawns with the chosen model immediately.
+    expect(saveInstance.mock.invocationCallOrder[0]).toBeLessThan(
+      selectCoordinator.mock.invocationCallOrder[0],
     );
   });
 

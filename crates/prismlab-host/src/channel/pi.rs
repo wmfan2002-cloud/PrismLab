@@ -703,7 +703,7 @@ impl SessionChannel {
             None
         };
 
-        if active {
+        if active || !self.driver.pi().live_requests.is_empty() {
             let state = self.driver.pi();
             if desired_model.is_some() {
                 state.pending_model_switch = desired_model;
@@ -752,8 +752,54 @@ impl SessionChannel {
         Ok(outcome)
     }
 
+    pub(super) fn pi_live_settings_pending(&self) -> bool {
+        let state = match &self.driver {
+            super::Driver::Pi(state) => state,
+            _ => return false,
+        };
+        !state.live_requests.is_empty()
+            || (self.is_ready()
+                && self.active.is_none()
+                && !self.compacting
+                && (state.pending_model_switch.is_some() || state.pending_effort_switch.is_some()))
+    }
+
+    pub(super) fn pi_fail_pending_live_settings(&mut self) {
+        let state = self.driver.pi();
+        let mut categories = std::collections::BTreeSet::new();
+        for (id, kind) in std::mem::take(&mut state.live_requests) {
+            state.requests.remove(&id);
+            match kind {
+                LiveRequestKind::Model => {
+                    categories.insert("model".to_owned());
+                }
+                LiveRequestKind::Reasoning => {
+                    categories.insert("reasoning_effort".to_owned());
+                }
+                LiveRequestKind::RefreshState => {}
+            }
+        }
+        if state.pending_model_switch.take().is_some() {
+            categories.insert("model".to_owned());
+        }
+        if state.pending_effort_switch.take().is_some() {
+            categories.insert("reasoning_effort".to_owned());
+        }
+        if !categories.is_empty() {
+            self.diagnostic("pi_live_setting_timeout");
+            self.output.push_back(ChannelEvent::LiveSettingRejected {
+                categories: categories.into_iter().collect(),
+                reason: Some("live_setting_ack_timeout".into()),
+            });
+        }
+    }
+
     pub(super) fn pi_flush_pending_settings(&mut self) {
-        if !self.is_ready() || self.active.is_some() || self.compacting {
+        if !self.is_ready()
+            || self.active.is_some()
+            || self.compacting
+            || !self.driver.pi().live_requests.is_empty()
+        {
             return;
         }
         if let Some((provider, model_id)) = self.driver.pi().pending_model_switch.take() {
@@ -805,14 +851,18 @@ impl SessionChannel {
         key: &str,
         text: &str,
     ) -> Result<u64, ChannelError> {
-        if let Some((provider, model_id)) = self.driver.pi().pending_model_switch.take() {
+        if self.driver.pi().live_requests.is_empty()
+            && let Some((provider, model_id)) = self.driver.pi().pending_model_switch.take()
+        {
             self.pi_send_live_request(
                 Request::SetModel,
                 LiveRequestKind::Model,
                 json!({"type": "set_model", "provider": provider, "modelId": model_id}),
             )?;
         }
-        if let Some(effort) = self.driver.pi().pending_effort_switch.take() {
+        if self.driver.pi().live_requests.is_empty()
+            && let Some(effort) = self.driver.pi().pending_effort_switch.take()
+        {
             self.pi_send_live_request(
                 Request::SetReasoning,
                 LiveRequestKind::Reasoning,
@@ -1073,8 +1123,12 @@ impl SessionChannel {
                     if frame["success"] == true {
                         self.pi_refresh_state(&frame["data"]);
                     }
+                    self.pi_flush_pending_settings();
                 }
                 _ => {}
+            }
+            if self.driver.pi().live_requests.is_empty() {
+                self.pi_flush_pending_settings();
             }
             return;
         }

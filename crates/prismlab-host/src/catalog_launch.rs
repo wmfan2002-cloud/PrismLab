@@ -769,6 +769,7 @@ fn resolve_catalog_launch_with_mode(
             .then(|| "bypass".to_owned());
         acp.kiro_policy_preset = automatic_adapter == Some(AutoBypassAdapter::KiroPolicy);
         acp.codebuddy_bypass = automatic && entry.id == "codebuddy";
+        acp.grok_yolo_mode = (entry.id == "grok-build").then_some(automatic);
         acp.amp_session_options = automatic_adapter == Some(AutoBypassAdapter::AmpSession);
         acp.opencode_permission_overlay = automatic && opencode_permission_overlay(&bypass_env);
         acp.handshake_timeout = control
@@ -1118,6 +1119,8 @@ impl ChannelLaunchPolicy for CatalogLaunchPolicy {
             && acp.legacy_model_selection == self.authorization.legacy_model_selection
             && acp.requested_mode.as_deref() == (adapter == Some(AutoBypassAdapter::DevinSession)).then_some("bypass")
             && acp.kiro_policy_preset == (adapter == Some(AutoBypassAdapter::KiroPolicy))
+            && acp.grok_yolo_mode == (acp.agent == "grok-build").then_some(self.automatic)
+            && (!acp.grok_disable_foreign_mcp || acp.agent == "grok-build")
             && acp.lab_shell_cli == self.authorization.shell_bridge
             && (!acp.lab_shell_cli || acp.mcp_servers.is_empty())
             && acp.amp_session_options
