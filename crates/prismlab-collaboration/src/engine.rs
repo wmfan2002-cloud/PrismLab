@@ -2011,13 +2011,16 @@ impl ProjectController {
                 .then_some(a.context.summary_only)
             });
             let is_unconfirmed_warmup = match unconfirmed_summary_only {
-                Some(summary_only) => {
+                Some(summary_only)
+                    if self.factory.parks_idle(saved_instance)
+                        && self.never_initialized(&target.session_id)? =>
+                {
                     let mode = self.state()?.mode;
                     self.coordinator_batch(instance_id, mode, Some(summary_only))?
                         .1
                         .is_empty()
                 }
-                None => false,
+                _ => false,
             };
             let result = self
                 .channels
@@ -3937,6 +3940,7 @@ impl ProjectController {
                     if is_ready {
                         let _ = self.reconcile_coordinator_settings_if_drifted(&session)?;
                     }
+                    let never_init = self.never_initialized(&session)?;
                     let still_drifted = self
                         .channels
                         .get(&session)
@@ -3944,8 +3948,10 @@ impl ProjectController {
                         .map(|c| {
                             let drift = !runtime_settings_drift_categories(c, &instance_snapshot)
                                 .is_empty();
-                            let can_recycle =
-                                !c.confirmed || self.factory.exact_resume(&instance_snapshot);
+                            let can_recycle = self.factory.parks_idle(&instance_snapshot)
+                                && (never_init
+                                    || (c.confirmed
+                                        && self.factory.exact_resume(&instance_snapshot)));
                             (drift, can_recycle)
                         });
                     if matches!(still_drifted, Some((true, true))) {
@@ -11612,6 +11618,9 @@ mod close_release_tests {
             fn exact_resume(&self, _: &AgentInstance) -> bool {
                 true
             }
+            fn parks_idle(&self, _: &AgentInstance) -> bool {
+                true
+            }
             fn start(&mut self, context: &ChannelContext) -> Result<Box<dyn NativeChannel>, E> {
                 self.launched
                     .lock()
@@ -11839,6 +11848,9 @@ mod close_release_tests {
                 }
             }
             fn exact_resume(&self, _: &AgentInstance) -> bool {
+                true
+            }
+            fn parks_idle(&self, _: &AgentInstance) -> bool {
                 true
             }
             fn start(&mut self, context: &ChannelContext) -> Result<Box<dyn NativeChannel>, E> {
