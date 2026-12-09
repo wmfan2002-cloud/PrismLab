@@ -403,7 +403,7 @@ jobs:
           test -d "$app"
           for bin in PrismLab prismlab-web prismlab-bridge; do
             test -x "$app/Contents/MacOS/$bin"
-            lipo -verify_arch "$LIPO_ARCH" "$app/Contents/MacOS/$bin"
+            lipo "$app/Contents/MacOS/$bin" -verify_arch "$LIPO_ARCH"
           done
           test -f "$app/Contents/Resources/web/index.html"
           mkdir -p "$RUNNER_TEMP/prismlab-release-assets"
@@ -479,15 +479,42 @@ jobs:
             const notes = typeof manifest.notes === "string" ? manifest.notes.trim() : "";
             if (notes) fs.writeFileSync(process.argv[1], notes + "\n", "utf8");
           ' "$notes_file"
+          release_files=()
+          for file in release-assets/*; do
+            base=$(basename "$file")
+            case "$base" in
+              *_x64-setup.exe)
+                release_files+=("${file}#Windows x64 Installer — ${base}")
+                ;;
+              *_amd64.deb)
+                release_files+=("${file}#Linux x64 Debian/Ubuntu (.deb) — ${base}")
+                ;;
+              *_amd64.AppImage)
+                release_files+=("${file}#Linux x64 Universal (.AppImage) — ${base}")
+                ;;
+              *_linux_x86_64-cli.tar.gz)
+                release_files+=("${file}#Linux x64 CLI Server (.tar.gz) — ${base}")
+                ;;
+              *_aarch64.dmg)
+                release_files+=("${file}#macOS Apple Silicon (.dmg) — ${base}")
+                ;;
+              *_x86_64.dmg)
+                release_files+=("${file}#macOS Intel (.dmg) — ${base}")
+                ;;
+              *)
+                release_files+=("$file")
+                ;;
+            esac
+          done
           if [ -s "$notes_file" ]; then
-            gh release create "$tag" release-assets/* \
+            gh release create "$tag" "${release_files[@]}" \
               --draft \
               --repo "$GITHUB_REPOSITORY" \
               --title "PrismLab ${tag}" \
               --notes-file "$notes_file" \
               --verify-tag
           else
-            gh release create "$tag" release-assets/* \
+            gh release create "$tag" "${release_files[@]}" \
               --draft \
               --repo "$GITHUB_REPOSITORY" \
               --title "PrismLab ${tag}" \

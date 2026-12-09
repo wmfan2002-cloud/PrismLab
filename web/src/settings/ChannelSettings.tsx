@@ -123,6 +123,24 @@ function draftToInitialChannel(draft: NativeChannelDraftItem): ChannelView {
  * `onFailure` receives only connection-level failures (401, unreachable service); an unavailable channel service
  * stays scoped to native tabs and never disrupts the rest of Lab.
  */
+const FULL_PAGE_SETTING_IDS = new Set([
+  'agent-management',
+  'provider-accounts',
+  'channels',
+  'collaboration-team',
+  'builtin-browser',
+  'about-updates',
+  'shortcuts',
+  'dev-roadmap',
+  'dev-usage',
+  'dev-extensions',
+  'dev-workspaces',
+  'dev-network',
+  'dev-remote',
+  'dev-privacy',
+  'dev-i18n',
+]);
+
 export default function ChannelSettings({
   token,
   connected,
@@ -244,8 +262,15 @@ export default function ChannelSettings({
       element.scrollIntoView({ block: 'nearest' });
     }
     element.focus({ preventScroll: true });
+    if (FULL_PAGE_SETTING_IDS.has(target.id)) {
+      setTarget(previous => (previous?.request === target.request ? undefined : previous));
+      return;
+    }
     element.classList.add('setting-highlight');
-    const timer = window.setTimeout(() => element.classList.remove('setting-highlight'), 2600);
+    const timer = window.setTimeout(() => {
+      element.classList.remove('setting-highlight');
+      setTarget(previous => (previous?.request === target.request ? undefined : previous));
+    }, 2600);
     return () => {
       window.clearTimeout(timer);
       element.classList.remove('setting-highlight');
@@ -295,6 +320,7 @@ export default function ChannelSettings({
   function switchTab(next: Tab, options?: { focusTab?: boolean }) {
     if (nativeWriteBusy) return;
     setMobileNavOpen(false);
+    setTarget(undefined);
     if (next !== 'agents') {
       setRequestedChannel(null);
       setOpenConfigRequest(0);

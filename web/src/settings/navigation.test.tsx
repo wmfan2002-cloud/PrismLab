@@ -98,6 +98,19 @@ describe('channel settings navigation', () => {
     act(() => requestNavigation('unknown-page')); expect(screen.queryByRole('heading', { name: '设置', level: 1 })).not.toBeInTheDocument();
     let followed = false; act(() => { followed = requestNavigation(CHANNEL_SETTINGS); }); expect(followed).toBe(true);
     expect(await screen.findByRole('heading', { name: '设置', level: 1 })).toBeVisible();
+    const agentSection = await waitFor(() => {
+      const section = document.querySelector<HTMLElement>('[data-setting-id="agent-management"]');
+      expect(section).not.toBeNull();
+      return section!;
+    });
+    expect(agentSection).not.toHaveClass('setting-highlight');
+    fireEvent.click(screen.getByRole('tab', { name: '常规与窗口' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Agent 管理' }));
+    await waitFor(() => {
+      const revisited = document.querySelector<HTMLElement>('[data-setting-id="agent-management"]');
+      expect(revisited).not.toBeNull();
+      expect(revisited).not.toHaveClass('setting-highlight');
+    });
   });
   it('opens the page from the coordinator source dialog once that dialog has closed', async () => {
     setup(undefined, project({ coordinator: { instance_id: 'claude-one', session_id: null }, mode: 'automatic' }));

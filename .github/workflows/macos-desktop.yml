@@ -113,7 +113,7 @@ jobs:
           test -d "$app"
           for bin in PrismLab prismlab-web prismlab-bridge; do
             test -x "$app/Contents/MacOS/$bin"
-            lipo -verify_arch "$LIPO_ARCH" "$app/Contents/MacOS/$bin"
+            lipo "$app/Contents/MacOS/$bin" -verify_arch "$LIPO_ARCH"
           done
           test -f "$app/Contents/Resources/web/index.html"
           version=$(node -p "require('./desktop/package.json').version")
