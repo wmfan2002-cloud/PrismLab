@@ -12,7 +12,7 @@
 
 [![版本](https://img.shields.io/github/v/release/wmfan2002-cloud/PrismLab?color=3b82f6&label=release&style=flat-square)](https://github.com/wmfan2002-cloud/PrismLab/releases)
 [![开源协议: MIT](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](./LICENSE)
-[![支持平台](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20x64-6366f1?style=flat-square)](https://github.com/wmfan2002-cloud/PrismLab/releases/latest)
+[![支持平台](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20x64%20%7C%20macOS%20ARM64%20%2B%20Intel-6366f1?style=flat-square)](https://github.com/wmfan2002-cloud/PrismLab/releases/latest)
 [![技术栈](https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202%20%2B%20React-f97316?style=flat-square)](https://tauri.app/)
 [![官方网站](https://img.shields.io/badge/website-prismlab.wmxs.tech-0ea5e9?style=flat-square)](https://prismlab.wmxs.tech/)
 
@@ -66,35 +66,35 @@ PrismLab 通过原生适配器、ACP 与 MCP 桥接直接驱动你电脑上已�
 
 ### Windows 桌面端（x64）
 
-下载最新独立安装包（**v0.2.12** — 已静态链接运行库，无需额外安装 VC++ Redistributable）：
+下载最新独立安装包（**v0.2.13** — 已静态链接运行库，无需额外安装 VC++ Redistributable）：
 
-- **官方高速镜像下载：** [PrismLab_0.2.12_x64-setup.exe](https://prismlab.wmxs.tech/releases/PrismLab_0.2.12_x64-setup.exe)（`28.9 MB`）
+- **官方高速镜像下载：** [PrismLab_0.2.13_x64-setup.exe](https://prismlab.wmxs.tech/releases/PrismLab_0.2.13_x64-setup.exe)
 - **GitHub Releases：** [最新版本与 SHA256SUMS](https://github.com/wmfan2002-cloud/PrismLab/releases/latest)
 - **官方网站：** [https://prismlab.wmxs.tech/](https://prismlab.wmxs.tech/)
 
 ### Linux 桌面端与 CLI 版（x86_64，Ubuntu 22.04+ / Debian 12+ / GLIBC 2.34+）
 
-- **Debian / Ubuntu 桌面安装包（`.deb`）：** [PrismLab_0.2.12_amd64.deb](https://prismlab.wmxs.tech/releases/PrismLab_0.2.12_amd64.deb)（`38.3 MB`）
+- **Debian / Ubuntu 桌面安装包（`.deb`）：** [PrismLab_0.2.13_amd64.deb](https://prismlab.wmxs.tech/releases/PrismLab_0.2.13_amd64.deb)
   ```bash
-  sudo apt install ./PrismLab_0.2.12_amd64.deb
+  sudo apt install ./PrismLab_0.2.13_amd64.deb
   ```
-- **跨发行版便携桌面端（`.AppImage`）：** [PrismLab_0.2.12_amd64.AppImage](https://prismlab.wmxs.tech/releases/PrismLab_0.2.12_amd64.AppImage)（`113.2 MB`）
+- **跨发行版便携桌面端（`.AppImage`）：** [PrismLab_0.2.13_amd64.AppImage](https://prismlab.wmxs.tech/releases/PrismLab_0.2.13_amd64.AppImage)
   ```bash
-  chmod +x PrismLab_0.2.12_amd64.AppImage && ./PrismLab_0.2.12_amd64.AppImage
+  chmod +x PrismLab_0.2.13_amd64.AppImage && ./PrismLab_0.2.13_amd64.AppImage
   ```
-- **CLI / 无头服务版（`.tar.gz`，适合 SSH 与科研服务器）：** [PrismLab_0.2.12_linux_x86_64-cli.tar.gz](https://prismlab.wmxs.tech/releases/PrismLab_0.2.12_linux_x86_64-cli.tar.gz)（`27.7 MB`）
+- **CLI / 无头服务版（`.tar.gz`，适合 SSH 与科研服务器）：** [PrismLab_0.2.13_linux_x86_64-cli.tar.gz](https://prismlab.wmxs.tech/releases/PrismLab_0.2.13_linux_x86_64-cli.tar.gz)
   ```bash
-  tar -xzf PrismLab_0.2.12_linux_x86_64-cli.tar.gz
-  cd prismlab-0.2.12-linux-x86_64 && ./install.sh
+  tar -xzf PrismLab_0.2.13_linux_x86_64-cli.tar.gz
+  cd prismlab-0.2.13-linux-x86_64 && ./install.sh
   prismlab  # 在当前目录启动本地工作台（自动输出访问链接与 SSH 转发提示）
   ```
 
 ### macOS 桌面端（Apple Silicon 与 Intel）
 
-Apple Silicon 与 Intel 原生未签名 `.dmg` 打包支持已合并至 `main`，将从下一正式版本起通过统一发布工作流与 Windows x64、Linux x86_64 一同发布：
+按芯片架构下载未签名 `.dmg` 安装包（**v0.2.13**）：
 
-- **Apple Silicon（M1 及更新芯片）：** `PrismLab_<version>_aarch64.dmg`
-- **Intel：** `PrismLab_<version>_x86_64.dmg`
+- **Apple Silicon（M1 及更新芯片）：** [PrismLab_0.2.13_aarch64.dmg](https://prismlab.wmxs.tech/releases/PrismLab_0.2.13_aarch64.dmg)
+- **Intel：** [PrismLab_0.2.13_x86_64.dmg](https://prismlab.wmxs.tech/releases/PrismLab_0.2.13_x86_64.dmg)
 
 打开 DMG 后，将 **PrismLab** 拖入“应用程序”文件夹。安装包通过 App Store 以外的方式分发，未使用 Apple Developer ID 签名，也未经公证。在 macOS 15+ 上，请先尝试启动一次 **PrismLab** 并关闭 Gatekeeper 提示，随后前往 **系统设置 → 隐私与安全性** 点击 **仍要打开**（也可在终端运行 `xattr -dr com.apple.quarantine /Applications/PrismLab.app`）。每次发布均附带 `SHA256SUMS.txt` 供校验。
 
@@ -183,7 +183,7 @@ npm --prefix desktop run bundle:macos
 
 - [ ] **多语言国际化（i18n）支持** — 全面支持界面多语言切换，首批覆盖 **English / 简体中文**，并建立可扩展的语言包机制方便社区贡献更多语言。
 - [x] **Linux 桌面与 CLI 正式发行** — 已上线 x86_64 `.deb`、`.AppImage` 与独立 CLI 服务包（`.tar.gz`，GLIBC 2.34+）。
-- [ ] **macOS 桌面端正式发行** — Apple Silicon 与 Intel `.dmg` 打包支持已合并至 `main`，将从下一版本起与 Windows x64、Linux x86_64 一同发布。
+- [x] **macOS 桌面端正式发行** — 已上线 Apple Silicon（`aarch64`）与 Intel（`x86_64`）原生 `.dmg` 安装包。
 - [ ] **更丰富的 ACP / MCP 生态与领域研究模板** — 持续扩展科研调研、文献综述、实验台账与工程审查工作流包。
 - [ ] **可选远程工作区与算力桥接** — 支持本地多 Agent 团队无缝衔接远程 Linux / GPU 服务器执行实验。
 - [ ] **移动端伴侣应用** — 随时查看多 Agent 协作进度并完成关键审批确认。

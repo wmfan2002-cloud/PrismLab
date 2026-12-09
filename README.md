@@ -12,7 +12,7 @@
 
 [![Release](https://img.shields.io/github/v/release/wmfan2002-cloud/PrismLab?color=3b82f6&label=release&style=flat-square)](https://github.com/wmfan2002-cloud/PrismLab/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](./LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20x64-6366f1?style=flat-square)](https://github.com/wmfan2002-cloud/PrismLab/releases/latest)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20x64%20%7C%20macOS%20ARM64%20%2B%20Intel-6366f1?style=flat-square)](https://github.com/wmfan2002-cloud/PrismLab/releases/latest)
 [![Built with](https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202%20%2B%20React-f97316?style=flat-square)](https://tauri.app/)
 [![Website](https://img.shields.io/badge/website-prismlab.wmxs.tech-0ea5e9?style=flat-square)](https://prismlab.wmxs.tech/)
 
@@ -66,35 +66,35 @@ PrismLab drives the coding agents already installed on your machine through nati
 
 ### Windows Desktop App (x64)
 
-Download the latest standalone installer (**v0.2.12** — statically linked, no separate VC++ Redistributable required):
+Download the latest standalone installer (**v0.2.13** — statically linked, no separate VC++ Redistributable required):
 
-- **Official Mirror (Fast Direct Download):** [PrismLab_0.2.12_x64-setup.exe](https://prismlab.wmxs.tech/releases/PrismLab_0.2.12_x64-setup.exe) (`28.9 MB`)
+- **Official Mirror (Fast Direct Download):** [PrismLab_0.2.13_x64-setup.exe](https://prismlab.wmxs.tech/releases/PrismLab_0.2.13_x64-setup.exe)
 - **GitHub Releases:** [Latest Release & SHA256SUMS](https://github.com/wmfan2002-cloud/PrismLab/releases/latest)
 - **Product Homepage:** [https://prismlab.wmxs.tech/](https://prismlab.wmxs.tech/)
 
 ### Linux Desktop & CLI (x86_64, Ubuntu 22.04+ / Debian 12+ / GLIBC 2.34+)
 
-- **Debian / Ubuntu Desktop (`.deb`):** [PrismLab_0.2.12_amd64.deb](https://prismlab.wmxs.tech/releases/PrismLab_0.2.12_amd64.deb) (`38.3 MB`)
+- **Debian / Ubuntu Desktop (`.deb`):** [PrismLab_0.2.13_amd64.deb](https://prismlab.wmxs.tech/releases/PrismLab_0.2.13_amd64.deb)
   ```bash
-  sudo apt install ./PrismLab_0.2.12_amd64.deb
+  sudo apt install ./PrismLab_0.2.13_amd64.deb
   ```
-- **Portable Desktop (`.AppImage`):** [PrismLab_0.2.12_amd64.AppImage](https://prismlab.wmxs.tech/releases/PrismLab_0.2.12_amd64.AppImage) (`113.2 MB`)
+- **Portable Desktop (`.AppImage`):** [PrismLab_0.2.13_amd64.AppImage](https://prismlab.wmxs.tech/releases/PrismLab_0.2.13_amd64.AppImage)
   ```bash
-  chmod +x PrismLab_0.2.12_amd64.AppImage && ./PrismLab_0.2.12_amd64.AppImage
+  chmod +x PrismLab_0.2.13_amd64.AppImage && ./PrismLab_0.2.13_amd64.AppImage
   ```
-- **CLI / Headless Server Workbench (`.tar.gz` — ideal for SSH & Linux servers):** [PrismLab_0.2.12_linux_x86_64-cli.tar.gz](https://prismlab.wmxs.tech/releases/PrismLab_0.2.12_linux_x86_64-cli.tar.gz) (`27.7 MB`)
+- **CLI / Headless Server Workbench (`.tar.gz` — ideal for SSH & Linux servers):** [PrismLab_0.2.13_linux_x86_64-cli.tar.gz](https://prismlab.wmxs.tech/releases/PrismLab_0.2.13_linux_x86_64-cli.tar.gz)
   ```bash
-  tar -xzf PrismLab_0.2.12_linux_x86_64-cli.tar.gz
-  cd prismlab-0.2.12-linux-x86_64 && ./install.sh
+  tar -xzf PrismLab_0.2.13_linux_x86_64-cli.tar.gz
+  cd prismlab-0.2.13-linux-x86_64 && ./install.sh
   prismlab # starts the local workbench in the current directory (or pass --port / workspace path)
   ```
 
 ### macOS Desktop App (Apple Silicon & Intel)
 
-Native unsigned `.dmg` packaging for both Apple Silicon and Intel is merged on `main` and ships starting with the next release alongside Windows x64 and Linux x86_64 via the unified release workflow:
+Download the unsigned `.dmg` for your Mac architecture (**v0.2.13**):
 
-- **Apple Silicon (M1 and newer):** `PrismLab_<version>_aarch64.dmg`
-- **Intel:** `PrismLab_<version>_x86_64.dmg`
+- **Apple Silicon (M1 and newer):** [PrismLab_0.2.13_aarch64.dmg](https://prismlab.wmxs.tech/releases/PrismLab_0.2.13_aarch64.dmg)
+- **Intel:** [PrismLab_0.2.13_x86_64.dmg](https://prismlab.wmxs.tech/releases/PrismLab_0.2.13_x86_64.dmg)
 
 Open the DMG and drag **PrismLab** into **Applications**. These builds are distributed outside the App Store and are not signed with an Apple Developer ID or notarized. On macOS 15+, attempt to launch **PrismLab** once, dismiss the Gatekeeper alert, then open **System Settings → Privacy & Security** and click **Open Anyway** (alternatively, run `xattr -dr com.apple.quarantine /Applications/PrismLab.app` in Terminal). `SHA256SUMS.txt` is published with every release for verification.
 
@@ -183,7 +183,7 @@ The unified release workflow builds Windows x64, Linux x86_64, and macOS (Apple 
 
 - [ ] **Multi-Language (i18n) Support** — Full UI internationalization starting with **English** and **Simplified Chinese**, plus an extensible locale pack architecture for community translations.
 - [x] **Linux Desktop & CLI Releases** — Native x86_64 `.deb`, `.AppImage`, and standalone CLI server tarball (`.tar.gz`, GLIBC 2.34+) shipped alongside Windows x64.
-- [ ] **macOS Desktop Releases** — Unsigned Apple Silicon and Intel `.dmg` support is merged on `main` and ships starting with the next release alongside Windows x64 and Linux x86_64.
+- [x] **macOS Desktop Releases** — Native Apple Silicon (`aarch64`) and Intel (`x86_64`) `.dmg` packages shipped alongside Windows x64 and Linux x86_64.
 - [ ] **Deeper ACP / MCP Ecosystem & Workflow Packs** — Expanded domain templates for scientific research, literature review, experiment ledgers, and engineering reviews.
 - [ ] **Optional Remote Workspace & Compute Bridges** — Connect local PrismLab teams to remote GPU/Linux servers cleanly.
 - [ ] **Mobile Companion** — Monitor running multi-agent sessions and approve actions on the go.

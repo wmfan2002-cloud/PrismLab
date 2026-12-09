@@ -1134,7 +1134,7 @@ dependencies = [
 
 [[package]]
 name = "prismlab-application"
-version = "0.2.12"
+version = "0.2.13"
 dependencies = [
  "prismlab-domain",
  "prismlab-runtime",
@@ -1145,7 +1145,7 @@ dependencies = [
 
 [[package]]
 name = "prismlab-collaboration"
-version = "0.2.12"
+version = "0.2.13"
 dependencies = [
  "getrandom 0.3.4",
  "nix",
@@ -1162,11 +1162,11 @@ dependencies = [
 
 [[package]]
 name = "prismlab-domain"
-version = "0.2.12"
+version = "0.2.13"
 
 [[package]]
 name = "prismlab-host"
-version = "0.2.12"
+version = "0.2.13"
 dependencies = [
  "getrandom 0.3.4",
  "jsonc-parser",
@@ -1188,7 +1188,7 @@ dependencies = [
 
 [[package]]
 name = "prismlab-runtime"
-version = "0.2.12"
+version = "0.2.13"
 dependencies = [
  "getrandom 0.3.4",
  "nix",
@@ -1202,7 +1202,7 @@ dependencies = [
 
 [[package]]
 name = "prismlab-web"
-version = "0.2.12"
+version = "0.2.13"
 dependencies = [
  "axum",
  "base64",

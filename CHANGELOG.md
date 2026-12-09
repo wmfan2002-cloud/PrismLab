@@ -6,15 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
-## [Unreleased]
+## [0.2.13] - 2026-12-09 - Native macOS Desktop, Automatic Installer Cleanup & Unified 3-OS Releases
 
 ### Added
-- **macOS Desktop Support**: Added native Apple Silicon (`aarch64`) and Intel (`x86_64`) `.dmg` desktop builds with macOS file pickers, notification activation, keep-awake behavior, login-terminal handoff, process resource reporting, and DMG bundle verification.
-- **Unified 3-OS Release Pipeline**: Consolidated Windows x64, Linux x86_64 (`.deb`, `.AppImage`, and standalone CLI `.tar.gz`), and macOS (`aarch64` and `x86_64` `.dmg`) builds into a single tag/dispatch release workflow that validates manifest versions, static Windows CRT linkage, CLI tarballs, and DMG binaries, generates combined `latest.json` / `changelog.json` / `SHA256SUMS.txt`, and creates draft GitHub Releases for mirror verification before publication.
+- **Native macOS Desktop Builds (Apple Silicon & Intel)**: Added unsigned `.dmg` packages (`PrismLab_0.2.13_aarch64.dmg` and `PrismLab_0.2.13_x86_64.dmg`) with native file pickers, notification click activation, `caffeinate` keep-awake, Terminal login handoff, Dock reopen window restore, launchd `PATH` / `fnm` / `nvm` discovery, and process-group resource sampling.
+- **Unified 3-OS Release Pipeline**: Consolidated Windows x64 (statically linked CRT), Linux x86_64 (`.deb`, `.AppImage`, and standalone CLI `.tar.gz`), and macOS (`aarch64` and `x86_64` `.dmg`) builds into a single tag/dispatch release workflow with version preflight, binary verification, unified `latest.json` / `changelog.json` / `SHA256SUMS.txt` generation, and human-readable GitHub Release asset labels.
 
 ### Fixed
-- **macOS PDF Helper Limits & Runtime Reliability**: Replaced ineffective Darwin address-space limits with parent-monitored process-group RSS enforcement while retaining CPU limits, and aligned macOS desktop lifecycle and packaging metadata with Windows and Linux.
-- **In-App Updater Cleanup & Manifest Safety**: Added automatic startup cleanup of stale downloaded installers/temp files and hardened update-manifest generation with native macOS `.dmg` discovery, independent single-architecture flags, inode-based same-file detection, and atomic staging copies.
+- **Settings Agent Management Border Glitch**: Stopped applying the sub-item `.setting-highlight` border and tinted background to full-page Settings tab containers (such as **Agent Management**) and cleared consumed deep-link targets on tab switches so the phantom border no longer appears when entering or revisiting **Agent Management**.
+- **Automatic Update Installer Cleanup**: Added 3-layer automatic cleanup of downloaded update packages (post-install reaper on Windows, startup cleanup for `<= current_version` and stale installers including `.dmg`, and pre-download sweep) and fixed macOS `OpenDmg` download-phase transitions and UI labels.
+- **macOS Runtime & PDF Helper Reliability**: Replaced ineffective Darwin `RLIMIT_AS` with parent-monitored process-group RSS enforcement while retaining CPU limits, fixed macOS zombie-group `EPERM` termination retry and fast-exit PDF sampling races, and fixed macOS `ps` CPU baseline starvation on rapid polls.
 
 ---
 

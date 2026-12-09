@@ -11,8 +11,8 @@ body:
     id: version
     attributes:
       label: PrismLab Version
-      description: Found in Settings → About & Updates (e.g., v0.2.12)
-      placeholder: "v0.2.12"
+      description: Found in Settings → About & Updates (e.g., v0.2.13)
+      placeholder: "v0.2.13"
     validations:
       required: true
   - type: dropdown
@@ -22,8 +22,11 @@ body:
       options:
         - Windows x64 (Desktop App)
         - Windows x64 (Web Workbench)
-        - macOS (From Source)
-        - Linux (From Source)
+        - macOS Apple Silicon (Desktop App)
+        - macOS Intel (Desktop App)
+        - Linux x64 (Desktop App — .deb / .AppImage)
+        - Linux x64 (CLI Server — .tar.gz)
+        - From Source
     validations:
       required: true
   - type: input
