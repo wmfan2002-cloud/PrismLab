@@ -34,7 +34,12 @@ describe('runtime feedback in the real chat composition', () => {
     const { state, transport } = visibleRuntime(); await open();
     await waitFor(() => expect(visibleInactivity()).toHaveLength(3)); // dock, run reference, sidebar
     expect(screen.getByRole('button', { name: '停止项目助手本轮' })).toBeEnabled();
-    expect(transport.mock.calls.filter(([path, init]) => init?.method === 'POST' && !String(path).endsWith('/open'))).toHaveLength(0);
+    // A background app-update check is also POST; this assertion guards task/control commands.
+    const unexpectedPosts = transport.mock.calls.filter(([path, init]) => {
+      const route = String(path);
+      return init?.method === 'POST' && route !== '/api/v1/app/update/check' && !route.endsWith('/open');
+    });
+    expect(unexpectedPosts).toHaveLength(0);
     state.feed.rev = '20'; state.feed.turns = state.feed.turns.map(turn => ({ ...turn, rev: '20', last_activity_at_ms: Date.now() }));
     state.feed.runs = state.feed.runs.map(run => ({ ...run, last_activity_at_ms: Date.now() }));
     fireEvent(window, new Event('focus'));

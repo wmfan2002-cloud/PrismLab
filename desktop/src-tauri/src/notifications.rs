@@ -1,6 +1,8 @@
 //! Direct OS notifications delivered via local Tauri IPC and activated via
 //! `desktop:notification-activated` events.
 
+#[cfg(any(windows, target_os = "macos"))]
+use std::sync::atomic::Ordering;
 use std::{
     collections::VecDeque,
     sync::{Arc, atomic::AtomicU64},
@@ -10,8 +12,6 @@ use std::{
     sync::{OnceLock, atomic::AtomicU32},
     time::{SystemTime, UNIX_EPOCH},
 };
-#[cfg(any(windows, target_os = "macos"))]
-use std::sync::atomic::Ordering;
 
 use serde::{Deserialize, Serialize};
 #[cfg(target_os = "macos")]

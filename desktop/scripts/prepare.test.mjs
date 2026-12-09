@@ -196,6 +196,7 @@ test('macOS Tauri overlay declares dmg target, bundle metadata, and tracked icns
   const macosConf = JSON.parse(
     readFileSync(new URL('../src-tauri/tauri.macos.conf.json', import.meta.url), 'utf8'),
   );
+  assert.equal(macosConf.mainBinaryName, 'PrismLab');
   assert.deepEqual(macosConf.bundle.targets, ['dmg']);
   assert.equal(macosConf.bundle.category, 'DeveloperTool');
   assert.equal(macosConf.bundle.shortDescription, 'Local-first multi-agent collaboration workbench');

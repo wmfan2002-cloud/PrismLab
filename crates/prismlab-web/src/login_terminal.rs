@@ -1028,19 +1028,14 @@ end run"#;
     script.push_str("printf '%s\\n' ");
     script.push_str(&shell_quote(std::ffi::OsStr::new(&args_line))?);
     script.push('\n');
-    let cwd_line = sanitize_terminal_preview(&format!(
-        "工作目录：{}",
-        plan.working_directory.display()
-    ));
+    let cwd_line =
+        sanitize_terminal_preview(&format!("工作目录：{}", plan.working_directory.display()));
     script.push_str("printf '%s\\n' ");
     script.push_str(&shell_quote(std::ffi::OsStr::new(&cwd_line))?);
     script.push('\n');
     for source in &plan.configuration_sources {
-        let source_line = sanitize_terminal_preview(&format!(
-            "{}：{}",
-            source.label,
-            source.path.display()
-        ));
+        let source_line =
+            sanitize_terminal_preview(&format!("{}：{}", source.label, source.path.display()));
         script.push_str("printf '%s\\n' ");
         script.push_str(&shell_quote(std::ffi::OsStr::new(&source_line))?);
         script.push('\n');

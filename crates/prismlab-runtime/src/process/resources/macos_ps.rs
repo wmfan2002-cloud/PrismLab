@@ -257,11 +257,9 @@ fn build_reading(
     let list_truncated = process_count > MAX_PROCESS_ROWS;
     rows.sort_by_key(|row| (!row.root, row.pid));
     rows.truncate(MAX_PROCESS_ROWS);
-    let cpu_percent = (cpu_complete
-        && uncertain == 0
-        && !cpu_intervals.is_empty()
-        && cpu_total.is_finite())
-    .then_some(cpu_total);
+    let cpu_percent =
+        (cpu_complete && uncertain == 0 && !cpu_intervals.is_empty() && cpu_total.is_finite())
+            .then_some(cpu_total);
     let sample_interval_ms = cpu_percent.and_then(|_| {
         cpu_intervals
             .iter()
