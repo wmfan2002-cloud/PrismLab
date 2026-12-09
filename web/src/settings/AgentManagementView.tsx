@@ -24,7 +24,7 @@ import { displayPath } from '../chat/labels';
 import type { LoginStatus, RuntimeOption } from '../chat/types';
 import { Button, EmptyState, Field, IconButton, Modal, ModalFooter, Notice, StatusChip, publishToast } from '../ui';
 import { asConfigError, isExecutablePickerUnsupportedError, type AgentConfigApi, type AgentConfigError } from './api';
-import { getDesktopCapabilities, isTauriDesktop, subscribeDesktopCapabilities } from '../shell/desktopBridge';
+import { getDesktopCapabilities, isTauriDesktop, pickDesktopExecutable, subscribeDesktopCapabilities } from '../shell/desktopBridge';
 import AgentInstallGuides, { type InstallPlatform as Platform } from './AgentInstallGuides';
 import { AgentLiveConfig } from './AgentLiveConfig';
 import { AntigravityAuth } from './AntigravityAuth';
@@ -607,9 +607,13 @@ function AgentExecutableSection({
     getDesktopCapabilities,
     getDesktopCapabilities,
   );
-  const desktopPickerUnsupported = isTauriDesktop() && !desktopCapabilities.pickers;
+  const tauriDesktop = isTauriDesktop();
+  const nativePickerAvailable = tauriDesktop && desktopCapabilities.pickers;
+  const desktopPickerUnsupported = tauriDesktop && !desktopCapabilities.pickers;
   const [pickerUnsupported, setPickerUnsupported] = useState(false);
-  const effectivePickerUnsupported = pickerUnsupported || desktopPickerUnsupported;
+  const effectivePickerUnsupported = nativePickerAvailable
+    ? false
+    : pickerUnsupported || desktopPickerUnsupported;
   const [pickerRequestId, setPickerRequestId] = useState<string | null>(null);
   const pickerRequestRef = useRef<string | null>(null);
   const pickerInFlight = useRef(false);
@@ -624,6 +628,10 @@ function AgentExecutableSection({
   }, []);
 
   useEffect(() => {
+    if (nativePickerAvailable) {
+      setPickerUnsupported(false);
+      return;
+    }
     if (!connected || desktopPickerUnsupported || typeof api.executablePickerSupport !== 'function') return;
     let live = true;
     api.executablePickerSupport().then(result => {
@@ -635,7 +643,7 @@ function AgentExecutableSection({
       }
     });
     return () => { live = false; };
-  }, [api, connected, desktopPickerUnsupported]);
+  }, [api, connected, desktopPickerUnsupported, nativePickerAvailable]);
 
   useEffect(() => {
     setEditing(false);
@@ -676,6 +684,30 @@ function AgentExecutableSection({
     if (pickerInFlight.current) return;
     pickerInFlight.current = true;
     try {
+      if (nativePickerAvailable) {
+        try {
+          const path = await pickDesktopExecutable('选择 Agent 可执行文件 — PrismLab');
+          if (!mounted.current || pickerRequestRef.current !== expectedId) return;
+          pickerRequestRef.current = null;
+          setPickerRequestId(null);
+          if (typeof path === 'string' && path.length > 0) {
+            setDraft(path);
+            setPathError('');
+          }
+        } catch (error) {
+          if (!mounted.current || pickerRequestRef.current !== expectedId) return;
+          pickerRequestRef.current = null;
+          setPickerRequestId(null);
+          const message =
+            error instanceof Error && error.message.trim()
+              ? error.message.trim()
+              : typeof error === 'string' && error.trim()
+                ? error.trim()
+                : '未能打开本地文件选择器，请手动填写路径。';
+          setPathError(message);
+        }
+        return;
+      }
       const result = start
         ? await api.startExecutablePicker({ request_id: expectedId })
         : await api.executablePicker(expectedId);
@@ -696,10 +728,10 @@ function AgentExecutableSection({
   }
 
   useEffect(() => {
-    if (!pickerRequestId || !connected) return;
+    if (!pickerRequestId || !connected || nativePickerAvailable) return;
     const timer = window.setInterval(() => { void readPicker(false, pickerRequestId); }, 500);
     return () => window.clearInterval(timer);
-  }, [pickerRequestId, connected]);
+  }, [pickerRequestId, connected, nativePickerAvailable]);
 
   function browseExecutable() {
     if (!connected || !!pending || !!switchingPath || !!pickerRequestId || effectivePickerUnsupported) return;

@@ -39,7 +39,7 @@ struct SystemPicker;
 
 impl PickerBackend for SystemPicker {
     fn supported(&self) -> bool {
-        cfg!(windows)
+        cfg!(any(windows, target_os = "macos"))
     }
 
     fn pick(&self) -> Result<Option<PathBuf>, PickerFailure> {
@@ -52,9 +52,62 @@ impl PickerBackend for SystemPicker {
                 .set_title("选择目录 — PrismLab")
                 .pick_folder())
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        {
+            pick_macos_folder()
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
         Err(PickerFailure::Unavailable)
     }
+}
+
+#[cfg(target_os = "macos")]
+fn pick_macos_folder() -> Result<Option<PathBuf>, PickerFailure> {
+    use std::process::{Command, Stdio};
+
+    const SCRIPT: &str = r#"on run argv
+    POSIX path of (choose folder with prompt (item 1 of argv))
+end run"#;
+
+    let output = Command::new("/usr/bin/osascript")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .env("LC_ALL", "C")
+        .arg("-e")
+        .arg(SCRIPT)
+        .arg("--")
+        .arg("选择目录 — PrismLab")
+        .output()
+        .map_err(|_| PickerFailure::Unavailable)?;
+
+    parse_macos_folder_output(output.status.success(), &output.stdout, &output.stderr)
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn parse_macos_folder_output(
+    success: bool,
+    stdout: &[u8],
+    stderr: &[u8],
+) -> Result<Option<PathBuf>, PickerFailure> {
+    if !success {
+        if String::from_utf8_lossy(stderr).contains("-128") {
+            return Ok(None);
+        }
+        return Err(PickerFailure::Unavailable);
+    }
+    let text = std::str::from_utf8(stdout).map_err(|_| PickerFailure::InvalidDirectory)?;
+    let trimmed = text.trim_end_matches(['\r', '\n']);
+    if trimmed.is_empty() || trimmed.contains('\0') || !trimmed.starts_with('/') {
+        return Err(PickerFailure::InvalidDirectory);
+    }
+    let normalized = trimmed.trim_end_matches('/');
+    let normalized = if normalized.is_empty() {
+        "/"
+    } else {
+        normalized
+    };
+    Ok(Some(PathBuf::from(normalized)))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -348,3 +401,41 @@ async fn read(
 #[cfg(test)]
 #[path = "tests/directory_picker.rs"]
 mod tests;
+
+#[cfg(test)]
+mod macos_picker_tests {
+    use super::{PathBuf, PickerFailure, parse_macos_folder_output};
+
+    #[test]
+    fn parses_osascript_folder_paths_cancellations_and_errors() {
+        assert_eq!(
+            parse_macos_folder_output(true, b"/Users/alice/workspace/\n", b"").unwrap(),
+            Some(PathBuf::from("/Users/alice/workspace"))
+        );
+        assert_eq!(
+            parse_macos_folder_output(true, b"/\n", b"").unwrap(),
+            Some(PathBuf::from("/"))
+        );
+        assert_eq!(
+            parse_macos_folder_output(false, b"", b"execution error: User canceled. (-128)\n")
+                .unwrap(),
+            None
+        );
+        assert!(matches!(
+            parse_macos_folder_output(false, b"", b"execution error: Not authorized (-1743)\n"),
+            Err(PickerFailure::Unavailable)
+        ));
+        for invalid in [
+            b"".as_slice(),
+            b"\n".as_slice(),
+            b"relative/path\n".as_slice(),
+            b"/Users/alice/\0bad\n".as_slice(),
+            &[0xff, 0xfe],
+        ] {
+            assert!(matches!(
+                parse_macos_folder_output(true, invalid, b""),
+                Err(PickerFailure::InvalidDirectory)
+            ));
+        }
+    }
+}

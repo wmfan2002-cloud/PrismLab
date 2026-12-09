@@ -857,7 +857,7 @@ pub fn establishes_workbench(already_retained: bool, navigation_accepted: bool) 
     already_retained || navigation_accepted
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 fn fallback(window: &tauri::WebviewWindow, request: &CloseRequest) -> CloseDecision {
     use rfd::{MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
     let description = if request.ownership == Ownership::Owned {
@@ -865,8 +865,12 @@ fn fallback(window: &tauri::WebviewWindow, request: &CloseRequest) -> CloseDecis
     } else {
         "最小化到托盘后，可随时恢复窗口。直接退出只关闭桌面，外部服务继续运行。"
     };
-    let result = MessageDialog::new()
-        .set_parent(window)
+    let dialog = MessageDialog::new();
+    #[cfg(windows)]
+    let dialog = dialog.set_parent(window);
+    #[cfg(target_os = "macos")]
+    let _ = window;
+    let result = dialog
         .set_title("关闭 PrismLab")
         .set_description(description)
         .set_level(MessageLevel::Info)
@@ -887,7 +891,7 @@ fn fallback(window: &tauri::WebviewWindow, request: &CloseRequest) -> CloseDecis
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(all(not(windows), not(target_os = "macos")))]
 fn fallback(_window: &tauri::WebviewWindow, _request: &CloseRequest) -> CloseDecision {
     CloseDecision {
         action: CloseAction::Quit,

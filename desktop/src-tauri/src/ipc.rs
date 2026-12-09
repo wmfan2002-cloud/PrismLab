@@ -278,7 +278,7 @@ pub struct DesktopShellState {
     #[cfg(windows)]
     snap_layouts: Option<crate::snap_layouts::SnapLayouts>,
     smoke_loaded_sent: AtomicBool,
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     picker_open: AtomicBool,
 }
 
@@ -341,7 +341,7 @@ impl DesktopShellState {
             #[cfg(windows)]
             snap_layouts: init.snap_layouts,
             smoke_loaded_sent: AtomicBool::new(false),
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "macos"))]
             picker_open: AtomicBool::new(false),
         }
     }
@@ -459,7 +459,7 @@ pub fn desktop_bootstrap_state(
             notices: crate::notifications::AVAILABLE,
             close: true,
             snap_layouts,
-            pickers: cfg!(windows),
+            pickers: cfg!(any(windows, target_os = "macos")),
         },
         platform: PLATFORM,
         version: env!("CARGO_PKG_VERSION"),
@@ -761,12 +761,12 @@ pub fn desktop_set_snap_maximize_rect(
     Ok(())
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 struct PickerGuard {
     state: Arc<DesktopShellState>,
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 impl PickerGuard {
     fn try_acquire(state: &Arc<DesktopShellState>) -> Option<Self> {
         if state.picker_open.swap(true, Ordering::SeqCst) {
@@ -778,14 +778,14 @@ impl PickerGuard {
     }
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 impl Drop for PickerGuard {
     fn drop(&mut self) {
         self.state.picker_open.store(false, Ordering::SeqCst);
     }
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 fn sanitize_dialog_title(title: Option<String>) -> Option<String> {
     title.and_then(|value| {
         let trimmed = value.trim();
@@ -804,7 +804,7 @@ pub async fn desktop_pick_directory(
     title: Option<String>,
 ) -> Result<PickPathResponse> {
     verify_local_main_window(&window)?;
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = (state, title);
         Err("当前平台暂不支持原生目录选择器。".into())
@@ -834,6 +834,21 @@ pub async fn desktop_pick_directory(
         .map_err(|_| "目录选择操作已中断。".to_owned())?;
         Ok(PickPathResponse { path })
     }
+    #[cfg(target_os = "macos")]
+    {
+        let Some(_guard) = PickerGuard::try_acquire(state.inner()) else {
+            return Ok(PickPathResponse { path: None });
+        };
+        let clean_title = sanitize_dialog_title(title);
+        let path = run_macos_async_dialog(
+            window,
+            clean_title,
+            "目录选择操作已中断。",
+            rfd::AsyncFileDialog::pick_folder,
+        )
+        .await?;
+        Ok(PickPathResponse { path })
+    }
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -843,7 +858,7 @@ pub async fn desktop_pick_executable(
     title: Option<String>,
 ) -> Result<PickPathResponse> {
     verify_local_main_window(&window)?;
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = (state, title);
         Err("当前平台暂不支持原生文件选择器。".into())
@@ -861,7 +876,7 @@ pub async fn desktop_pick_executable(
                 if let Some(title) = clean_title {
                     dialog = dialog.set_title(title);
                 }
-                dialog = dialog
+                let dialog = dialog
                     .add_filter("可执行程序", &["exe", "cmd", "bat", "com", "ps1"])
                     .add_filter("所有文件", &["*"]);
                 dialog.pick_file().map(|p| p.to_string_lossy().into_owned())
@@ -874,6 +889,52 @@ pub async fn desktop_pick_executable(
         .map_err(|_| "文件选择操作已中断。".to_owned())?;
         Ok(PickPathResponse { path })
     }
+    #[cfg(target_os = "macos")]
+    {
+        let Some(_guard) = PickerGuard::try_acquire(state.inner()) else {
+            return Ok(PickPathResponse { path: None });
+        };
+        let clean_title = sanitize_dialog_title(title);
+        let path = run_macos_async_dialog(
+            window,
+            clean_title,
+            "文件选择操作已中断。",
+            rfd::AsyncFileDialog::pick_file,
+        )
+        .await?;
+        Ok(PickPathResponse { path })
+    }
+}
+
+#[cfg(target_os = "macos")]
+async fn run_macos_async_dialog<F, Fut>(
+    window: WebviewWindow,
+    clean_title: Option<String>,
+    interrupted_message: &'static str,
+    start: F,
+) -> Result<Option<String>>
+where
+    F: FnOnce(rfd::AsyncFileDialog) -> Fut + Send + 'static,
+    Fut: std::future::Future<Output = Option<rfd::FileHandle>> + Send + 'static,
+{
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    let runner = window.clone();
+    runner
+        .run_on_main_thread(move || {
+            let mut dialog = rfd::AsyncFileDialog::new().set_parent(&window);
+            if let Some(title) = clean_title {
+                dialog = dialog.set_title(title);
+            }
+            let _ = tx.send(start(dialog));
+        })
+        .map_err(|_| interrupted_message.to_owned())?;
+    let future = tauri::async_runtime::spawn_blocking(move || rx.recv().ok())
+        .await
+        .map_err(|_| interrupted_message.to_owned())?
+        .ok_or_else(|| interrupted_message.to_owned())?;
+    Ok(future
+        .await
+        .map(|handle| handle.path().to_string_lossy().into_owned()))
 }
 
 #[cfg(test)]

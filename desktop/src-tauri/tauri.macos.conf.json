@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["dmg"],
+    "icon": ["icons/icon.icns"],
+    "category": "DeveloperTool",
+    "shortDescription": "Local-first multi-agent collaboration workbench",
+    "longDescription": "PrismLab orchestrates locally installed coding agents in a shared local workspace.",
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    }
+  }
+}

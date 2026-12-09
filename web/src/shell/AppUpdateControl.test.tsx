@@ -2,7 +2,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, type AppUpdateOpenDownloadResult, type AppUpdateView } from '../api';
+import {
+  ApiError,
+  type AppUpdateInstallResult,
+  type AppUpdateOpenDownloadResult,
+  type AppUpdateView,
+} from '../api';
 import AppPreferences from '../settings/AppPreferences';
 import { clearToastHistory, dismissToast, ToastHost } from '../ui';
 import AppUpdateControl, {
@@ -546,5 +551,163 @@ describe('AppUpdateControl', () => {
     const unsafeAlert = await within(unsafeDialog).findByRole('alert');
     expect(unsafeAlert).toHaveTextContent('打开下载链接失败');
     expect(within(unsafeAlert).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('uses macOS disk image copy for open_dmg in-app updates, errors, toasts, and browser fallback', async () => {
+    vi.useFakeTimers();
+    const baseView = makeUpdateView({
+      current_version: '0.2.12',
+      status: 'available',
+      latest_version: '0.2.13',
+      release_notes: '- macOS DMG 应用内更新支持',
+      download_url: 'https://releases.example.com/PrismLab_0.2.13_aarch64.dmg',
+      can_in_app_install: true,
+      install_action: 'open_dmg',
+    });
+    const readyView: AppUpdateView = {
+      ...baseView,
+      download: {
+        phase: 'ready',
+        version: '0.2.13',
+        downloaded_bytes: 28 * 1024 * 1024,
+        total_bytes: 28 * 1024 * 1024,
+        progress_percent: 100,
+        verified_sha256: 'a'.repeat(64),
+        file_name: 'PrismLab_0.2.13_aarch64.dmg',
+        error: null,
+      },
+    };
+    const downloadAppUpdate = vi.fn().mockResolvedValue(readyView);
+    const installAppUpdate = vi
+      .fn<NonNullable<AppUpdateApi['installAppUpdate']>>()
+      .mockResolvedValueOnce({ launched: false } satisfies AppUpdateInstallResult)
+      .mockResolvedValueOnce({
+        launched: true,
+        version: '0.2.13',
+        file_name: 'PrismLab_0.2.13_aarch64.dmg',
+      } satisfies AppUpdateInstallResult);
+    const api = makeMockApi({
+      checkAppUpdate: vi.fn().mockResolvedValue(baseView),
+      downloadAppUpdate,
+      installAppUpdate,
+      openAppUpdateDownload: vi.fn().mockResolvedValue({
+        opened: true,
+        url: baseView.download_url,
+      } satisfies AppUpdateOpenDownloadResult),
+    });
+
+    render(
+      <>
+        <AppUpdateControl api={api} connected />
+        <ToastHost />
+      </>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(APP_UPDATE_INITIAL_DELAY_MS);
+    });
+    vi.useRealTimers();
+
+    fireEvent.click(screen.getByRole('button', { name: '发现新版本 v0.2.13' }));
+    const dialog = screen.getByRole('dialog', { name: '应用更新' });
+
+    expect(within(dialog).getByRole('button', { name: '下载更新包' })).toBeVisible();
+    expect(within(dialog).queryByRole('button', { name: '下载并安装' })).not.toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: '浏览器下载' }));
+    expect(
+      await within(dialog).findByText('已打开下载页面，下载磁盘映像后将 PrismLab 拖入“应用程序”文件夹即可升级。'),
+    ).toBeVisible();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: '下载更新包' }));
+    await waitFor(() => expect(downloadAppUpdate).toHaveBeenCalledTimes(1));
+    const openDmgButton = await within(dialog).findByRole('button', { name: '打开磁盘映像' });
+    expect(openDmgButton).toBeVisible();
+
+    fireEvent.click(openDmgButton);
+    expect(
+      await within(dialog).findByText('未能打开磁盘映像，请重试或在浏览器中手动下载安装。'),
+    ).toBeVisible();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: '打开磁盘映像' }));
+    await waitFor(() => expect(installAppUpdate).toHaveBeenCalledTimes(2));
+    expect(await within(dialog).findByRole('button', { name: '正在打开磁盘映像…' })).toBeDisabled();
+    expect(
+      within(dialog).getByText('正在打开磁盘映像，请将 PrismLab 拖入“应用程序”文件夹完成升级'),
+    ).toBeVisible();
+    expect(
+      await screen.findByText('已打开磁盘映像，请将 PrismLab 拖入“应用程序”文件夹完成升级'),
+    ).toBeVisible();
+  });
+
+  it('preserves Windows installer wording for run_installer in-app updates and browser fallback', async () => {
+    vi.useFakeTimers();
+    const baseView = makeUpdateView({
+      current_version: '0.2.12',
+      status: 'available',
+      latest_version: '0.2.13',
+      release_notes: '- Windows 安装包更新',
+      download_url: 'https://releases.example.com/PrismLab_0.2.13_x64-setup.exe',
+      can_in_app_install: true,
+      install_action: 'run_installer',
+    });
+    const readyView: AppUpdateView = {
+      ...baseView,
+      download: {
+        phase: 'ready',
+        version: '0.2.13',
+        downloaded_bytes: 29 * 1024 * 1024,
+        total_bytes: 29 * 1024 * 1024,
+        progress_percent: 100,
+        verified_sha256: 'b'.repeat(64),
+        file_name: 'PrismLab_0.2.13_x64-setup.exe',
+        error: null,
+      },
+    };
+    const downloadAppUpdate = vi.fn().mockResolvedValue(readyView);
+    const installAppUpdate = vi.fn<NonNullable<AppUpdateApi['installAppUpdate']>>().mockResolvedValue({
+      launched: true,
+      version: '0.2.13',
+      file_name: 'PrismLab_0.2.13_x64-setup.exe',
+    } satisfies AppUpdateInstallResult);
+    const api = makeMockApi({
+      checkAppUpdate: vi.fn().mockResolvedValue(baseView),
+      downloadAppUpdate,
+      installAppUpdate,
+      openAppUpdateDownload: vi.fn().mockResolvedValue({
+        opened: true,
+        url: baseView.download_url,
+      } satisfies AppUpdateOpenDownloadResult),
+    });
+
+    render(
+      <>
+        <AppUpdateControl api={api} connected />
+        <ToastHost />
+      </>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(APP_UPDATE_INITIAL_DELAY_MS);
+    });
+    vi.useRealTimers();
+
+    fireEvent.click(screen.getByRole('button', { name: '发现新版本 v0.2.13' }));
+    const dialog = screen.getByRole('dialog', { name: '应用更新' });
+
+    expect(within(dialog).getByRole('button', { name: '下载并安装' })).toBeVisible();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: '浏览器下载' }));
+    expect(
+      await within(dialog).findByText('已打开下载页面，下载后运行安装包即可升级。'),
+    ).toBeVisible();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: '下载并安装' }));
+    await waitFor(() => expect(downloadAppUpdate).toHaveBeenCalledTimes(1));
+    const installButton = await within(dialog).findByRole('button', { name: '立即安装' });
+
+    fireEvent.click(installButton);
+    await waitFor(() => expect(installAppUpdate).toHaveBeenCalledTimes(1));
+    expect(await within(dialog).findByRole('button', { name: '已启动安装程序' })).toBeDisabled();
+    expect(within(dialog).getByText('已启动安装程序，请按向导完成覆盖升级')).toBeVisible();
+    expect(await screen.findByText('已启动安装程序，请按向导完成升级')).toBeVisible();
   });
 });

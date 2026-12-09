@@ -508,9 +508,10 @@ impl ManagedProcess {
         Ok(event)
     }
 
-    /// Observes only the group leader. Windows retains its Job handle; Unix
-    /// deliberately leaves the leader unreaped until group termination is sent,
-    /// so its PID/PGID cannot be reused underneath this owner.
+    /// Observes only the group leader. Windows retains its Job handle; most
+    /// Unix targets leave the leader unreaped until group termination, while
+    /// Darwin's safe wait path reaps it and relies on surviving group members
+    /// to retain the PGID.
     pub fn try_wait(&mut self) -> Result<Option<ProcessExit>, TransportError> {
         #[cfg(unix)]
         {
@@ -543,7 +544,41 @@ impl ManagedProcess {
         // EOF could otherwise finish in between and report a natural success
         // for a shutdown that this owner forced.
         if self.termination != Some(Ok(())) {
-            self.termination = Some(self.child.start_kill().map_err(|error| error.kind()));
+            #[cfg(target_os = "macos")]
+            let outcome = match self.child.start_kill() {
+                Ok(()) => Ok(()),
+                Err(error) if macos_process_group_is_gone(&error, self.leader_reaped) => Ok(()),
+                Err(error)
+                    if !self.leader_reaped
+                        && error.raw_os_error() == Some(nix::errno::Errno::EPERM as i32) =>
+                {
+                    // On XNU, killing a process group containing only zombie
+                    // process(es) can return EPERM. Reap a potentially exited
+                    // leader and retry so live descendants are still signalled
+                    // and a vanished group resolves via ESRCH.
+                    let _ = self.observe_unix_leader();
+                    if self.leader_reaped {
+                        match self.child.start_kill() {
+                            Ok(()) => Ok(()),
+                            Err(retry_err)
+                                if macos_process_group_is_gone(&retry_err, self.leader_reaped) =>
+                            {
+                                Ok(())
+                            }
+                            Err(retry_err) => Err(retry_err.kind()),
+                        }
+                    } else {
+                        Err(error.kind())
+                    }
+                }
+                Err(error) => Err(error.kind()),
+            };
+            #[cfg(not(target_os = "macos"))]
+            let outcome = match self.child.start_kill() {
+                Ok(()) => Ok(()),
+                Err(error) => Err(error.kind()),
+            };
+            self.termination = Some(outcome);
         }
         self.close_stdin();
         self.termination.unwrap().map_err(TransportError::Control)
@@ -606,9 +641,9 @@ impl ManagedProcess {
                     _ => None,
                 });
                 termination_requested = true;
-                // On Unix the first wait only observes the leader so its group
-                // identity stays reserved. Reap it after group termination,
-                // before a fully drained grace report can declare closure.
+                // Most Unix targets retain the leader as the PGID identity
+                // anchor until termination. Darwin reaps it on its safe wait
+                // path; any surviving descendant still retains the PGID.
                 #[cfg(unix)]
                 continue;
             }
@@ -654,43 +689,75 @@ impl ManagedProcess {
 
     #[cfg(unix)]
     fn observe_unix_leader(&mut self) -> Result<Option<ProcessExit>, TransportError> {
-        use nix::{
-            sys::wait::{Id, WaitPidFlag, WaitStatus, waitid, waitpid},
-            unistd::Pid,
-        };
-        let pid = Pid::from_raw(self.id() as i32);
-        let wait_error = |error: nix::errno::Errno| {
-            TransportError::Wait(io::Error::from_raw_os_error(error as i32).kind())
-        };
-        if self.leader_exit.is_none() {
-            self.leader_exit = match waitid(
-                Id::Pid(pid),
-                WaitPidFlag::WEXITED | WaitPidFlag::WNOHANG | WaitPidFlag::WNOWAIT,
-            )
-            .map_err(wait_error)?
+        #[cfg(target_os = "macos")]
+        {
+            // nix intentionally does not expose waitid on Darwin. The native
+            // process-group wrapper provides a safe wait path and retains the
+            // group ID while descendants remain; its first successful wait
+            // reaps the leader, so never call the separate PID reaper later.
+            if self.leader_exit.is_none()
+                && let Some(status) = self
+                    .child
+                    .try_wait()
+                    .map_err(|error| TransportError::Wait(error.kind()))?
             {
-                WaitStatus::Exited(_, code) => Some(ProcessExit {
-                    success: code == 0,
-                    code: Some(code),
-                }),
-                WaitStatus::Signaled(..) => Some(ProcessExit {
-                    success: false,
-                    code: None,
-                }),
-                _ => None,
-            };
-        }
-        if self.leader_exit.is_some() && self.termination == Some(Ok(())) && !self.leader_reaped {
-            match waitpid(pid, Some(WaitPidFlag::WNOHANG)).map_err(wait_error)? {
-                WaitStatus::Exited(..) | WaitStatus::Signaled(..) => self.leader_reaped = true,
-                _ => {}
+                self.leader_exit = Some(ProcessExit {
+                    success: status.success(),
+                    code: status.code(),
+                });
+                self.leader_reaped = true;
             }
         }
+
+        #[cfg(not(target_os = "macos"))]
+        {
+            use nix::{
+                sys::wait::{Id, WaitPidFlag, WaitStatus, waitid, waitpid},
+                unistd::Pid,
+            };
+            let pid = Pid::from_raw(self.id() as i32);
+            let wait_error = |error: nix::errno::Errno| {
+                TransportError::Wait(io::Error::from_raw_os_error(error as i32).kind())
+            };
+            if self.leader_exit.is_none() {
+                self.leader_exit = match waitid(
+                    Id::Pid(pid),
+                    WaitPidFlag::WEXITED | WaitPidFlag::WNOHANG | WaitPidFlag::WNOWAIT,
+                )
+                .map_err(wait_error)?
+                {
+                    WaitStatus::Exited(_, code) => Some(ProcessExit {
+                        success: code == 0,
+                        code: Some(code),
+                    }),
+                    WaitStatus::Signaled(..) => Some(ProcessExit {
+                        success: false,
+                        code: None,
+                    }),
+                    _ => None,
+                };
+            }
+            if self.leader_exit.is_some() && self.termination == Some(Ok(())) && !self.leader_reaped
+            {
+                match waitpid(pid, Some(WaitPidFlag::WNOHANG)).map_err(wait_error)? {
+                    WaitStatus::Exited(..) | WaitStatus::Signaled(..) => {
+                        self.leader_reaped = true;
+                    }
+                    _ => {}
+                }
+            }
+        }
+
         if self.leader_exit.is_some() {
             self.resources.ended();
         }
         Ok(self.leader_exit)
     }
+}
+
+#[cfg(target_os = "macos")]
+fn macos_process_group_is_gone(error: &io::Error, leader_reaped: bool) -> bool {
+    leader_reaped && error.raw_os_error() == Some(nix::errno::Errno::ESRCH as i32)
 }
 
 fn spawn_child(spec: &ProcessSpec, stdin: Stdio) -> Result<Box<dyn ChildWrapper>, TransportError> {

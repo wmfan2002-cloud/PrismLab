@@ -141,6 +141,8 @@ fn spawn(options: &Options, assets: &Assets, ready: &Path) -> Result<Child> {
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    #[cfg(target_os = "macos")]
+    command.env("PATH", macos_process_path());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -149,6 +151,322 @@ fn spawn(options: &Options, assets: &Assets, ready: &Path) -> Result<Child> {
     command
         .spawn()
         .map_err(|_| "无法启动已打包的本地服务；请检查程序与桥接程序是否完整。".into())
+}
+
+#[cfg(any(target_os = "macos", test))]
+const MACOS_MINIMAL_SYSTEM_DIRS: [&str; 4] = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"];
+
+#[cfg(any(target_os = "macos", test))]
+fn is_minimal_launchd_path(inherited: &[PathBuf]) -> bool {
+    inherited.iter().all(|path| {
+        MACOS_MINIMAL_SYSTEM_DIRS
+            .iter()
+            .any(|dir| path == Path::new(dir))
+    })
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn compose_macos_path_entries(
+    inherited: Vec<PathBuf>,
+    preferred: Vec<PathBuf>,
+    system: Vec<PathBuf>,
+) -> Vec<PathBuf> {
+    use std::collections::BTreeSet;
+
+    let mut result = Vec::with_capacity(inherited.len() + preferred.len() + system.len());
+    let mut seen = BTreeSet::new();
+    let mut push_unique = |path: PathBuf| {
+        if seen.insert(path.clone()) {
+            result.push(path);
+        }
+    };
+
+    if is_minimal_launchd_path(&inherited) {
+        for path in preferred {
+            push_unique(path);
+        }
+        for path in inherited {
+            push_unique(path);
+        }
+    } else {
+        for path in inherited {
+            push_unique(path);
+        }
+        for path in preferred {
+            push_unique(path);
+        }
+    }
+    for path in system {
+        push_unique(path);
+    }
+    result
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn parse_semver_key(name: &str) -> Option<(u64, u64, u64, bool)> {
+    let trimmed = name.trim();
+    let stripped = trimmed.strip_prefix(['v', 'V']).unwrap_or(trimmed);
+    let without_build = stripped.split('+').next().unwrap_or(stripped);
+    let is_stable = !without_build.contains('-');
+    let core = without_build.split('-').next()?;
+    let mut parts = core.split('.');
+    let major = parts.next()?.parse::<u64>().ok()?;
+    let minor = match parts.next() {
+        Some(part) => part.parse::<u64>().ok()?,
+        None => 0,
+    };
+    let patch = match parts.next() {
+        Some(part) => part.parse::<u64>().ok()?,
+        None => 0,
+    };
+    if parts.next().is_some() {
+        return None;
+    }
+    Some((major, minor, patch, is_stable))
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn compare_semver_desc(a: &str, b: &str) -> std::cmp::Ordering {
+    parse_semver_key(b)
+        .cmp(&parse_semver_key(a))
+        .then_with(|| b.cmp(a))
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn sorted_version_subdirs(dir: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut named: Vec<(String, PathBuf)> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            path.is_dir().then(|| {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                (name, path)
+            })
+        })
+        .collect();
+    named.sort_by(|(a, _), (b, _)| compare_semver_desc(a, b));
+    named.into_iter().map(|(_, path)| path).collect()
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn match_nvm_version_target(target: &str, sorted_versions: &[PathBuf]) -> Option<PathBuf> {
+    let trimmed = target.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if matches!(trimmed, "node" | "stable") {
+        return sorted_versions.first().cloned();
+    }
+    let normalized = trimmed.strip_prefix(['v', 'V']).unwrap_or(trimmed);
+    if let Some(found) = sorted_versions.iter().find(|path| {
+        path.file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| {
+                let name_norm = name.strip_prefix(['v', 'V']).unwrap_or(name);
+                name == trimmed || name_norm == normalized
+            })
+    }) {
+        return Some(found.clone());
+    }
+    if normalized
+        .split('.')
+        .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
+    {
+        let prefix = format!("{normalized}.");
+        return sorted_versions
+            .iter()
+            .find(|path| {
+                path.file_name()
+                    .and_then(|name| name.to_str())
+                    .is_some_and(|name| {
+                        let name_norm = name.strip_prefix(['v', 'V']).unwrap_or(name);
+                        name_norm.starts_with(&prefix)
+                    })
+            })
+            .cloned();
+    }
+    None
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn resolve_nvm_default_version_dir(nvm_dir: &Path, sorted_versions: &[PathBuf]) -> Option<PathBuf> {
+    let mut target = std::fs::read_to_string(nvm_dir.join("alias/default"))
+        .ok()?
+        .trim()
+        .to_owned();
+    let alias_root = nvm_dir.join("alias");
+    for _ in 0..8 {
+        if target.is_empty() {
+            return None;
+        }
+        if let Some(matched) = match_nvm_version_target(&target, sorted_versions) {
+            return Some(matched);
+        }
+        if target.starts_with('/')
+            || target.contains('\\')
+            || target
+                .split('/')
+                .any(|seg| seg.is_empty() || seg == "." || seg == "..")
+        {
+            return None;
+        }
+        let next = std::fs::read_to_string(alias_root.join(&target)).ok()?;
+        let next = next.trim().to_owned();
+        if next == target {
+            return None;
+        }
+        target = next;
+    }
+    None
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn collect_nvm_bins(nvm: &Path) -> Vec<PathBuf> {
+    let mut bins = Vec::new();
+    let current_bin = nvm.join("current/bin");
+    if current_bin.is_dir() {
+        bins.push(current_bin);
+    }
+    let sorted_versions = sorted_version_subdirs(&nvm.join("versions/node"));
+    if let Some(default_dir) = resolve_nvm_default_version_dir(nvm, &sorted_versions) {
+        let bin = default_dir.join("bin");
+        if bin.is_dir() {
+            bins.push(bin);
+        }
+    }
+    for version in sorted_versions.into_iter().take(64) {
+        let bin = version.join("bin");
+        if bin.is_dir() {
+            bins.push(bin);
+        }
+    }
+    bins
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn collect_fnm_bins(root: &Path) -> Vec<PathBuf> {
+    let mut bins = Vec::new();
+    let default_bin = root.join("aliases/default/bin");
+    if default_bin.is_dir() {
+        bins.push(default_bin);
+    }
+    for version in sorted_version_subdirs(&root.join("node-versions"))
+        .into_iter()
+        .take(64)
+    {
+        let bin = version.join("installation/bin");
+        if bin.is_dir() {
+            bins.push(bin);
+        }
+    }
+    bins
+}
+
+/// Finder-launched apps inherit a minimal launchd PATH (`/usr/bin:/bin:/usr/sbin:/sbin`),
+/// unlike interactive shells. When only those system directories are present, place Homebrew
+/// and user toolchain/version-manager directories ahead of them; otherwise preserve the
+/// inherited shell PATH first and append any missing standard locations.
+#[cfg(target_os = "macos")]
+fn macos_process_path() -> std::ffi::OsString {
+    use std::env;
+
+    let inherited = env::split_paths(&env::var_os("PATH").unwrap_or_default())
+        .filter(|path| path.is_absolute())
+        .collect::<Vec<_>>();
+    let mut preferred = Vec::new();
+    let mut push_preferred = |path: PathBuf| {
+        if path.is_absolute() && path.is_dir() {
+            preferred.push(path);
+        }
+    };
+    let home = env::var_os("HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute());
+
+    for path in [
+        "/opt/homebrew/bin",
+        "/opt/homebrew/sbin",
+        "/usr/local/bin",
+        "/usr/local/sbin",
+    ] {
+        push_preferred(PathBuf::from(path));
+    }
+    if let Some(home) = home.as_ref() {
+        for relative in [
+            ".local/bin",
+            ".cargo/bin",
+            ".bun/bin",
+            ".volta/bin",
+            ".yarn/bin",
+            ".asdf/shims",
+            ".local/share/mise/shims",
+            ".mise/shims",
+            "Library/pnpm",
+            "Library/npm/bin",
+        ] {
+            push_preferred(home.join(relative));
+        }
+    }
+    if let Some(nvm) = env::var_os("NVM_DIR")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .or_else(|| home.as_ref().map(|h| h.join(".nvm")))
+    {
+        for bin in collect_nvm_bins(&nvm) {
+            push_preferred(bin);
+        }
+    }
+    for root in [
+        env::var_os("FNM_DIR").map(PathBuf::from),
+        home.as_ref().map(|h| h.join(".local/share/fnm")),
+        home.as_ref()
+            .map(|h| h.join("Library/Application Support/fnm")),
+    ]
+    .into_iter()
+    .flatten()
+    .filter(|path| path.is_absolute())
+    {
+        for bin in collect_fnm_bins(&root) {
+            push_preferred(bin);
+        }
+    }
+    for name in [
+        "PNPM_HOME",
+        "BUN_INSTALL",
+        "VOLTA_HOME",
+        "CARGO_HOME",
+        "UV_TOOL_BIN_DIR",
+        "PIPX_BIN_DIR",
+    ] {
+        if let Some(root) = env::var_os(name).map(PathBuf::from) {
+            push_preferred(
+                if matches!(name, "BUN_INSTALL" | "VOLTA_HOME" | "CARGO_HOME") {
+                    root.join("bin")
+                } else {
+                    root
+                },
+            );
+        }
+    }
+    if let Some(prefix) = env::var_os("NPM_CONFIG_PREFIX").map(PathBuf::from) {
+        push_preferred(prefix.join("bin"));
+    }
+    if let Some(global) = env::var_os("YARN_GLOBAL_FOLDER").map(PathBuf::from) {
+        push_preferred(global.join("global/node_modules/.bin"));
+        push_preferred(global.join("bin"));
+    }
+
+    let system = MACOS_MINIMAL_SYSTEM_DIRS
+        .into_iter()
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute() && path.is_dir())
+        .collect::<Vec<_>>();
+
+    let paths = compose_macos_path_entries(inherited, preferred, system);
+    env::join_paths(paths).unwrap_or_default()
 }
 
 fn stop_child(child: &mut Child, deadline: Instant) -> bool {
@@ -637,3 +955,150 @@ fn failed(controls: &Receiver<Control>, notify: &impl Fn(Event), smoke: bool, er
 #[cfg(test)]
 #[path = "tests/lifecycle.rs"]
 mod tests;
+
+#[cfg(test)]
+mod macos_path_tests {
+    use std::{fs, path::PathBuf};
+
+    use super::{
+        collect_fnm_bins, collect_nvm_bins, compare_semver_desc, compose_macos_path_entries,
+        is_minimal_launchd_path,
+    };
+
+    #[test]
+    fn minimal_launchd_path_places_homebrew_and_user_tools_before_system_dirs() {
+        let launchd = vec![
+            PathBuf::from("/usr/bin"),
+            PathBuf::from("/bin"),
+            PathBuf::from("/usr/sbin"),
+            PathBuf::from("/sbin"),
+        ];
+        assert!(is_minimal_launchd_path(&launchd));
+        assert!(is_minimal_launchd_path(&[]));
+
+        let preferred = vec![
+            PathBuf::from("/opt/homebrew/bin"),
+            PathBuf::from("/usr/local/bin"),
+            PathBuf::from("/Users/dev/.local/bin"),
+        ];
+        let system = launchd.clone();
+
+        let composed = compose_macos_path_entries(launchd, preferred, system);
+        assert_eq!(
+            composed,
+            vec![
+                PathBuf::from("/opt/homebrew/bin"),
+                PathBuf::from("/usr/local/bin"),
+                PathBuf::from("/Users/dev/.local/bin"),
+                PathBuf::from("/usr/bin"),
+                PathBuf::from("/bin"),
+                PathBuf::from("/usr/sbin"),
+                PathBuf::from("/sbin"),
+            ]
+        );
+    }
+
+    #[test]
+    fn custom_terminal_path_preserves_inherited_order_and_appends_missing_dirs() {
+        let inherited = vec![
+            PathBuf::from("/Users/dev/custom/bin"),
+            PathBuf::from("/usr/bin"),
+            PathBuf::from("/opt/homebrew/bin"),
+            PathBuf::from("/bin"),
+        ];
+        assert!(!is_minimal_launchd_path(&inherited));
+
+        let preferred = vec![
+            PathBuf::from("/opt/homebrew/bin"),
+            PathBuf::from("/usr/local/bin"),
+            PathBuf::from("/Users/dev/.cargo/bin"),
+        ];
+        let system = vec![
+            PathBuf::from("/usr/bin"),
+            PathBuf::from("/bin"),
+            PathBuf::from("/usr/sbin"),
+            PathBuf::from("/sbin"),
+        ];
+
+        let composed = compose_macos_path_entries(inherited, preferred, system);
+        assert_eq!(
+            composed,
+            vec![
+                PathBuf::from("/Users/dev/custom/bin"),
+                PathBuf::from("/usr/bin"),
+                PathBuf::from("/opt/homebrew/bin"),
+                PathBuf::from("/bin"),
+                PathBuf::from("/usr/local/bin"),
+                PathBuf::from("/Users/dev/.cargo/bin"),
+                PathBuf::from("/usr/sbin"),
+                PathBuf::from("/sbin"),
+            ]
+        );
+    }
+
+    #[test]
+    fn semver_sorting_orders_versions_descending_not_lexicographically() {
+        let mut versions = [
+            "v9.11.2",
+            "v22.2.0",
+            "v18.20.4",
+            "custom",
+            "v22.14.0-rc.1",
+            "v22.14.0",
+            "v22.14.0-rc.2",
+            "v20.18.1",
+        ];
+        versions.sort_by(|a, b| compare_semver_desc(a, b));
+        assert_eq!(
+            versions,
+            [
+                "v22.14.0",
+                "v22.14.0-rc.2",
+                "v22.14.0-rc.1",
+                "v22.2.0",
+                "v20.18.1",
+                "v18.20.4",
+                "v9.11.2",
+                "custom",
+            ]
+        );
+    }
+
+    #[test]
+    fn fnm_bins_prefers_aliases_default_bin_then_descending_semver_node_versions() {
+        let root = tempfile::tempdir().unwrap();
+        let default_bin = root.path().join("aliases/default/bin");
+        let v9 = root.path().join("node-versions/v9.11.2/installation/bin");
+        let v20 = root.path().join("node-versions/v20.18.1/installation/bin");
+        let v22_2 = root.path().join("node-versions/v22.2.0/installation/bin");
+        let v22_14 = root.path().join("node-versions/v22.14.0/installation/bin");
+        for dir in [&default_bin, &v9, &v20, &v22_2, &v22_14] {
+            fs::create_dir_all(dir).unwrap();
+        }
+
+        let bins = collect_fnm_bins(root.path());
+        assert_eq!(bins, vec![default_bin, v22_14, v22_2, v20, v9]);
+    }
+
+    #[test]
+    fn nvm_bins_prefers_current_then_alias_default_then_descending_semver_versions() {
+        let nvm = tempfile::tempdir().unwrap();
+        let current_bin = nvm.path().join("current/bin");
+        let v9 = nvm.path().join("versions/node/v9.11.2/bin");
+        let v20_11 = nvm.path().join("versions/node/v20.11.0/bin");
+        let v20_18 = nvm.path().join("versions/node/v20.18.1/bin");
+        let v22_14 = nvm.path().join("versions/node/v22.14.0/bin");
+        for dir in [&current_bin, &v9, &v20_11, &v20_18, &v22_14] {
+            fs::create_dir_all(dir).unwrap();
+        }
+        let alias_dir = nvm.path().join("alias");
+        fs::create_dir_all(alias_dir.join("lts")).unwrap();
+        fs::write(alias_dir.join("default"), "lts/iron\n").unwrap();
+        fs::write(alias_dir.join("lts/iron"), "20\n").unwrap();
+
+        let bins = collect_nvm_bins(nvm.path());
+        // Deduplication happens in compose_macos_path_entries; verify resolved default precedes newest fallback.
+        let deduped = compose_macos_path_entries(Vec::new(), bins, Vec::new());
+        assert_eq!(deduped, vec![current_bin, v20_18, v22_14, v20_11, v9]);
+    }
+}

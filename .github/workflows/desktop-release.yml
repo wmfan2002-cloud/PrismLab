@@ -1,0 +1,496 @@
+name: Desktop release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      build_windows:
+        description: 'Build Windows x64 NSIS installer'
+        required: false
+        type: boolean
+        default: true
+      build_linux:
+        description: 'Build Linux x86_64 CLI tarball, .deb, and .AppImage'
+        required: false
+        type: boolean
+        default: true
+      build_macos:
+        description: 'Build macOS Apple Silicon and Intel .dmg packages'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Validate release versions and tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.versions.outputs.version }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Prepare fixed Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.20.0'
+      - name: Verify release versions match across manifests and tag
+        id: versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(node -e '
+            const fs = require("fs");
+            const readCargo = (path) => {
+              const match = fs.readFileSync(path, "utf8").match(/^version\s*=\s*"([^"]+)"/m);
+              if (!match) throw new Error(`Missing version in ${path}`);
+              return match[1];
+            };
+            const versions = {
+              "Cargo.toml": readCargo("Cargo.toml"),
+              "desktop/package.json": JSON.parse(fs.readFileSync("desktop/package.json", "utf8")).version,
+              "desktop/src-tauri/Cargo.toml": readCargo("desktop/src-tauri/Cargo.toml"),
+              "desktop/src-tauri/tauri.conf.json": JSON.parse(fs.readFileSync("desktop/src-tauri/tauri.conf.json", "utf8")).version,
+            };
+            const unique = [...new Set(Object.values(versions))];
+            if (unique.length !== 1 || !/^\d+\.\d+\.\d+$/.test(unique[0])) {
+              console.error("Version mismatch or invalid semver across release manifests:", versions);
+              process.exit(1);
+            }
+            console.log(unique[0]);
+          ')
+          echo "Validated release version: ${VERSION}"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match workspace version v${VERSION}" >&2
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+
+  windows:
+    name: Windows x64 installer
+    needs: preflight
+    if: github.event_name != 'workflow_dispatch' || inputs.build_windows
+    runs-on: windows-2022
+    timeout-minutes: 75
+    env:
+      RUSTUP_TOOLCHAIN: '1.90.0'
+      RUSTFLAGS: '-C target-feature=+crt-static'
+      PRISMLAB_BUILD_JOBS: '4'
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Prepare fixed Rust toolchain
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.90.0 --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup target add --toolchain 1.90.0 x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Prepare fixed Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.20.0'
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            desktop/package-lock.json
+      - name: Fetch locked Rust dependencies
+        shell: pwsh
+        run: |
+          cargo fetch --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo fetch --manifest-path desktop/src-tauri/Cargo.toml --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install locked npm dependencies
+        shell: pwsh
+        run: |
+          npm --prefix web ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm --prefix desktop ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build release service binaries and Web assets
+        shell: pwsh
+        run: npm --prefix desktop run prepare:app -- --release
+      - name: Run desktop Rust and script tests
+        shell: pwsh
+        run: |
+          cargo test --manifest-path desktop/src-tauri/Cargo.toml --locked --offline
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm --prefix desktop test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build Windows x64 installer
+        shell: pwsh
+        run: npm --prefix desktop run bundle
+      - name: Verify static MSVC CRT linkage (no VCRUNTIME140 dependency)
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          if (-not (Test-Path $vswhere)) {
+            throw "vswhere.exe not found at $vswhere"
+          }
+          $vsPath = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1)
+          if (-not $vsPath) {
+            $vsPath = (& $vswhere -latest -products * -property installationPath | Select-Object -First 1)
+          }
+          if (-not $vsPath) {
+            throw 'Visual Studio installation not found via vswhere.exe'
+          }
+          $vsPath = $vsPath.Trim()
+          $dumpbin = Get-ChildItem -Path (Join-Path $vsPath 'VC\Tools\MSVC') -Filter dumpbin.exe -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match 'Hostx64\\x64\\dumpbin\.exe$' } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $dumpbin) {
+            throw "dumpbin.exe not found under $vsPath\VC\Tools\MSVC"
+          }
+          Write-Host "Using dumpbin: $dumpbin"
+
+          $binaries = @(
+            'desktop/src-tauri/target/release/prismlab-desktop.exe',
+            'desktop/src-tauri/binaries/prismlab-web-x86_64-pc-windows-msvc.exe',
+            'desktop/src-tauri/binaries/prismlab-bridge-x86_64-pc-windows-msvc.exe'
+          )
+          foreach ($bin in $binaries) {
+            if (-not (Test-Path $bin)) {
+              throw "Expected binary missing for static CRT check: $bin"
+            }
+            $output = & $dumpbin /dependents $bin 2>&1
+            if ($LASTEXITCODE -ne 0) {
+              throw "dumpbin /dependents failed for $bin"
+            }
+            $text = ($output | Out-String)
+            if ($text -match 'VCRUNTIME140') {
+              Write-Host $text
+              throw "Dynamic MSVC CRT dependency (VCRUNTIME140) detected in $bin"
+            }
+            Write-Host "Verified static CRT (no VCRUNTIME140): $bin"
+          }
+      - name: Stage installer
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          $installer = "desktop/src-tauri/target/release/bundle/nsis/PrismLab_$($env:VERSION)_x64-setup.exe"
+          if (-not (Test-Path $installer)) {
+            throw "Expected installer was not created: $installer"
+          }
+          $stageDir = Join-Path $env:RUNNER_TEMP 'prismlab-release-assets'
+          New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+          Copy-Item $installer $stageDir
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: PrismLab-Windows-x86_64
+          path: ${{ runner.temp }}/prismlab-release-assets/*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  linux:
+    name: Linux x86_64 CLI and desktop release
+    needs: preflight
+    if: github.event_name != 'workflow_dispatch' || inputs.build_linux
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: '1.90.0'
+      CARGO_TERM_COLOR: always
+      PRISMLAB_BUILD_JOBS: '4'
+      CARGO_PROFILE_RELEASE_STRIP: symbols
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Install Linux Tauri 2 build dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf
+      - name: Prepare fixed Rust toolchain
+        shell: bash
+        run: rustup toolchain install 1.90.0 --profile minimal
+      - name: Prepare fixed Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.20.0'
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            desktop/package-lock.json
+      - name: Install locked npm dependencies
+        shell: bash
+        run: |
+          npm --prefix web ci
+          npm --prefix desktop ci
+      - name: Fetch locked Cargo dependencies
+        shell: bash
+        run: |
+          cargo fetch --locked
+          cargo fetch --manifest-path desktop/src-tauri/Cargo.toml --locked
+      - name: Build release service binaries and Web assets
+        shell: bash
+        run: npm --prefix desktop run prepare:app -- --release
+      - name: Run desktop Rust and script tests
+        shell: bash
+        run: |
+          cargo test --manifest-path desktop/src-tauri/Cargo.toml --locked --offline
+          npm --prefix desktop test
+      - name: Package Linux CLI tarball
+        shell: bash
+        run: |
+          node --test scripts/package-linux-cli.test.mjs
+          node scripts/package-linux-cli.mjs \
+            --service-dir target/desktop-service/release \
+            --web-dir target/desktop-web \
+            --output-dir target/linux-release
+      - name: Smoke-test extracted CLI tarball
+        shell: bash
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          TMP_EXTRACT=$(mktemp -d)
+          trap 'rm -rf "$TMP_EXTRACT"' EXIT
+          tar -xzf "target/linux-release/PrismLab_${VERSION}_linux_x86_64-cli.tar.gz" -C "$TMP_EXTRACT"
+          CLI_ROOT=$(find "$TMP_EXTRACT" -mindepth 1 -maxdepth 1 -type d)
+          test -n "$CLI_ROOT"
+          (
+            cd "$CLI_ROOT"
+            test -x ./bin/prismlab-web
+            test -x ./bin/prismlab-bridge
+            test -L ./bin/prismlab
+            test -x ./install.sh
+            test -f ./share/prismlab/web/index.html
+            ./bin/prismlab --version
+            ./bin/prismlab --help
+          )
+      - name: Build Linux desktop installers (.deb and .AppImage)
+        shell: bash
+        env:
+          NO_STRIP: 'true'
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: npm --prefix desktop run bundle -- --bundles deb,appimage
+      - name: Stage Linux release artifacts
+        shell: bash
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          ARTIFACTS_DIR="$RUNNER_TEMP/prismlab-release-assets"
+          rm -rf "$ARTIFACTS_DIR"
+          mkdir -p "$ARTIFACTS_DIR"
+          cp "target/linux-release/PrismLab_${VERSION}_linux_x86_64-cli.tar.gz" "$ARTIFACTS_DIR/"
+          find desktop/src-tauri/target/release/bundle -type f \( -name '*.deb' -o -name '*.AppImage' \) -exec cp -t "$ARTIFACTS_DIR/" {} +
+          ls -la "$ARTIFACTS_DIR"
+          test -f "$ARTIFACTS_DIR/PrismLab_${VERSION}_linux_x86_64-cli.tar.gz"
+          test -n "$(find "$ARTIFACTS_DIR" -maxdepth 1 -name '*.deb' -print -quit)"
+          test -n "$(find "$ARTIFACTS_DIR" -maxdepth 1 -name '*.AppImage' -print -quit)"
+      - name: Upload Linux release artifacts
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: PrismLab-Linux-x86_64
+          path: ${{ runner.temp }}/prismlab-release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+
+  macos:
+    name: macOS ${{ matrix.arch }} disk image
+    needs: preflight
+    if: github.event_name != 'workflow_dispatch' || inputs.build_macos
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            os: macos-15
+            rust_target: aarch64-apple-darwin
+            lipo_arch: arm64
+            deployment_target: '11.0'
+          - arch: x86_64
+            os: macos-15-intel
+            rust_target: x86_64-apple-darwin
+            lipo_arch: x86_64
+            deployment_target: '10.15'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: '1.90.0'
+      PRISMLAB_BUILD_JOBS: '4'
+      CARGO_PROFILE_RELEASE_STRIP: symbols
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment_target }}
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Prepare fixed Rust toolchain
+        shell: bash
+        run: |
+          rustup toolchain install 1.90.0 --profile minimal
+          rustup target add --toolchain 1.90.0 ${{ matrix.rust_target }}
+      - name: Prepare fixed Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.20.0'
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            desktop/package-lock.json
+      - name: Fetch locked Rust dependencies
+        shell: bash
+        run: |
+          cargo fetch --locked
+          cargo fetch --manifest-path desktop/src-tauri/Cargo.toml --locked
+      - name: Install locked npm dependencies
+        shell: bash
+        run: |
+          npm --prefix web ci
+          npm --prefix desktop ci
+      - name: Build release service binaries and Web assets
+        shell: bash
+        run: npm --prefix desktop run prepare:app -- --release
+      - name: Run desktop Rust and script tests
+        shell: bash
+        run: |
+          cargo test --manifest-path desktop/src-tauri/Cargo.toml --locked --offline
+          npm --prefix desktop test
+      - name: Build unsigned macOS disk image
+        shell: bash
+        run: npm --prefix desktop run bundle:macos
+      - name: Verify and stage architecture-specific disk image
+        shell: bash
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+          MATRIX_ARCH: ${{ matrix.arch }}
+          LIPO_ARCH: ${{ matrix.lipo_arch }}
+        run: |
+          set -euo pipefail
+          dmg=$(find desktop/src-tauri/target/release/bundle/dmg -maxdepth 1 -name '*.dmg' -print -quit)
+          test -n "$dmg"
+          hdiutil verify "$dmg"
+          mountpoint="$RUNNER_TEMP/prismlab-dmg"
+          mkdir -p "$mountpoint"
+          hdiutil attach "$dmg" -readonly -nobrowse -mountpoint "$mountpoint"
+          trap 'hdiutil detach "$mountpoint" -quiet || hdiutil detach "$mountpoint" -force -quiet || true' EXIT
+          app="$mountpoint/PrismLab.app"
+          test -d "$app"
+          for bin in PrismLab prismlab-web prismlab-bridge; do
+            test -x "$app/Contents/MacOS/$bin"
+            lipo -verify_arch "$LIPO_ARCH" "$app/Contents/MacOS/$bin"
+          done
+          test -f "$app/Contents/Resources/web/index.html"
+          mkdir -p "$RUNNER_TEMP/prismlab-release-assets"
+          cp "$dmg" "$RUNNER_TEMP/prismlab-release-assets/PrismLab_${VERSION}_${MATRIX_ARCH}.dmg"
+      - name: Upload macOS disk image artifact
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: PrismLab-macOS-${{ matrix.arch }}
+          path: ${{ runner.temp }}/prismlab-release-assets/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+  assemble:
+    name: Assemble combined manifest and draft release
+    needs: [preflight, windows, linux, macos]
+    if: ${{ !failure() && !cancelled() && (needs.windows.result == 'success' || needs.linux.result == 'success' || needs.macos.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Prepare fixed Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.20.0'
+      - name: Download all platform packages
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: PrismLab-*
+          path: release-assets
+          merge-multiple: true
+      - name: Generate update manifests and checksums
+        shell: bash
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          ls -la release-assets
+          node desktop/scripts/generate-update-manifest.mjs \
+            --artifacts-dir release-assets \
+            --output-dir release-assets \
+            --release-page-url "https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VERSION}" \
+            --changelog-file CHANGELOG.md
+          cat release-assets/SHA256SUMS.txt
+      - name: Upload combined release bundle
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: PrismLab-Release-Bundle
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Create draft GitHub Release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release ${tag} already exists on ${GITHUB_REPOSITORY}; refusing to overwrite or mutate the existing release."
+            echo "The verified combined bundle is available in the PrismLab-Release-Bundle workflow artifact."
+            exit 0
+          fi
+          notes_file="$RUNNER_TEMP/release-notes.md"
+          node -e '
+            const fs = require("fs");
+            const manifest = JSON.parse(fs.readFileSync("release-assets/latest.json", "utf8"));
+            const notes = typeof manifest.notes === "string" ? manifest.notes.trim() : "";
+            if (notes) fs.writeFileSync(process.argv[1], notes + "\n", "utf8");
+          ' "$notes_file"
+          if [ -s "$notes_file" ]; then
+            gh release create "$tag" release-assets/* \
+              --draft \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "PrismLab ${tag}" \
+              --notes-file "$notes_file" \
+              --verify-tag
+          else
+            gh release create "$tag" release-assets/* \
+              --draft \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "PrismLab ${tag}" \
+              --generate-notes \
+              --verify-tag
+          fi

@@ -40,7 +40,7 @@ struct SystemExecutablePicker;
 
 impl ExecutablePickerBackend for SystemExecutablePicker {
     fn supported(&self) -> bool {
-        cfg!(windows)
+        cfg!(any(windows, target_os = "macos"))
     }
 
     fn pick(&self) -> Result<Option<PathBuf>, PickerFailure> {
@@ -52,9 +52,62 @@ impl ExecutablePickerBackend for SystemExecutablePicker {
                 .add_filter("所有文件", &["*"])
                 .pick_file())
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        {
+            pick_macos_executable()
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
         Err(PickerFailure::Unavailable)
     }
+}
+
+#[cfg(target_os = "macos")]
+fn pick_macos_executable() -> Result<Option<PathBuf>, PickerFailure> {
+    use std::process::{Command, Stdio};
+
+    const SCRIPT: &str = r#"on run argv
+    POSIX path of (choose file with prompt (item 1 of argv))
+end run"#;
+
+    let output = Command::new("/usr/bin/osascript")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .env("LC_ALL", "C")
+        .arg("-e")
+        .arg(SCRIPT)
+        .arg("--")
+        .arg("选择 Agent 可执行文件 — PrismLab")
+        .output()
+        .map_err(|_| PickerFailure::Unavailable)?;
+
+    parse_macos_file_output(output.status.success(), &output.stdout, &output.stderr)
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn parse_macos_file_output(
+    success: bool,
+    stdout: &[u8],
+    stderr: &[u8],
+) -> Result<Option<PathBuf>, PickerFailure> {
+    if !success {
+        if String::from_utf8_lossy(stderr).contains("-128") {
+            return Ok(None);
+        }
+        return Err(PickerFailure::Unavailable);
+    }
+    let text = std::str::from_utf8(stdout).map_err(|_| PickerFailure::InvalidFile)?;
+    let trimmed = text.trim_end_matches(['\r', '\n']);
+    if trimmed.is_empty() || trimmed.contains('\0') || !trimmed.starts_with('/') {
+        return Err(PickerFailure::InvalidFile);
+    }
+    let normalized = trimmed.trim_end_matches('/');
+    let normalized = if normalized.is_empty() {
+        "/"
+    } else {
+        normalized
+    };
+    Ok(Some(PathBuf::from(normalized)))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -466,5 +519,38 @@ mod tests {
         complete.send(Ok(Some(cargo_toml))).unwrap();
         assert_eq!(picker.read("waiting").unwrap(), cancelled);
         picker.close();
+    }
+
+    #[test]
+    fn parses_osascript_file_paths_cancellations_and_errors() {
+        assert_eq!(
+            parse_macos_file_output(true, b"/opt/homebrew/bin/claude\n", b"").unwrap(),
+            Some(PathBuf::from("/opt/homebrew/bin/claude"))
+        );
+        assert_eq!(
+            parse_macos_file_output(true, b"/\n", b"").unwrap(),
+            Some(PathBuf::from("/"))
+        );
+        assert_eq!(
+            parse_macos_file_output(false, b"", b"execution error: User canceled. (-128)\n")
+                .unwrap(),
+            None
+        );
+        assert!(matches!(
+            parse_macos_file_output(false, b"", b"execution error: Not authorized (-1743)\n"),
+            Err(PickerFailure::Unavailable)
+        ));
+        for invalid in [
+            b"".as_slice(),
+            b"\r\n".as_slice(),
+            b"relative/bin\n".as_slice(),
+            b"/usr/local/bin/\0bad\n".as_slice(),
+            &[0xff, 0xfe],
+        ] {
+            assert!(matches!(
+                parse_macos_file_output(true, invalid, b""),
+                Err(PickerFailure::InvalidFile)
+            ));
+        }
     }
 }

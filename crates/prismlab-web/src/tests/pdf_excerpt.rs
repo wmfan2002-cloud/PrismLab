@@ -1,6 +1,59 @@
 use super::*;
 use prismlab_application::{EvidenceLocation, MaterialRef, PdfEvidenceBbox, PdfTextStatus};
 
+#[cfg(target_os = "macos")]
+#[test]
+fn macos_pdf_memory_guard_rejects_excess_and_incomplete_samples() {
+    let reading = |state, memory_bytes| ProcessResourceReading {
+        source: "macos_process_group_ps",
+        state,
+        observed_at_ms: Some(1),
+        cpu_percent: None,
+        memory_bytes,
+        sample_interval_ms: None,
+        process_count: 1,
+        uncertain_process_count: 0,
+        list_truncated: false,
+        processes: Vec::new(),
+    };
+
+    assert_eq!(
+        check_macos_memory_limit(
+            &reading(ProcessResourceState::Observed, Some(512 * 1024 * 1024)),
+            512 * 1024 * 1024,
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        check_macos_memory_limit(
+            &reading(ProcessResourceState::Observed, Some(513 * 1024 * 1024)),
+            512 * 1024 * 1024,
+        ),
+        Err(PdfEvidenceError::MemoryLimit)
+    );
+    assert_eq!(
+        check_macos_memory_limit(
+            &reading(ProcessResourceState::Partial, None),
+            512 * 1024 * 1024
+        ),
+        Err(PdfEvidenceError::LimitsUnavailable)
+    );
+    assert_eq!(
+        check_macos_memory_limit(
+            &reading(ProcessResourceState::NotObserved, None),
+            512 * 1024 * 1024
+        ),
+        Err(PdfEvidenceError::LimitsUnavailable)
+    );
+    assert_eq!(
+        check_macos_memory_limit(
+            &reading(ProcessResourceState::Ended, None),
+            512 * 1024 * 1024
+        ),
+        Ok(())
+    );
+}
+
 fn page(text: &str) -> VerifiedPage {
     VerifiedPage {
         owner: MaterialEvidenceOwner {

@@ -63,13 +63,25 @@ fn pdf_helper_environment_clear_is_opt_in_and_explicit_overrides_still_work() {
     }
 }
 
-#[cfg(any(windows, unix))]
+#[cfg(any(windows, all(unix, not(target_os = "macos"))))]
 #[test]
 fn pdf_helper_memory_limit_is_effective_and_reconfiguration_is_refused() {
     let output = capture_output(spec("memory"), Duration::from_secs(5), 4096).unwrap();
     assert!(output.exit.success);
     let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(value["allocation_refused"], true);
+    let output = capture_output(spec("idempotent"), Duration::from_secs(5), 4096).unwrap();
+    assert!(output.exit.success);
+    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(value["same"], true);
+    assert_eq!(value["different_rejected"], true);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn macos_pdf_helper_limit_configuration_is_idempotent() {
+    // Darwin's RLIMIT_AS is not a reliable memory cap. The owning service
+    // enforces the same RSS limit from its dedicated process-group sampler.
     let output = capture_output(spec("idempotent"), Duration::from_secs(5), 4096).unwrap();
     assert!(output.exit.success);
     let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();

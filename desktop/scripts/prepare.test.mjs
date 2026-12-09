@@ -191,3 +191,36 @@ test('Linux Tauri overlay declares deb/appimage targets and tracked hicolor icon
     );
   }
 });
+
+test('macOS Tauri overlay declares dmg target, bundle metadata, and tracked icns icon', () => {
+  const macosConf = JSON.parse(
+    readFileSync(new URL('../src-tauri/tauri.macos.conf.json', import.meta.url), 'utf8'),
+  );
+  assert.deepEqual(macosConf.bundle.targets, ['dmg']);
+  assert.equal(macosConf.bundle.category, 'DeveloperTool');
+  assert.equal(macosConf.bundle.shortDescription, 'Local-first multi-agent collaboration workbench');
+  assert.equal(
+    macosConf.bundle.longDescription,
+    'PrismLab orchestrates locally installed coding agents in a shared local workspace.',
+  );
+  assert.equal(macosConf.bundle.macOS.minimumSystemVersion, '10.15');
+  assert.deepEqual(macosConf.bundle.icon, ['icons/icon.icns']);
+
+  const gitignoreLines = readFileSync(new URL('../.gitignore', import.meta.url), 'utf8')
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line && !line.startsWith('#'));
+  const tauriDir = fileURLToPath(new URL('../src-tauri/', import.meta.url));
+
+  for (const iconRel of macosConf.bundle.icon) {
+    const iconPath = join(tauriDir, iconRel);
+    assert.ok(existsSync(iconPath), `missing icon file: ${iconRel}`);
+    const stat = lstatSync(iconPath);
+    assert.ok(stat.isFile() && !stat.isSymbolicLink(), `icon must be a regular file: ${iconRel}`);
+    const expectedNegation = `!/src-tauri/${iconRel}`;
+    assert.ok(
+      gitignoreLines.includes(expectedNegation),
+      `desktop/.gitignore must unignore ${expectedNegation}`,
+    );
+  }
+});

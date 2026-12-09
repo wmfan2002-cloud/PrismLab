@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [Unreleased]
+
+### Added
+- **macOS Desktop Support**: Added native Apple Silicon (`aarch64`) and Intel (`x86_64`) `.dmg` desktop builds with macOS file pickers, notification activation, keep-awake behavior, login-terminal handoff, process resource reporting, and DMG bundle verification.
+- **Unified 3-OS Release Pipeline**: Consolidated Windows x64, Linux x86_64 (`.deb`, `.AppImage`, and standalone CLI `.tar.gz`), and macOS (`aarch64` and `x86_64` `.dmg`) builds into a single tag/dispatch release workflow that validates manifest versions, static Windows CRT linkage, CLI tarballs, and DMG binaries, generates combined `latest.json` / `changelog.json` / `SHA256SUMS.txt`, and creates draft GitHub Releases for mirror verification before publication.
+
+### Fixed
+- **macOS PDF Helper Limits & Runtime Reliability**: Replaced ineffective Darwin address-space limits with parent-monitored process-group RSS enforcement while retaining CPU limits, and aligned macOS desktop lifecycle and packaging metadata with Windows and Linux.
+- **In-App Updater Cleanup & Manifest Safety**: Added automatic startup cleanup of stale downloaded installers/temp files and hardened update-manifest generation with native macOS `.dmg` discovery, independent single-architecture flags, inode-based same-file detection, and atomic staging copies.
+
+---
+
 ## [0.2.12] - 2026-12-08 - Reliable Model Switching, Grok Build Isolation & Interactive Chat Cards
 
 ### Added

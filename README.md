@@ -58,7 +58,7 @@ PrismLab drives the coding agents already installed on your machine through nati
 - **On-Demand Skills & MCP Resource Library**: Curated skills and approved MCP servers load selectively per task instead of bloating every session's context window.
 - **Progressive Reasoning Spectrum & Customizable Visuals**: Luminous 5-stage effort slider (`off` → `low` → `medium` → `high` → `xhigh` → `max` / `ultracode`), 4 light/dark themes, and opt-in visual FX (Composer Skins, Activity Trails, Sidebar Beams, 3D Progress Orb).
 - **Task Center, Automations & Team Presets**: Track plans, active runs, token/cost guardrails, reusable team templates, and scheduled checks from a single view.
-- **Built-In Update Checker**: Quiet background update checks via `https://prismlab.wmxs.tech/updates/latest.json` with in-app SHA-256 verified installer downloads and full version changelog viewing.
+- **Built-In Update Checker**: Quiet background checks against `https://prismlab.wmxs.tech/updates/latest.json`, with in-app SHA-256 verified downloads and full version changelog viewing.
 
 ---
 
@@ -89,7 +89,14 @@ Download the latest standalone installer (**v0.2.12** — statically linked, no 
   prismlab # starts the local workbench in the current directory (or pass --port / workspace path)
   ```
 
-> **macOS (Apple Silicon & Intel `.dmg`)** is currently in progress.
+### macOS Desktop App (Apple Silicon & Intel)
+
+Native unsigned `.dmg` packaging for both Apple Silicon and Intel is merged on `main` and ships starting with the next release alongside Windows x64 and Linux x86_64 via the unified release workflow:
+
+- **Apple Silicon (M1 and newer):** `PrismLab_<version>_aarch64.dmg`
+- **Intel:** `PrismLab_<version>_x86_64.dmg`
+
+Open the DMG and drag **PrismLab** into **Applications**. These builds are distributed outside the App Store and are not signed with an Apple Developer ID or notarized. On macOS 15+, attempt to launch **PrismLab** once, dismiss the Gatekeeper alert, then open **System Settings → Privacy & Security** and click **Open Anyway** (alternatively, run `xattr -dr com.apple.quarantine /Applications/PrismLab.app` in Terminal). `SHA256SUMS.txt` is published with every release for verification.
 
 ### Get Started in 3 Steps
 
@@ -137,6 +144,24 @@ Generate update manifests (`latest.json`, `changelog.json`, `SHA256SUMS.txt`):
 npm --prefix desktop run manifest -- --changelog-file ../CHANGELOG.md
 ```
 
+### Build macOS `.dmg`
+
+Prerequisites on macOS: **Xcode Command Line Tools** (`xcode-select --install`), **Rust `1.90.0`** (`rustup toolchain install 1.90.0`), and **Node.js `22+`**.
+
+Fetch locked Rust dependencies, install Web and desktop npm dependencies, and build for your Mac's native architecture:
+
+```bash
+cargo fetch --locked
+cargo fetch --manifest-path desktop/src-tauri/Cargo.toml --locked
+npm --prefix web ci
+npm --prefix desktop ci
+npm --prefix desktop run bundle:macos
+```
+
+(`npm --prefix desktop run bundle` also works on macOS because Tauri 2 automatically loads `src-tauri/tauri.macos.conf.json`.)
+
+The unified release workflow builds Windows x64, Linux x86_64, and macOS (Apple Silicon and Intel) packages on matching GitHub-hosted runners and creates a draft release for mirror verification before publication. Developer ID signing and Apple notarization are not configured.
+
 ---
 
 ## Architecture
@@ -158,7 +183,7 @@ npm --prefix desktop run manifest -- --changelog-file ../CHANGELOG.md
 
 - [ ] **Multi-Language (i18n) Support** — Full UI internationalization starting with **English** and **Simplified Chinese**, plus an extensible locale pack architecture for community translations.
 - [x] **Linux Desktop & CLI Releases** — Native x86_64 `.deb`, `.AppImage`, and standalone CLI server tarball (`.tar.gz`, GLIBC 2.34+) shipped alongside Windows x64.
-- [ ] **macOS Desktop Installers** — Native `.dmg` (Apple Silicon & Intel) release pipeline currently in progress.
+- [ ] **macOS Desktop Releases** — Unsigned Apple Silicon and Intel `.dmg` support is merged on `main` and ships starting with the next release alongside Windows x64 and Linux x86_64.
 - [ ] **Deeper ACP / MCP Ecosystem & Workflow Packs** — Expanded domain templates for scientific research, literature review, experiment ledgers, and engineering reviews.
 - [ ] **Optional Remote Workspace & Compute Bridges** — Connect local PrismLab teams to remote GPU/Linux servers cleanly.
 - [ ] **Mobile Companion** — Monitor running multi-agent sessions and approve actions on the go.

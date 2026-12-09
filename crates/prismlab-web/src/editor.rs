@@ -56,6 +56,39 @@ pub(crate) fn routes() -> Router<Arc<Projects>> {
         .route("/api/v1/projects/{project}/git-log", get(git_log))
 }
 
+#[cfg(target_os = "macos")]
+fn macos_editor_bundle_candidates(id: &str) -> Vec<PathBuf> {
+    let (bundle, commands): (&'static str, &'static [&'static str]) = match id {
+        "code" => ("Visual Studio Code.app", &["code"]),
+        "code-insiders" => (
+            "Visual Studio Code - Insiders.app",
+            &["code-insiders", "code"],
+        ),
+        "cursor" => ("Cursor.app", &["cursor"]),
+        "windsurf" => ("Windsurf.app", &["windsurf"]),
+        "codium" => ("VSCodium.app", &["codium"]),
+        _ => return Vec::new(),
+    };
+    let mut applications = vec![PathBuf::from("/Applications")];
+    if let Some(home) = std::env::var_os("HOME").map(PathBuf::from)
+        && home.is_absolute()
+    {
+        applications.push(home.join("Applications"));
+    }
+    applications
+        .into_iter()
+        .flat_map(|root| {
+            let bin_dir = root
+                .join(bundle)
+                .join("Contents")
+                .join("Resources")
+                .join("app")
+                .join("bin");
+            commands.iter().map(move |command| bin_dir.join(command))
+        })
+        .collect()
+}
+
 #[derive(Debug, Clone)]
 struct Editor {
     id: &'static str,
@@ -141,6 +174,12 @@ fn installed() -> Vec<Editor> {
                     ]
                 })
                 .find(|path| path.is_file());
+            #[cfg(target_os = "macos")]
+            let executable = executable.or_else(|| {
+                macos_editor_bundle_candidates(id)
+                    .into_iter()
+                    .find(|path| path.is_file())
+            });
             executable.map(|executable| {
                 #[cfg(windows)]
                 let _ = executable;
@@ -1452,6 +1491,22 @@ fn format_wt_directory_args(win_dir: &str) -> Result<String, ApiError> {
     // ShellExecute receives the working directory separately. A fixed relative
     // argument never enters Windows Terminal's semicolon command grammar.
     Ok("-d .".to_owned())
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod macos_editor_tests {
+    use super::{PathBuf, macos_editor_bundle_candidates};
+
+    #[test]
+    fn code_insiders_bundle_candidates_include_both_cli_names() {
+        let candidates = macos_editor_bundle_candidates("code-insiders");
+        assert!(candidates.contains(&PathBuf::from(
+            "/Applications/Visual Studio Code - Insiders.app/Contents/Resources/app/bin/code-insiders"
+        )));
+        assert!(candidates.contains(&PathBuf::from(
+            "/Applications/Visual Studio Code - Insiders.app/Contents/Resources/app/bin/code"
+        )));
+    }
 }
 
 #[cfg(all(test, windows))]

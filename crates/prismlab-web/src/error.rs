@@ -250,9 +250,9 @@ impl From<crate::pdf_evidence::PdfEvidenceError> for ApiError {
                 StatusCode::CONFLICT,
                 "PDF快照与捕获内容不一致，无法准备精确引用。",
             ),
-            E::SourceTooLarge | E::PageLimit | E::OutputLimit => (
+            E::SourceTooLarge | E::PageLimit | E::OutputLimit | E::MemoryLimit => (
                 StatusCode::UNPROCESSABLE_ENTITY,
-                "PDF输入、页数或提取结果超过本次取证限制。",
+                "PDF输入、页数、内存或提取结果超过本次取证限制。",
             ),
             E::NotPdf | E::Encrypted | E::InvalidPdf | E::ExtractionFailed => (
                 StatusCode::UNPROCESSABLE_ENTITY,

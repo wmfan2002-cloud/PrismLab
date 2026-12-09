@@ -412,8 +412,8 @@ fn plan_view(
             preview.instruction = Some(plan.instruction.into());
             preview.source_url = Some(plan.source_url.into());
             preview.checked_at = Some(plan.checked_at.into());
-            preview.supported = cfg!(windows);
-            if !cfg!(windows) {
+            preview.supported = cfg!(any(windows, target_os = "macos"));
+            if !preview.supported {
                 preview.code = Some("login_terminal_platform_unavailable".into());
                 preview.detail =
                     Some("此系统的登录终端入口尚未接入，请复制命令在原生终端中完成登录。".into());
@@ -661,7 +661,7 @@ fn dispatch_expired() -> ApiError {
     ApiError {
         status: StatusCode::SERVICE_UNAVAILABLE,
         code: "login_terminal_dispatch_busy",
-        message: "Windows 登录终端启动任务未在整调用期限内开始，打开请求没有送出。",
+        message: "登录终端启动任务未在整调用期限内开始，打开请求没有送出。",
     }
 }
 
@@ -885,11 +885,305 @@ try {{
     Ok(())
 }
 
-#[cfg(not(windows))]
+#[cfg(any(target_os = "macos", test))]
+fn shell_quote(raw: &std::ffi::OsStr) -> Result<String, ApiError> {
+    let value = raw.to_str().ok_or_else(ApiError::invalid)?;
+    if value.contains('\0') {
+        return Err(ApiError::invalid());
+    }
+    Ok(format!("'{}'", value.replace('\'', "'\\''")))
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn sanitize_terminal_preview(raw: &str) -> String {
+    use std::fmt::Write as _;
+
+    let mut sanitized = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        match ch {
+            '\r' | '\n' | '\t' => sanitized.push(' '),
+            c if c.is_control() => {
+                let _ = write!(sanitized, "\\u{{{:x}}}", c as u32);
+            }
+            _ => sanitized.push(ch),
+        }
+    }
+    sanitized
+}
+
+#[cfg(target_os = "macos")]
+fn macos_login_script_dir() -> Result<PathBuf, ApiError> {
+    use std::{fs, os::unix::fs::PermissionsExt, time::SystemTime};
+
+    const STALE_SCRIPT_AGE: Duration = Duration::from_secs(60 * 60);
+
+    let dir = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .filter(|home| home.is_absolute())
+        .map(|home| {
+            home.join("Library")
+                .join("Caches")
+                .join("org.prismlab.desktop")
+                .join("login-terminal")
+        })
+        .unwrap_or_else(|| {
+            std::env::temp_dir().join(format!("prismlab-login-{}", std::process::id()))
+        });
+
+    fs::create_dir_all(&dir).map_err(|_| ApiError::storage())?;
+    let metadata = fs::symlink_metadata(&dir).map_err(|_| ApiError::storage())?;
+    if metadata.file_type().is_symlink() || !metadata.is_dir() {
+        return Err(ApiError::storage());
+    }
+    fs::set_permissions(&dir, fs::Permissions::from_mode(0o700))
+        .map_err(|_| ApiError::storage())?;
+    let canonical = fs::canonicalize(&dir).map_err(|_| ApiError::storage())?;
+
+    let now = SystemTime::now();
+    if let Ok(entries) = fs::read_dir(&canonical) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Some(name) = path.file_name().and_then(|value| value.to_str()) else {
+                continue;
+            };
+            if !name.starts_with("login-") || !name.ends_with(".sh") {
+                continue;
+            }
+            let Ok(entry_meta) = fs::symlink_metadata(&path) else {
+                continue;
+            };
+            if entry_meta.file_type().is_symlink() || !entry_meta.is_file() {
+                continue;
+            }
+            let stale = entry_meta
+                .modified()
+                .ok()
+                .and_then(|modified| now.duration_since(modified).ok())
+                .is_some_and(|elapsed| elapsed >= STALE_SCRIPT_AGE);
+            if stale {
+                let _ = fs::remove_file(&path);
+            }
+        }
+    }
+
+    Ok(canonical)
+}
+
+#[cfg(target_os = "macos")]
+fn fresh_script_token() -> Result<String, ApiError> {
+    use std::fmt::Write as _;
+
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).map_err(|_| ApiError::storage())?;
+    let mut hex = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        let _ = write!(hex, "{byte:02x}");
+    }
+    Ok(hex)
+}
+
+#[cfg(target_os = "macos")]
+fn launch(_runtime_id: &str, plan: &NativeLoginTerminalPlan) -> Result<(), ApiError> {
+    use std::{
+        fs::{self, OpenOptions},
+        io::Write,
+        os::unix::fs::OpenOptionsExt,
+    };
+
+    use prismlab_runtime::process::{CaptureError, ProcessSpec, capture_output};
+
+    const APPLESCRIPT: &str = r#"on run argv
+    tell application id "com.apple.Terminal"
+        activate
+        do script (item 1 of argv)
+    end tell
+    return "PRISMLAB_LOGIN_HANDOFF_V1_REQUESTED"
+end run"#;
+    const HANDOFF_RECEIPT: &str = "PRISMLAB_LOGIN_HANDOFF_V1_REQUESTED";
+
+    let mut script = String::new();
+    script.push_str("#!/bin/sh\n");
+    script.push_str("trap 'rm -f -- \"$0\"' EXIT INT TERM HUP\n");
+    for (label, value) in [
+        ("PrismLab 原生登录", plan.instruction),
+        ("命令", plan.command),
+    ] {
+        let preview_line = sanitize_terminal_preview(&format!("{label}：{value}"));
+        script.push_str("printf '%s\\n' ");
+        script.push_str(&shell_quote(std::ffi::OsStr::new(&preview_line))?);
+        script.push('\n');
+    }
+    let program_line = sanitize_terminal_preview(&format!("程序：{}", plan.program.display()));
+    script.push_str("printf '%s\\n' ");
+    script.push_str(&shell_quote(std::ffi::OsStr::new(&program_line))?);
+    script.push('\n');
+    let args_line = sanitize_terminal_preview(&format!(
+        "参数：{}",
+        plan.args
+            .iter()
+            .map(|argument| argument.to_string_lossy())
+            .collect::<Vec<_>>()
+            .join(" ")
+    ));
+    script.push_str("printf '%s\\n' ");
+    script.push_str(&shell_quote(std::ffi::OsStr::new(&args_line))?);
+    script.push('\n');
+    let cwd_line = sanitize_terminal_preview(&format!(
+        "工作目录：{}",
+        plan.working_directory.display()
+    ));
+    script.push_str("printf '%s\\n' ");
+    script.push_str(&shell_quote(std::ffi::OsStr::new(&cwd_line))?);
+    script.push('\n');
+    for source in &plan.configuration_sources {
+        let source_line = sanitize_terminal_preview(&format!(
+            "{}：{}",
+            source.label,
+            source.path.display()
+        ));
+        script.push_str("printf '%s\\n' ");
+        script.push_str(&shell_quote(std::ffi::OsStr::new(&source_line))?);
+        script.push('\n');
+    }
+    script.push_str("printf '%s\\n' '按 Enter 执行上述原生命令；Ctrl+C 取消。'\n");
+    script.push_str("IFS= read -r _ || exit 130\n");
+
+    for (name, value) in &plan.environment {
+        let name = name.to_str().ok_or_else(ApiError::invalid)?;
+        if name.is_empty()
+            || !name.bytes().enumerate().all(|(index, byte)| {
+                byte == b'_' || byte.is_ascii_alphabetic() || (index > 0 && byte.is_ascii_digit())
+            })
+        {
+            return Err(ApiError::invalid());
+        }
+        match value {
+            Some(value) => {
+                script.push_str("export ");
+                script.push_str(name);
+                script.push('=');
+                script.push_str(&shell_quote(value)?);
+                script.push('\n');
+            }
+            None => {
+                script.push_str("unset ");
+                script.push_str(name);
+                script.push('\n');
+            }
+        }
+    }
+    script.push_str("cd -- ");
+    script.push_str(&shell_quote(plan.working_directory.as_os_str())?);
+    script.push_str(" || exit 125\n");
+    let command = std::iter::once(plan.program.as_os_str())
+        .chain(plan.args.iter().map(|argument| argument.as_os_str()))
+        .map(shell_quote)
+        .collect::<Result<Vec<_>, _>>()?
+        .join(" ");
+    script.push_str(&command);
+    script.push('\n');
+    script.push_str("exit_status=$?\nprintf '%s\\n' \"原生命令已结束（退出码 $exit_status）。完成登录后，返回 Lab 刷新状态。\"\n");
+
+    // Write a private 0700 self-deleting script so stdin stays attached to the
+    // real Terminal TTY and environment values never enter shell history or MAX_CANON.
+    let dir = macos_login_script_dir()?;
+    let script_path = dir.join(format!("login-{}.sh", fresh_script_token()?));
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o700)
+        .open(&script_path)
+        .map_err(|_| ApiError::storage())?;
+    if file
+        .write_all(script.as_bytes())
+        .and_then(|()| file.flush())
+        .is_err()
+    {
+        drop(file);
+        let _ = fs::remove_file(&script_path);
+        return Err(ApiError::storage());
+    }
+    drop(file);
+
+    let quoted_script = match shell_quote(script_path.as_os_str()) {
+        Ok(quoted) => quoted,
+        Err(error) => {
+            let _ = fs::remove_file(&script_path);
+            return Err(error);
+        }
+    };
+    let terminal_command = format!("/bin/sh -- {quoted_script}");
+    let spec = ProcessSpec::new("/usr/bin/osascript", &plan.working_directory)
+        .clear_environment()
+        .env("LC_ALL", "C")
+        .arg("-e")
+        .arg(APPLESCRIPT)
+        .arg("--")
+        .arg(terminal_command);
+    let result = match capture_output(spec, Duration::from_secs(10), 4096) {
+        Ok(result) => result,
+        Err(error) => {
+            let _ = fs::remove_file(&script_path);
+            let message = match error {
+                CaptureError::TimedOut => "macOS 登录终端启动请求超过 10 秒。",
+                CaptureError::OutputLimit => "macOS 登录终端启动回执超过限制。",
+                _ => "无法请求 Terminal 打开登录终端，请检查系统自动化权限。",
+            };
+            return Err(ApiError {
+                status: StatusCode::BAD_GATEWAY,
+                code: "login_terminal_launch_failed",
+                message,
+            });
+        }
+    };
+    if !result.exit.success || result.stdout.as_slice().trim_ascii() != HANDOFF_RECEIPT.as_bytes() {
+        let _ = fs::remove_file(&script_path);
+        return Err(launch_unconfirmed(
+            "Terminal 没有返回固定的登录终端交接回执，请检查系统自动化权限。",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(all(not(windows), not(target_os = "macos")))]
 fn launch(_runtime_id: &str, _plan: &NativeLoginTerminalPlan) -> Result<(), ApiError> {
     Err(ApiError {
         status: StatusCode::UNPROCESSABLE_ENTITY,
         code: "login_terminal_platform_unavailable",
         message: "此系统的登录终端入口尚未接入，请复制命令在原生终端中完成登录。",
     })
+}
+
+#[cfg(test)]
+mod macos_tests {
+    use std::ffi::OsStr;
+
+    #[test]
+    fn shell_quote_keeps_unicode_and_embedded_quotes_as_one_argument() {
+        assert_eq!(
+            super::shell_quote(OsStr::new("路径 'quoted' λ")).unwrap(),
+            "'路径 '\\''quoted'\\'' λ'"
+        );
+    }
+
+    #[test]
+    fn shell_quote_rejects_embedded_nul_bytes() {
+        assert!(super::shell_quote(OsStr::new("bad\0arg")).is_err());
+    }
+
+    #[test]
+    fn sanitize_terminal_preview_neutralizes_ansi_and_control_characters() {
+        let sanitized = super::sanitize_terminal_preview(
+            "\x1b[31mspoof\x1b[0m\nfake\r\tline\x07\u{009b}2J 路径 λ",
+        );
+        assert!(!sanitized.contains('\x1b'));
+        assert!(!sanitized.contains('\n'));
+        assert!(!sanitized.contains('\r'));
+        assert!(!sanitized.contains('\t'));
+        assert!(!sanitized.chars().any(char::is_control));
+        assert_eq!(
+            sanitized,
+            "\\u{1b}[31mspoof\\u{1b}[0m fake  line\\u{7}\\u{9b}2J 路径 λ"
+        );
+    }
 }

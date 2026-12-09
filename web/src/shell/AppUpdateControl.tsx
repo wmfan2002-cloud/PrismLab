@@ -17,6 +17,7 @@ import {
   readToken,
   type AppUpdateChangelogEntry,
   type AppUpdateDownloadState,
+  type AppUpdateInstallAction,
   type AppUpdateStatus,
   type AppUpdateView,
 } from '../api';
@@ -330,18 +331,26 @@ export async function startAppUpdateDownloadNow(overrideApi?: AppUpdateApi | nul
 
 export async function installAppUpdateNow(overrideApi?: AppUpdateApi | null): Promise<boolean> {
   const client = resolveActiveApi(overrideApi);
+  const isDmg = state.view?.install_action === 'open_dmg';
   if (!client || typeof client.installAppUpdate !== 'function') {
-    patchState({ downloadError: '当前环境不支持直接启动安装程序，请使用浏览器下载。' });
+    patchState({
+      downloadError: isDmg
+        ? '当前环境不支持直接打开磁盘映像，请使用浏览器下载。'
+        : '当前环境不支持直接启动安装程序，请使用浏览器下载。',
+    });
     return false;
   }
   if (state.downloading) return false;
   patchState({ downloading: true, downloadError: null });
   try {
     const result = await client.installAppUpdate();
+    const isDmgAfter = state.view ? state.view.install_action === 'open_dmg' : isDmg;
     if (!result?.launched) {
       patchState({
         downloading: false,
-        downloadError: '未能启动安装程序，请尝试在浏览器中下载安装。',
+        downloadError: isDmgAfter
+          ? '未能打开磁盘映像，请重试或在浏览器中手动下载安装。'
+          : '未能启动安装程序，请尝试在浏览器中下载安装。',
       });
       return false;
     }
@@ -362,7 +371,9 @@ export async function installAppUpdateNow(overrideApi?: AppUpdateApi | null): Pr
     }
     publishToast({
       id: 'app-update-installer-launched',
-      message: '已启动安装程序，请按向导完成升级',
+      message: isDmgAfter
+        ? '已打开磁盘映像，请将 PrismLab 拖入“应用程序”文件夹完成升级'
+        : '已启动安装程序，请按向导完成升级',
       tone: 'success',
       durationMs: 4000,
     });
@@ -620,19 +631,28 @@ function ChangelogHistoryCard({
   );
 }
 
-function DownloadProgressCard({ download }: { download: AppUpdateDownloadState }) {
+function DownloadProgressCard({
+  download,
+  installAction,
+}: {
+  download: AppUpdateDownloadState;
+  installAction?: AppUpdateInstallAction | null;
+}) {
+  const isDmg = installAction === 'open_dmg';
   const pct = typeof download.progress_percent === 'number'
     ? Math.max(0, Math.min(100, download.progress_percent))
     : undefined;
   const label =
     download.phase === 'downloading'
-      ? `正在下载安装包${pct !== undefined ? `（${pct}%）` : '…'}`
+      ? `正在下载${isDmg ? '更新包' : '安装包'}${pct !== undefined ? `（${pct}%）` : '…'}`
       : download.phase === 'verifying'
         ? '正在校验 SHA-256 完整性…'
         : download.phase === 'ready'
           ? '下载完成，SHA-256 校验通过'
           : download.phase === 'installing'
-            ? '已启动安装程序，请按向导完成覆盖升级'
+            ? isDmg
+              ? '正在打开磁盘映像，请将 PrismLab 拖入“应用程序”文件夹完成升级'
+              : '已启动安装程序，请按向导完成覆盖升级'
             : '应用内下载失败';
 
   return (
@@ -657,7 +677,7 @@ function DownloadProgressCard({ download }: { download: AppUpdateDownloadState }
           className="app-update-progress"
           max={100}
           value={pct}
-          aria-label="更新安装包下载进度"
+          aria-label={isDmg ? '更新包下载进度' : '更新安装包下载进度'}
         />
       )}
       {download.verified_sha256 && (
@@ -720,6 +740,7 @@ function AppUpdateModal({
     Boolean(view?.can_in_app_install) &&
     typeof activeApi?.downloadAppUpdate === 'function' &&
     typeof activeApi?.installAppUpdate === 'function';
+  const isDmgInstall = view?.install_action === 'open_dmg';
   const currentTag = formatVersionTag(view?.current_version);
   const latestTag = formatVersionTag(view?.latest_version);
   const releaseDate = formatReleaseDate(view?.release_date);
@@ -812,12 +833,16 @@ function AppUpdateModal({
             </section>
 
             {downloadState && downloadState.phase !== 'idle' && downloadState.phase !== 'error' && (
-              <DownloadProgressCard download={downloadState} />
+              <DownloadProgressCard download={downloadState} installAction={view?.install_action} />
             )}
 
             {downloadOpened && (
               <Notice compact tone="success" role="status">
-                已打开下载页面，下载对应版本后即可安装或替换升级。
+                {view?.install_action === 'open_dmg'
+                  ? '已打开下载页面，下载磁盘映像后将 PrismLab 拖入“应用程序”文件夹即可升级。'
+                  : view?.install_action === 'run_installer'
+                    ? '已打开下载页面，下载后运行安装包即可升级。'
+                    : '已打开下载页面，下载对应版本后即可安装或替换升级。'}
               </Notice>
             )}
 
@@ -946,11 +971,11 @@ function AppUpdateModal({
                     onClick={handleInstallNow}
                     data-autofocus
                   >
-                    立即安装
+                    {isDmgInstall ? '打开磁盘映像' : '立即安装'}
                   </Button>
                 ) : downloadState?.phase === 'installing' ? (
                   <Button size="sm" variant="primary" disabled>
-                    已启动安装程序
+                    {isDmgInstall ? '正在打开磁盘映像…' : '已启动安装程序'}
                   </Button>
                 ) : (
                   <Button
@@ -966,7 +991,9 @@ function AppUpdateModal({
                       ? '校验中…'
                       : isActivelyDownloading
                         ? '下载中…'
-                        : '下载并安装'}
+                        : isDmgInstall
+                          ? '下载更新包'
+                          : '下载并安装'}
                   </Button>
                 )}
               </>

@@ -6,7 +6,7 @@ export type ProcessResourceRow = {
   cpu_percent: number | null; cpu_interval_ms: number | null; memory_bytes: number | null;
 };
 export type ProcessResourceReading = {
-  source: 'windows_job_dotnet' | 'unavailable';
+  source: 'windows_job_dotnet' | 'macos_process_group_ps' | 'unavailable';
   state: 'observed' | 'partial' | 'ended' | 'not_observed' | 'identity_unavailable' | 'unavailable';
   observed_at_ms: number | null; cpu_percent: number | null; memory_bytes: number | null;
   sample_interval_ms: number | null; process_count: number; uncertain_process_count: number;

@@ -37,6 +37,7 @@ mod snap_layouts;
 mod titlebar;
 mod tray;
 mod upgrade;
+#[cfg(windows)]
 mod webview_recovery;
 mod webview_settings;
 mod window_close;
@@ -48,7 +49,7 @@ mod closing_tests;
 #[cfg(test)]
 #[path = "tests/desktop.rs"]
 mod tests;
-#[cfg(test)]
+#[cfg(all(test, windows))]
 #[path = "tests/webview_recovery.rs"]
 mod webview_recovery_tests;
 #[cfg(test)]
@@ -140,7 +141,10 @@ fn run() -> Result<()> {
     ));
     let setup_closing = closing.clone();
     let setup_send = send.clone();
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.plugin(tauri_plugin_notification::init());
+    let app = builder
         .manage(closing.clone())
         .invoke_handler(tauri::generate_handler![
             ipc::desktop_bootstrap_state,
@@ -187,6 +191,14 @@ fn run() -> Result<()> {
             let active_connection: Arc<Mutex<Option<connection::Connection>>> =
                 Arc::new(Mutex::new(None));
             let document_generation = Arc::new(AtomicU64::new(0));
+
+            #[cfg(target_os = "macos")]
+            if let Err(error) = notifications::install_mac_action_handler(
+                app.handle(),
+                document_generation.clone(),
+            ) {
+                eprintln!("PrismLab Desktop: {error}");
+            }
 
             let keep_awake_ctrl = Arc::new(keep_awake::KeepAwakeController::new());
             app.manage(keep_awake_ctrl.clone());
@@ -744,6 +756,18 @@ fn run() -> Result<()> {
             }
         })?;
     app.run(move |handle, event| match event {
+        #[cfg(target_os = "macos")]
+        tauri::RunEvent::Reopen {
+            has_visible_windows,
+            ..
+        } => {
+            if !has_visible_windows
+                && !closing.is_exiting()
+                && let Some(window) = handle.get_webview_window("main")
+            {
+                tray::show_main_window(&window);
+            }
+        }
         tauri::RunEvent::ExitRequested { api, .. } => {
             if !closing.may_exit() {
                 api.prevent_exit();
@@ -775,6 +799,7 @@ pub(crate) fn is_local_tauri_url(url: &Url) -> bool {
                 && url.host_str() == Some("tauri.localhost"))
 }
 
+#[cfg(any(windows, test))]
 pub(crate) fn local_app_url() -> Url {
     #[cfg(windows)]
     {

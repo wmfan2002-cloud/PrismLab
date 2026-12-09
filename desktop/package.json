@@ -9,6 +9,7 @@
     "dev": "tauri dev",
     "build": "tauri build --no-bundle",
     "bundle": "tauri build",
+    "bundle:macos": "tauri build --config src-tauri/tauri.macos.conf.json",
     "test": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {

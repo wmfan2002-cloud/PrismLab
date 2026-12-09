@@ -98,6 +98,73 @@ test('Windows-only default Tauri bundle scan remains 100% backward compatible', 
   }
 });
 
+test('generates a checksummed manifest containing Windows and both macOS architectures', async () => {
+  const root = makeTempDir('prismlab-manifest-macos-');
+  try {
+    const tauriTarget = join(root, 'target');
+    const nsisDir = join(tauriTarget, 'release', 'bundle', 'nsis');
+    const outputDir = join(root, 'release-assets');
+    const armPath = join(root, 'PrismLab-arm.dmg');
+    const intelPath = join(root, 'PrismLab-intel.dmg');
+    const windowsBytes = 'fake-windows-installer';
+    const armBytes = 'fake-apple-silicon-dmg';
+    const intelBytes = 'fake-intel-dmg';
+    mkdirSync(nsisDir, { recursive: true });
+    writeFileSync(join(nsisDir, `PrismLab_${VERSION}_x64-setup.exe`), windowsBytes);
+    writeFileSync(armPath, armBytes);
+    writeFileSync(intelPath, intelBytes);
+
+    const result = await generateUpdateManifest(
+      [
+        '--output-dir', outputDir,
+        '--macos-aarch64', armPath,
+        '--macos-x86_64', intelPath,
+      ],
+      {
+        versionOverride: VERSION,
+        tauriRoots: [tauriTarget],
+        defaultChangelogPath: join(root, 'missing-changelog.md'),
+      },
+    );
+
+    assert.deepEqual(Object.keys(result.manifest.platforms), [
+      'windows-x86_64',
+      'macos-aarch64',
+      'macos-x86_64',
+    ]);
+    assert.equal(
+      result.manifest.platforms['macos-aarch64'].url,
+      `https://prismlab.wmxs.tech/releases/PrismLab_${VERSION}_aarch64.dmg`,
+    );
+    assert.equal(
+      result.manifest.platforms['macos-aarch64'].sha256,
+      sha256Of(armBytes),
+    );
+    assert.equal(
+      result.manifest.platforms['macos-x86_64'].sha256,
+      sha256Of(intelBytes),
+    );
+    assert.equal(
+      readFileSync(join(outputDir, `PrismLab_${VERSION}_aarch64.dmg`), 'utf8'),
+      armBytes,
+    );
+    assert.equal(
+      readFileSync(join(outputDir, `PrismLab_${VERSION}_x86_64.dmg`), 'utf8'),
+      intelBytes,
+    );
+    assert.match(
+      readFileSync(result.checksumOutput, 'utf8'),
+      new RegExp(`${sha256Of(armBytes)}  PrismLab_${VERSION}_aarch64\\.dmg`),
+    );
+    assert.match(
+      readFileSync(result.checksumOutput, 'utf8'),
+      new RegExp(`${sha256Of(intelBytes)}  PrismLab_${VERSION}_x86_64\\.dmg`),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('Linux-only default Tauri bundle scan prefers AppImage and records secondary deb + SHA256SUMS', async () => {
   const root = makeTempDir('prismlab-manifest-linux-');
   try {
@@ -442,6 +509,8 @@ test('parses CLI options, classifies artifacts, and prints help cleanly', () => 
       outputDir: undefined,
       artifactsDir: './dist',
       mergeManifest: './old.json',
+      macosAarch64: undefined,
+      macosX86_64: undefined,
       notes: undefined,
       notesFile: undefined,
     },
@@ -449,12 +518,40 @@ test('parses CLI options, classifies artifacts, and prints help cleanly', () => 
   assert.throws(() => parseArguments(['--unknown']));
   assert.throws(() => parseArguments(['--artifacts-dir']));
   assert.throws(() => parseArguments(['--notes', 'a', '--notes-file', 'b']));
+  assert.throws(() => parseArguments(['--macos-aarch64', '']));
+  assert.throws(() => parseArguments(['--macos-x86_64=']));
+  assert.throws(() => parseArguments(['--macos-aarch64', '   ']));
+  assert.equal(parseArguments(['--macos-aarch64', './arm.dmg']).macosAarch64, './arm.dmg');
+  assert.equal(parseArguments(['--macos-aarch64', './arm.dmg']).macosX86_64, undefined);
+  assert.equal(parseArguments(['--macos-x86_64', './intel.dmg']).macosX86_64, './intel.dmg');
+  assert.equal(parseArguments(['--macos-x86_64', './intel.dmg']).macosAarch64, undefined);
 
   assert.equal(classifyArtifactFilename(`PrismLab_${VERSION}_x64-setup.exe`, VERSION)?.platform, 'windows-x86_64');
   assert.equal(classifyArtifactFilename(`PrismLab_${VERSION}_amd64.AppImage`, VERSION)?.format, 'appimage');
   assert.equal(classifyArtifactFilename(`prismlab_${VERSION}_amd64.deb`, VERSION)?.format, 'deb');
   assert.equal(classifyArtifactFilename(`PrismLab_${VERSION}_linux_x86_64-cli.tar.gz`, VERSION)?.format, 'cli');
+  assert.deepEqual(classifyArtifactFilename(`PrismLab_${VERSION}_aarch64.dmg`, VERSION), {
+    platform: 'macos-aarch64',
+    format: 'dmg',
+    priority: 0,
+  });
+  assert.deepEqual(classifyArtifactFilename(`PrismLab_${VERSION}_arm64.dmg`, VERSION), {
+    platform: 'macos-aarch64',
+    format: 'dmg',
+    priority: 0,
+  });
+  assert.deepEqual(classifyArtifactFilename(`PrismLab_${VERSION}_x86_64.dmg`, VERSION), {
+    platform: 'macos-x86_64',
+    format: 'dmg',
+    priority: 0,
+  });
+  assert.deepEqual(classifyArtifactFilename(`PrismLab_${VERSION}_x64.dmg`, VERSION), {
+    platform: 'macos-x86_64',
+    format: 'dmg',
+    priority: 0,
+  });
   assert.equal(classifyArtifactFilename('PrismLab_0.1.0_amd64.AppImage', VERSION), null);
+  assert.equal(classifyArtifactFilename('PrismLab_0.1.0_aarch64.dmg', VERSION), null);
 
   const entries = parseChangelogMarkdown('## [0.2.12] - 2026-12-08 - Linux\n- Item A\n');
   assert.equal(entries.length, 1);
@@ -464,4 +561,336 @@ test('parses CLI options, classifies artifacts, and prints help cleanly', () => 
   assert.equal(helpRun.status, 0);
   assert.match(helpRun.stdout, /--artifacts-dir/);
   assert.match(helpRun.stdout, /--merge-manifest/);
+});
+
+test('unified 3-OS --artifacts-dir discovers Windows, Linux, and macOS DMGs in one pass with default mirror URLs', async () => {
+  const root = makeTempDir('prismlab-manifest-3os-');
+  try {
+    const assetsDir = join(root, 'release-assets');
+    mkdirSync(assetsDir, { recursive: true });
+    const files = [
+      [`PrismLab_${VERSION}_x64-setup.exe`, 'win-nsis-bytes'],
+      [`PrismLab_${VERSION}_amd64.AppImage`, 'linux-appimage-bytes'],
+      [`PrismLab_${VERSION}_amd64.deb`, 'linux-deb-bytes'],
+      [`PrismLab_${VERSION}_linux_x86_64-cli.tar.gz`, 'linux-cli-bytes'],
+      [`PrismLab_${VERSION}_aarch64.dmg`, 'macos-arm64-bytes'],
+      [`PrismLab_${VERSION}_x86_64.dmg`, 'macos-x64-bytes'],
+    ];
+    for (const [name, content] of files) {
+      writeFileSync(join(assetsDir, name), content);
+    }
+
+    const result = await generateUpdateManifest(
+      ['--artifacts-dir', assetsDir, '--output-dir', assetsDir],
+      {
+        versionOverride: VERSION,
+        defaultChangelogPath: join(root, 'none.md'),
+        now: () => new Date('2026-12-09T07:00:00.000Z'),
+      },
+    );
+
+    assert.equal(result.manifest.changelog_url, 'https://prismlab.wmxs.tech/updates/changelog.json');
+    assert.equal(
+      result.manifest.download_url,
+      `https://prismlab.wmxs.tech/releases/PrismLab_${VERSION}_x64-setup.exe`,
+    );
+    assert.deepEqual(Object.keys(result.manifest.platforms), [
+      'windows-x86_64',
+      'linux-x86_64',
+      'linux-x86_64-cli',
+      'linux-x86_64-deb',
+      'macos-aarch64',
+      'macos-x86_64',
+    ]);
+    for (const [key, entry] of Object.entries(result.manifest.platforms)) {
+      assert.match(
+        entry.url,
+        /^https:\/\/prismlab\.wmxs\.tech\/releases\//,
+        `${key} must default to prismlab.wmxs.tech mirror`,
+      );
+    }
+    assert.equal(result.manifest.platforms['macos-aarch64'].sha256, sha256Of('macos-arm64-bytes'));
+    assert.equal(result.manifest.platforms['macos-x86_64'].sha256, sha256Of('macos-x64-bytes'));
+
+    const checksumLines = readFileSync(join(assetsDir, 'SHA256SUMS.txt'), 'utf8')
+      .trim()
+      .split('\n');
+    assert.equal(checksumLines.length, 6);
+    assert.deepEqual(
+      checksumLines,
+      [
+        `${sha256Of('macos-arm64-bytes')}  PrismLab_${VERSION}_aarch64.dmg`,
+        `${sha256Of('linux-appimage-bytes')}  PrismLab_${VERSION}_amd64.AppImage`,
+        `${sha256Of('linux-deb-bytes')}  PrismLab_${VERSION}_amd64.deb`,
+        `${sha256Of('linux-cli-bytes')}  PrismLab_${VERSION}_linux_x86_64-cli.tar.gz`,
+        `${sha256Of('win-nsis-bytes')}  PrismLab_${VERSION}_x64-setup.exe`,
+        `${sha256Of('macos-x64-bytes')}  PrismLab_${VERSION}_x86_64.dmg`,
+      ],
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('macOS-only default Tauri bundle scan discovers bundle/dmg including Tauri x64.dmg Intel naming', async () => {
+  const root = makeTempDir('prismlab-manifest-macos-bundle-');
+  try {
+    const tauriTarget = join(root, 'target');
+    const dmgDir = join(tauriTarget, 'release', 'bundle', 'dmg');
+    mkdirSync(dmgDir, { recursive: true });
+    const armName = `PrismLab_${VERSION}_aarch64.dmg`;
+    const intelName = `PrismLab_${VERSION}_x64.dmg`;
+    writeFileSync(join(dmgDir, armName), 'bundle-arm-dmg');
+    writeFileSync(join(dmgDir, intelName), 'bundle-intel-dmg');
+
+    const result = await generateUpdateManifest([], {
+      versionOverride: VERSION,
+      tauriRoots: [tauriTarget],
+      defaultChangelogPath: join(root, 'none.md'),
+    });
+
+    assert.equal(result.manifestOutput, join(dmgDir, 'latest.json'));
+    assert.equal(
+      result.manifest.download_url,
+      `https://prismlab.wmxs.tech/releases/${armName}`,
+    );
+    assert.deepEqual(result.manifest.platforms, {
+      'macos-aarch64': {
+        url: `https://prismlab.wmxs.tech/releases/${armName}`,
+        sha256: sha256Of('bundle-arm-dmg'),
+      },
+      'macos-x86_64': {
+        url: `https://prismlab.wmxs.tech/releases/${intelName}`,
+        sha256: sha256Of('bundle-intel-dmg'),
+      },
+    });
+    assert.equal(
+      readFileSync(join(dmgDir, 'SHA256SUMS.txt'), 'utf8'),
+      `${sha256Of('bundle-arm-dmg')}  ${armName}\n${sha256Of('bundle-intel-dmg')}  ${intelName}\n`,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('single-arch --macos-aarch64 works alone, merges cleanly with --merge-manifest, and overrides discovered DMG without duplicates', async () => {
+  const root = makeTempDir('prismlab-manifest-macos-single-');
+  try {
+    const emptyTauriTarget = join(root, 'empty-target');
+    mkdirSync(emptyTauriTarget, { recursive: true });
+    const armPath = join(root, 'built-arm.dmg');
+    writeFileSync(armPath, 'single-arm-dmg-payload');
+
+    // 1. Standalone single-arch macOS without any Windows/Linux artifacts
+    const standaloneOut = join(root, 'standalone-out');
+    const standalone = await generateUpdateManifest(
+      ['--macos-aarch64', armPath, '--output-dir', standaloneOut],
+      {
+        versionOverride: VERSION,
+        tauriRoots: [emptyTauriTarget],
+        defaultChangelogPath: join(root, 'none.md'),
+      },
+    );
+    assert.deepEqual(Object.keys(standalone.manifest.platforms), ['macos-aarch64']);
+    assert.equal(
+      standalone.manifest.platforms['macos-aarch64'].sha256,
+      sha256Of('single-arm-dmg-payload'),
+    );
+    assert.equal(
+      standalone.manifest.download_url,
+      `https://prismlab.wmxs.tech/releases/PrismLab_${VERSION}_aarch64.dmg`,
+    );
+
+    // 2. Combined with --merge-manifest preserving Windows and Intel macOS
+    const existingManifest = join(root, 'existing-latest.json');
+    const winHash = sha256Of('existing-win');
+    const intelHash = sha256Of('existing-intel');
+    writeFileSync(
+      existingManifest,
+      JSON.stringify({
+        version: VERSION,
+        platforms: {
+          'windows-x86_64': {
+            url: `https://prismlab.wmxs.tech/releases/PrismLab_${VERSION}_x64-setup.exe`,
+            sha256: winHash,
+          },
+          'macos-x86_64': {
+            url: `https://prismlab.wmxs.tech/releases/PrismLab_${VERSION}_x86_64.dmg`,
+            sha256: intelHash,
+          },
+        },
+      }),
+    );
+
+    const mergedOut = join(root, 'merged-out');
+    const merged = await generateUpdateManifest(
+      [
+        '--macos-aarch64',
+        armPath,
+        '--merge-manifest',
+        existingManifest,
+        '--output-dir',
+        mergedOut,
+      ],
+      {
+        versionOverride: VERSION,
+        tauriRoots: [emptyTauriTarget],
+        defaultChangelogPath: join(root, 'none.md'),
+      },
+    );
+    assert.deepEqual(Object.keys(merged.manifest.platforms), [
+      'windows-x86_64',
+      'macos-aarch64',
+      'macos-x86_64',
+    ]);
+    assert.equal(merged.manifest.platforms['windows-x86_64'].sha256, winHash);
+    assert.equal(merged.manifest.platforms['macos-x86_64'].sha256, intelHash);
+    assert.equal(
+      merged.manifest.platforms['macos-aarch64'].sha256,
+      sha256Of('single-arm-dmg-payload'),
+    );
+
+    // 3. Explicit --macos-aarch64 overrides discovered macos-aarch64 in --artifacts-dir without duplicates
+    const combinedDir = join(root, 'combined-dir');
+    mkdirSync(combinedDir, { recursive: true });
+    writeFileSync(join(combinedDir, `PrismLab_${VERSION}_arm64.dmg`), 'old-discovered-arm');
+    writeFileSync(join(combinedDir, `PrismLab_${VERSION}_x64-setup.exe`), 'win-exe');
+    const overrideOut = join(root, 'override-out');
+    const overridden = await generateUpdateManifest(
+      [
+        '--artifacts-dir',
+        combinedDir,
+        '--macos-aarch64',
+        armPath,
+        '--output-dir',
+        overrideOut,
+      ],
+      {
+        versionOverride: VERSION,
+        defaultChangelogPath: join(root, 'none.md'),
+      },
+    );
+    assert.deepEqual(Object.keys(overridden.manifest.platforms), [
+      'windows-x86_64',
+      'macos-aarch64',
+    ]);
+    assert.equal(
+      overridden.manifest.platforms['macos-aarch64'].sha256,
+      sha256Of('single-arm-dmg-payload'),
+    );
+    assert.equal(
+      overridden.manifest.platforms['macos-aarch64'].url,
+      `https://prismlab.wmxs.tech/releases/PrismLab_${VERSION}_aarch64.dmg`,
+    );
+    const sumLines = readFileSync(join(overrideOut, 'SHA256SUMS.txt'), 'utf8').trim().split('\n');
+    assert.equal(sumLines.length, 2);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('explicit --macos-* handles same-file source/target safely without truncation and rejects non-dmg or symlinks', async () => {
+  const root = makeTempDir('prismlab-manifest-macos-safety-');
+  try {
+    const emptyTauriTarget = join(root, 'empty-target');
+    mkdirSync(emptyTauriTarget, { recursive: true });
+    const dir = join(root, 'release-dir');
+    mkdirSync(dir, { recursive: true });
+
+    const dmgName = `PrismLab_${VERSION}_aarch64.dmg`;
+    const dmgPath = join(dir, dmgName);
+    const payload = 'precious-macos-dmg-bytes-must-not-be-truncated';
+    writeFileSync(dmgPath, payload);
+
+    // 1. Exact same path as source and output destination
+    const sameResult = await generateUpdateManifest(
+      ['--macos-aarch64', dmgPath, '--output-dir', dir],
+      {
+        versionOverride: VERSION,
+        tauriRoots: [emptyTauriTarget],
+        defaultChangelogPath: join(root, 'none.md'),
+      },
+    );
+    assert.equal(readFileSync(dmgPath, 'utf8'), payload);
+    assert.equal(sameResult.manifest.platforms['macos-aarch64'].sha256, sha256Of(payload));
+    assert.equal(
+      readdirSync(dir).some((name) => name.endsWith('.tmp')),
+      false,
+    );
+
+    // 2. Different filename casing pointing to the same inode on case-insensitive filesystems (NTFS / APFS)
+    if (process.platform === 'win32' || process.platform === 'darwin') {
+      const differentCasePath = join(dir, dmgName.toLowerCase());
+      const caseResult = await generateUpdateManifest(
+        ['--macos-aarch64', differentCasePath, '--output-dir', dir],
+        {
+          versionOverride: VERSION,
+          tauriRoots: [emptyTauriTarget],
+          defaultChangelogPath: join(root, 'none.md'),
+        },
+      );
+      assert.equal(readFileSync(dmgPath, 'utf8'), payload);
+      assert.equal(caseResult.manifest.platforms['macos-aarch64'].sha256, sha256Of(payload));
+    }
+
+    // 3. Reject non-.dmg source file
+    const notADmg = join(root, 'not-a-dmg.bin');
+    writeFileSync(notADmg, 'not-dmg');
+    await assert.rejects(
+      () =>
+        generateUpdateManifest(
+          ['--macos-aarch64', notADmg, '--output-dir', join(root, 'out-bad-ext')],
+          {
+            versionOverride: VERSION,
+            tauriRoots: [emptyTauriTarget],
+            defaultChangelogPath: join(root, 'none.md'),
+          },
+        ),
+      /\.dmg/i,
+    );
+
+    // 4. Reject symlink as macOS source
+    const externalDir = join(root, 'external');
+    mkdirSync(externalDir, { recursive: true });
+    const secretFile = join(externalDir, 'secret.dmg');
+    writeFileSync(secretFile, 'secret-bytes');
+    const symlinkSource = join(root, 'linked-source.dmg');
+    createSymlinkOrJunction(secretFile, externalDir, symlinkSource);
+    await assert.rejects(
+      () =>
+        generateUpdateManifest(
+          ['--macos-aarch64', symlinkSource, '--output-dir', join(root, 'out-sym-src')],
+          {
+            versionOverride: VERSION,
+            tauriRoots: [emptyTauriTarget],
+            defaultChangelogPath: join(root, 'none.md'),
+          },
+        ),
+      /regular file|symlink/i,
+    );
+
+    // 5. Reject symlink at macOS destination without touching the symlink target
+    const symlinkDestDir = join(root, 'out-sym-dest');
+    mkdirSync(symlinkDestDir, { recursive: true });
+    createSymlinkOrJunction(secretFile, externalDir, join(symlinkDestDir, dmgName));
+    await assert.rejects(
+      () =>
+        generateUpdateManifest(
+          ['--macos-aarch64', dmgPath, '--output-dir', symlinkDestDir],
+          {
+            versionOverride: VERSION,
+            tauriRoots: [emptyTauriTarget],
+            defaultChangelogPath: join(root, 'none.md'),
+          },
+        ),
+      /symlink|non-regular/i,
+    );
+    assert.equal(readFileSync(secretFile, 'utf8'), 'secret-bytes');
+    assert.equal(
+      readdirSync(symlinkDestDir).some((name) => name.endsWith('.tmp')),
+      false,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

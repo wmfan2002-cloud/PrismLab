@@ -1,0 +1,128 @@
+name: macOS desktop builds
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'crates/**'
+      - 'desktop/**'
+      - 'web/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/macos-desktop.yml'
+  pull_request:
+    paths:
+      - 'crates/**'
+      - 'desktop/**'
+      - 'web/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/macos-desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-desktop-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    name: macOS DMG (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            os: macos-15
+            rust_target: aarch64-apple-darwin
+            lipo_arch: arm64
+            deployment_target: '11.0'
+          - arch: x86_64
+            os: macos-15-intel
+            rust_target: x86_64-apple-darwin
+            lipo_arch: x86_64
+            deployment_target: '10.15'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: '1.90.0'
+      PRISMLAB_BUILD_JOBS: '4'
+      CARGO_PROFILE_RELEASE_STRIP: symbols
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment_target }}
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Prepare fixed Rust toolchain
+        shell: bash
+        run: |
+          rustup toolchain install 1.90.0 --profile minimal
+          rustup target add --toolchain 1.90.0 ${{ matrix.rust_target }}
+      - name: Prepare fixed Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.20.0'
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            desktop/package-lock.json
+      - name: Fetch locked Rust dependencies
+        shell: bash
+        run: |
+          cargo fetch --locked
+          cargo fetch --manifest-path desktop/src-tauri/Cargo.toml --locked
+      - name: Install locked Web dependencies
+        shell: bash
+        run: npm --prefix web ci
+      - name: Install locked desktop dependencies
+        shell: bash
+        run: npm --prefix desktop ci
+      - name: Build release service binaries and Web assets
+        shell: bash
+        run: npm --prefix desktop run prepare:app -- --release
+      - name: Run runtime, desktop Rust, and script tests
+        shell: bash
+        run: |
+          cargo test -p prismlab-runtime --locked --offline
+          cargo test --manifest-path desktop/src-tauri/Cargo.toml --locked --offline
+          npm --prefix desktop test
+      - name: Build unsigned macOS DMG
+        shell: bash
+        run: npm --prefix desktop run bundle:macos
+      - name: Verify DMG structure
+        shell: bash
+        env:
+          MATRIX_ARCH: ${{ matrix.arch }}
+          LIPO_ARCH: ${{ matrix.lipo_arch }}
+        run: |
+          set -euo pipefail
+          dmg=$(find desktop/src-tauri/target/release/bundle/dmg -maxdepth 1 -name '*.dmg' -print -quit)
+          test -n "$dmg"
+          hdiutil verify "$dmg"
+          mountpoint="$RUNNER_TEMP/prismlab-dmg"
+          mkdir -p "$mountpoint"
+          hdiutil attach "$dmg" -readonly -nobrowse -mountpoint "$mountpoint"
+          trap 'hdiutil detach "$mountpoint" -quiet || hdiutil detach "$mountpoint" -force -quiet || true' EXIT
+          app="$mountpoint/PrismLab.app"
+          test -d "$app"
+          for bin in PrismLab prismlab-web prismlab-bridge; do
+            test -x "$app/Contents/MacOS/$bin"
+            lipo -verify_arch "$LIPO_ARCH" "$app/Contents/MacOS/$bin"
+          done
+          test -f "$app/Contents/Resources/web/index.html"
+          version=$(node -p "require('./desktop/package.json').version")
+          mkdir -p "$RUNNER_TEMP/prismlab-release-assets"
+          cp "$dmg" "$RUNNER_TEMP/prismlab-release-assets/PrismLab_${version}_${MATRIX_ARCH}.dmg"
+      - name: Upload architecture-specific DMG artifact
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: PrismLab-macOS-${{ matrix.arch }}
+          path: ${{ runner.temp }}/prismlab-release-assets/*.dmg
+          if-no-files-found: error
+          retention-days: 14

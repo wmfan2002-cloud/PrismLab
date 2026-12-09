@@ -258,7 +258,23 @@ impl TrayController {
     }
 
     #[cfg(not(windows))]
+    #[cfg(not(target_os = "macos"))]
     fn show_first_hide_toast(&self, _window: &WebviewWindow) {}
+
+    #[cfg(target_os = "macos")]
+    fn show_first_hide_toast(&self, window: &WebviewWindow) {
+        use tauri_plugin_notification::NotificationExt;
+
+        let _ = window
+            .app_handle()
+            .notification()
+            .builder()
+            .id(0x5052_4953)
+            .title("PrismLab")
+            .body("PrismLab 已最小化到菜单栏，点击通知或程序坞图标可恢复窗口。")
+            .extra("prismlab", serde_json::json!({ "kind": "tray_hint" }))
+            .show();
+    }
 }
 
 fn build_tray(

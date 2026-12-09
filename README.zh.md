@@ -58,7 +58,7 @@ PrismLab 通过原生适配器、ACP 与 MCP 桥接直接驱动你电脑上已�
 - **按需加载的 Skills 与 MCP 资源库**：按任务相关性自动选择并注入核心 Skill 与获准 MCP 工具，避免全量工具撑爆上下文。
 - **渐进光谱思考滑块与可选视觉特效**：5 档发光光谱思考滑块（柔灰 → 冰蓝 → 青蓝 → 靛紫 → 洋红棱镜 → 炽金极光），内置 4 套主题与可选输入框皮肤、工作活跃轨迹、侧栏流光与 3D 进度粒子球。
 - **任务中心、团队预设与自动化**：统一查看全局计划、运行进程资源、Token/费用护栏、可复用团队模板与定时检查任务。
-- **内置在线更新与更新日志**：默认接入 `https://prismlab.wmxs.tech/updates/latest.json`，支持静默检查更新、应用内进度下载 + SHA-256 校验 + 一键安装，以及完整历史版本更新日志查阅。
+- **内置在线更新与更新日志**：默认通过 `https://prismlab.wmxs.tech/updates/latest.json` 静默检查更新，支持应用内进度下载 + SHA-256 校验 + 打开安装包，以及完整历史版本更新日志查阅。
 
 ---
 
@@ -89,7 +89,14 @@ PrismLab 通过原生适配器、ACP 与 MCP 桥接直接驱动你电脑上已�
   prismlab  # 在当前目录启动本地工作台（自动输出访问链接与 SSH 转发提示）
   ```
 
-> **macOS（Apple Silicon / Intel `.dmg`）** 正在加速推进中。
+### macOS 桌面端（Apple Silicon 与 Intel）
+
+Apple Silicon 与 Intel 原生未签名 `.dmg` 打包支持已合并至 `main`，将从下一正式版本起通过统一发布工作流与 Windows x64、Linux x86_64 一同发布：
+
+- **Apple Silicon（M1 及更新芯片）：** `PrismLab_<version>_aarch64.dmg`
+- **Intel：** `PrismLab_<version>_x86_64.dmg`
+
+打开 DMG 后，将 **PrismLab** 拖入“应用程序”文件夹。安装包通过 App Store 以外的方式分发，未使用 Apple Developer ID 签名，也未经公证。在 macOS 15+ 上，请先尝试启动一次 **PrismLab** 并关闭 Gatekeeper 提示，随后前往 **系统设置 → 隐私与安全性** 点击 **仍要打开**（也可在终端运行 `xattr -dr com.apple.quarantine /Applications/PrismLab.app`）。每次发布均附带 `SHA256SUMS.txt` 供校验。
 
 ### 三步开始使用
 
@@ -137,6 +144,24 @@ npm --prefix desktop run bundle
 npm --prefix desktop run manifest -- --changelog-file ../CHANGELOG.md
 ```
 
+### 构建 macOS `.dmg`
+
+macOS 环境前置要求：**Xcode 命令行工具**（`xcode-select --install`）、**Rust `1.90.0`**（`rustup toolchain install 1.90.0`）以及 **Node.js `22+`**。
+
+预取锁定 Rust 依赖、安装 Web 与桌面端依赖，并为当前 Mac 的原生架构打包：
+
+```bash
+cargo fetch --locked
+cargo fetch --manifest-path desktop/src-tauri/Cargo.toml --locked
+npm --prefix web ci
+npm --prefix desktop ci
+npm --prefix desktop run bundle:macos
+```
+
+（Tauri 2 在 macOS 上会自动合并 `src-tauri/tauri.macos.conf.json`，因此也可直接运行 `npm --prefix desktop run bundle`。）
+
+统一发布工作流会在对应架构的 GitHub runner 上同时构建 Windows x64、Linux x86_64 与 macOS（Apple Silicon / Intel）安装包，并生成草稿 Release 供同步官方镜像后正式发布。目前未配置 Developer ID 签名与 Apple 公证。
+
 ---
 
 ## 项目架构
@@ -158,7 +183,7 @@ npm --prefix desktop run manifest -- --changelog-file ../CHANGELOG.md
 
 - [ ] **多语言国际化（i18n）支持** — 全面支持界面多语言切换，首批覆盖 **English / 简体中文**，并建立可扩展的语言包机制方便社区贡献更多语言。
 - [x] **Linux 桌面与 CLI 正式发行** — 已上线 x86_64 `.deb`、`.AppImage` 与独立 CLI 服务包（`.tar.gz`，GLIBC 2.34+）。
-- [ ] **macOS 桌面安装包** — 正在推进 Apple Silicon / Intel 原生 `.dmg` 发行构建。
+- [ ] **macOS 桌面端正式发行** — Apple Silicon 与 Intel `.dmg` 打包支持已合并至 `main`，将从下一版本起与 Windows x64、Linux x86_64 一同发布。
 - [ ] **更丰富的 ACP / MCP 生态与领域研究模板** — 持续扩展科研调研、文献综述、实验台账与工程审查工作流包。
 - [ ] **可选远程工作区与算力桥接** — 支持本地多 Agent 团队无缝衔接远程 Linux / GPU 服务器执行实验。
 - [ ] **移动端伴侣应用** — 随时查看多 Agent 协作进度并完成关键审批确认。

@@ -8,7 +8,7 @@ import AgentVersionEvidence, { type InstalledAgentVersion } from '../chat/AgentV
 import type { LoginStatus, RuntimeOption } from '../chat/types';
 import { Button, EmptyState, Field, IconButton, Modal, ModalFooter, Notice, publishToast } from '../ui';
 import { asConfigError, isExecutablePickerUnsupportedError, type AgentConfigApi, type AgentConfigError } from './api';
-import { getDesktopCapabilities, isTauriDesktop, subscribeDesktopCapabilities } from '../shell/desktopBridge';
+import { getDesktopCapabilities, isTauriDesktop, pickDesktopExecutable, subscribeDesktopCapabilities } from '../shell/desktopBridge';
 import { ErrorNotice } from './ErrorNotice';
 import { INSTALL_METHOD, currentPlatform, diagnosticLabel, isCustomAgent } from './labels';
 import type { AgentEntry, AgentUpdateInfo, AgentUpdateRunResult, AgentUpdatesView, AppliedView, Catalog, ConfigRuntime, Detections, DiscoveryItem, ExecutablePickerResult, InstallGuide, ScanView } from './types';
@@ -519,9 +519,13 @@ function AgentDetection({ api, agent, detection, platform, connected, busy, chec
     getDesktopCapabilities,
     getDesktopCapabilities,
   );
-  const desktopPickerUnsupported = isTauriDesktop() && !desktopCapabilities.pickers;
+  const tauriDesktop = isTauriDesktop();
+  const nativePickerAvailable = tauriDesktop && desktopCapabilities.pickers;
+  const desktopPickerUnsupported = tauriDesktop && !desktopCapabilities.pickers;
   const [pickerUnsupported, setPickerUnsupported] = useState(false);
-  const effectivePickerUnsupported = pickerUnsupported || desktopPickerUnsupported;
+  const effectivePickerUnsupported = nativePickerAvailable
+    ? false
+    : pickerUnsupported || desktopPickerUnsupported;
   const [pickerRequestId, setPickerRequestId] = useState<string | null>(null);
   const pickerRequestRef = useRef<string | null>(null);
   const pickerInFlight = useRef(false);
@@ -534,6 +538,10 @@ function AgentDetection({ api, agent, detection, platform, connected, busy, chec
     };
   }, []);
   useEffect(() => {
+    if (nativePickerAvailable) {
+      setPickerUnsupported(false);
+      return;
+    }
     if (!connected || desktopPickerUnsupported || typeof api.executablePickerSupport !== 'function') return;
     let live = true;
     api.executablePickerSupport().then(result => {
@@ -545,7 +553,7 @@ function AgentDetection({ api, agent, detection, platform, connected, busy, chec
       }
     });
     return () => { live = false; };
-  }, [api, connected, desktopPickerUnsupported]);
+  }, [api, connected, desktopPickerUnsupported, nativePickerAvailable]);
   const found = detection?.status === 'found';
   const manualPath = detection?.method === 'manual' && detection.path ? detection.path : null;
   const others = found ? (detection.executables ?? []).filter(entry => entry.path !== detection.path) : [];
@@ -575,6 +583,30 @@ function AgentDetection({ api, agent, detection, platform, connected, busy, chec
     if (pickerInFlight.current) return;
     pickerInFlight.current = true;
     try {
+      if (nativePickerAvailable) {
+        try {
+          const path = await pickDesktopExecutable('选择 Agent 可执行文件 — PrismLab');
+          if (!mounted.current || pickerRequestRef.current !== expectedId) return;
+          pickerRequestRef.current = null;
+          setPickerRequestId(null);
+          if (typeof path === 'string' && path.length > 0) {
+            setDraft(path);
+            setPathError('');
+          }
+        } catch (error) {
+          if (!mounted.current || pickerRequestRef.current !== expectedId) return;
+          pickerRequestRef.current = null;
+          setPickerRequestId(null);
+          const message =
+            error instanceof Error && error.message.trim()
+              ? error.message.trim()
+              : typeof error === 'string' && error.trim()
+                ? error.trim()
+                : '未能打开本地文件选择器，请手动填写路径。';
+          setPathError(message);
+        }
+        return;
+      }
       const result = start
         ? await api.startExecutablePicker({ request_id: expectedId })
         : await api.executablePicker(expectedId);
@@ -594,10 +626,10 @@ function AgentDetection({ api, agent, detection, platform, connected, busy, chec
     }
   }
   useEffect(() => {
-    if (!pickerRequestId || !connected) return;
+    if (!pickerRequestId || !connected || nativePickerAvailable) return;
     const timer = window.setInterval(() => { void readPicker(false, pickerRequestId); }, 500);
     return () => window.clearInterval(timer);
-  }, [pickerRequestId, connected]);
+  }, [pickerRequestId, connected, nativePickerAvailable]);
   function browseExecutable() {
     if (!connected || !!pending || !!switchingPath || !!pickerRequestId || effectivePickerUnsupported) return;
     const requestId = newId('executable');
